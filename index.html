@@ -134,16 +134,17 @@ body.honey-mode .glass-overlay {
     .cursor-glow { display: none; }
 }
 @keyframes heGentleAppear {
-    0% { opacity: 0; transform: translateY(10px); }
+    0% { opacity: 0; transform: translateY(6px); }
     100% { opacity: 1; transform: translateY(0); }
 }
 @keyframes heHorizontalGlideIn {
-    0% { opacity: 0; transform: translateX(-28px); }
+    0% { opacity: 0; transform: translateX(-110%); }
+    70% { opacity: 1; transform: translateX(8px); }
     100% { opacity: 1; transform: translateX(0); }
 }
 @keyframes heDualSwitchBeat {
     0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.022); }
+    50% { transform: scale(1.028); }
 }
 .custom-logo-placeholder,
 .header-wrapper h1,
@@ -158,11 +159,14 @@ footer,
 .collection-grid .flex,
 .post-datetime {
     opacity: 1;
-    animation: heGentleAppear 0.75s ease-out both;
+    animation: heGentleAppear 1.15s ease-in-out both;
 }
-.menu-btn .bar {
+.menu-btn,
+.menu-btn .bar,
+.dropdown-menu,
+.menu-h-btn {
     opacity: 1;
-    animation: none;
+    animation: none !important;
 }
 .ai-status-text, .visit-status-text { font-family: 'Orbitron', 'Hind Siliguri', 'Noto Sans Bengali', sans-serif; font-size: 14px; font-weight: 700; text-align: center; letter-spacing: 1.5px; text-transform: uppercase; background: linear-gradient(90deg, var(--text-color), var(--accent), #fb923c, var(--text-color)); background-size: 200% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent; display: block; margin-bottom: 5px; }
 .ai-status-text .highlight-ai { font-size: 20px; vertical-align: middle; display: inline-block; margin-right: 2px; }
@@ -610,15 +614,21 @@ inset 0 -1px 0 rgba(255,255,255,0.05);
 backdrop-filter: blur(30px) saturate(180%);
 -webkit-backdrop-filter: blur(30px) saturate(180%);
 display: none;
+opacity: 0;
 flex-wrap: wrap;
 align-items: center;
 justify-content: center;
 padding: 18px 85px 18px 22px;
 gap: 12px;
 z-index: 99;
-transform: translateY(-100%);
-transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+transform: translateY(-12px);
+transition: transform 0.45s ease-out, opacity 0.45s ease-out;
 overflow: hidden;
+}
+.dropdown-menu.active {
+display: flex;
+opacity: 1;
+transform: translateY(0);
 }
 .dropdown-menu::before {
 content: '';
@@ -1435,9 +1445,18 @@ body.light-mode .back-to-top-btn:hover { background: rgba(0, 0, 0, 0.1); border-
 body.honey-mode .back-to-top-btn { background: rgba(120, 53, 15, 0.06); border: 1px solid rgba(217, 119, 6, 0.2); box-shadow: 0 8px 32px rgba(217, 119, 6, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
 body.honey-mode .back-to-top-btn:hover { background: rgba(217, 119, 6, 0.12); border-color: var(--accent); box-shadow: 0 12px 40px rgba(217, 119, 6, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 0 20px rgba(217, 119, 6, 0.25); }
 body.fullscreen-active .back-to-top-btn { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
-.scroll-reveal { opacity: 0; transform: translateY(30px) translateZ(0); transition: opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1), transform 0.7s cubic-bezier(0.4, 0, 0.2, 1); will-change: opacity, transform; }
-.scroll-reveal.revealed { opacity: 1; transform: translateY(0); }
-.page-loader { display: none !important; }
+.scroll-reveal {
+    opacity: 1;
+    transform: translateY(0) translateZ(0);
+    transition: opacity 0.9s ease-in-out, transform 0.9s ease-in-out;
+}
+.scroll-reveal.revealed {
+    opacity: 1;
+    transform: translateY(0);
+}
+.page-loader {
+    display: none !important;
+}
 .menu-btn {
     transition: transform 0.35s ease, background 0.35s ease, box-shadow 0.35s ease;
 }
@@ -1448,7 +1467,7 @@ body.fullscreen-active .back-to-top-btn { opacity: 0 !important; visibility: hid
     transform: rotate(90deg);
 }
 .dropdown-menu {
-    transition: transform 0.38s ease-out, opacity 0.35s ease-out;
+    transition: transform 0.45s ease-out, opacity 0.45s ease-out;
 }
 /* ===== ZOOM HINT ICON SYSTEM (NEW FEATURE) ===== */
 .zoom-hint-container {
@@ -2896,50 +2915,51 @@ height: 22px !important;
         margin-bottom: 20px;
     }
 }
-/* ===== PREMIUM DUAL-SWITCH PANEL (FULL EPISODE LEFT & BAAHUBALI RIGHT) ===== */
+/* ===== PREMIUM DUAL-SWITCH PANEL (ONE SHELL, TWO TWIN SWITCHES) ===== */
 @import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&display=swap');
 
 .he-dual-switch-wrap {
     width: 100%;
-    margin-top: 22px;
-    margin-bottom: 10px;
+    margin-top: 24px;
+    margin-bottom: 12px;
     opacity: 1;
-    animation: heHorizontalGlideIn 0.85s ease-out both;
+    animation: heHorizontalGlideIn 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .he-dual-switch-shell {
     position: relative;
     width: 100%;
-    max-width: 540px;
+    max-width: 560px;
     margin: 0 auto;
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     align-items: stretch;
-    padding: 5px;
+    padding: 6px;
     border-radius: 999px;
-    background: linear-gradient(135deg, rgba(20, 20, 28, 0.9), rgba(38, 26, 36, 0.88));
-    border: 1.5px solid rgba(255, 255, 255, 0.18);
+    background: linear-gradient(145deg, rgba(16, 16, 24, 0.92), rgba(32, 22, 34, 0.9));
+    border: 1.5px solid rgba(255, 255, 255, 0.22);
     box-shadow:
-        0 14px 34px rgba(0, 0, 0, 0.35),
-        0 0 22px var(--glow-color),
-        inset 0 1px 0 rgba(255, 255, 255, 0.2);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    animation: heDualSwitchBeat 2.4s ease-in-out infinite;
+        0 16px 38px rgba(0, 0, 0, 0.42),
+        0 0 26px var(--glow-color),
+        inset 0 1px 1px rgba(255, 255, 255, 0.28);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    animation: heDualSwitchBeat 2.1s ease-in-out infinite;
     overflow: hidden;
+    will-change: transform;
 }
 body.light-mode .he-dual-switch-shell {
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.94), rgba(253, 242, 248, 0.92));
-    border-color: rgba(219, 39, 119, 0.28);
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(252, 231, 243, 0.94));
+    border-color: rgba(219, 39, 119, 0.32);
 }
 body.honey-mode .he-dual-switch-shell {
-    background: linear-gradient(135deg, rgba(255, 251, 235, 0.95), rgba(254, 243, 199, 0.92));
-    border-color: rgba(217, 119, 6, 0.32);
+    background: linear-gradient(145deg, rgba(255, 251, 235, 0.96), rgba(254, 243, 199, 0.94));
+    border-color: rgba(217, 119, 6, 0.35);
 }
 .he-dual-switch-half {
     position: relative;
-    border: none;
-    background: transparent;
-    padding: 10px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.04);
+    padding: 11px 14px;
     border-radius: 999px;
     cursor: pointer;
     display: flex;
@@ -2948,22 +2968,25 @@ body.honey-mode .he-dual-switch-shell {
     justify-content: center;
     gap: 3px;
     color: var(--text-color);
-    transition: transform 0.3s ease, background 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+    transition: transform 0.28s ease, background 0.3s ease, color 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
     min-width: 0;
 }
 .he-dual-switch-half:hover {
     background: linear-gradient(135deg, var(--accent), #fb923c);
+    border-color: rgba(255, 255, 255, 0.55);
     color: #ffffff;
-    box-shadow: 0 6px 20px var(--glow-color);
+    box-shadow: 0 6px 22px var(--glow-color);
 }
 .he-dual-switch-half:active {
-    transform: scale(0.97);
+    transform: scale(0.96);
 }
 .he-switch-sub {
-    font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
-    font-size: 11px;
+    font-family: 'Orbitron', 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+    font-size: 10.5px;
     font-weight: 700;
-    opacity: 0.75;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    opacity: 0.8;
     line-height: 1.1;
     white-space: nowrap;
     overflow: hidden;
@@ -2972,16 +2995,17 @@ body.honey-mode .he-dual-switch-shell {
 }
 .he-switch-sub.baahubali-home-title {
     font-family: 'Cinzel Decorative', 'Orbitron', 'Hind Siliguri', serif;
-    letter-spacing: 0.8px;
+    letter-spacing: 1px;
 }
 .he-switch-main-row {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+    gap: 7px;
+    font-family: 'Inter', 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
     font-size: 13px;
     font-weight: 800;
+    letter-spacing: 0.4px;
     line-height: 1.15;
     white-space: nowrap;
     overflow: hidden;
@@ -2991,52 +3015,53 @@ body.honey-mode .he-dual-switch-shell {
 .baahubali-home-btn-text {
     font-family: 'Cinzel Decorative', 'Orbitron', 'Hind Siliguri', serif;
     font-weight: 900;
-    letter-spacing: 0.8px;
+    letter-spacing: 1px;
 }
 .he-switch-dot {
-    width: 7px;
-    height: 7px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
     background: var(--accent);
-    box-shadow: 0 0 8px var(--accent);
+    box-shadow: 0 0 10px var(--accent);
     flex-shrink: 0;
 }
 .he-dual-switch-half:hover .he-switch-dot {
     background: #ffffff;
-    box-shadow: 0 0 10px #ffffff;
+    box-shadow: 0 0 12px #ffffff;
 }
 .he-dual-switch-divider {
-    width: 1.5px;
+    width: 2px;
     align-self: center;
-    height: 62%;
+    height: 64%;
+    margin: 0 2px;
     background: linear-gradient(180deg, transparent, var(--accent), #fb923c, transparent);
-    opacity: 0.7;
+    opacity: 0.85;
 }
 @media (max-width: 480px) {
     .he-dual-switch-half {
         padding: 9px 8px;
     }
     .he-switch-sub {
-        font-size: 10px;
+        font-size: 9.5px;
     }
     .he-switch-main-row {
         font-size: 11.5px;
-        gap: 4px;
+        gap: 5px;
     }
 }
 @media (min-width: 990px) {
     .he-dual-switch-shell {
-        max-width: 620px;
-        padding: 6px;
+        max-width: 640px;
+        padding: 7px;
     }
     .he-dual-switch-half {
         padding: 12px 18px;
     }
     .he-switch-sub {
-        font-size: 12px;
+        font-size: 11.5px;
     }
     .he-switch-main-row {
-        font-size: 15px;
+        font-size: 14.5px;
     }
 }
 /* ===== BAAHUBALI 2D BUTTON (MOBILE & LAPTOP FULLSCREEN) ===== */
@@ -5038,9 +5063,8 @@ body.honey-mode .he-font-tick-btn {
 </section>
 <!-- একটি প্রিমিয়াম ডুয়াল-সুইচ কন্ট্রোল (বামে Full Episode সুইচ, ডানে Baahubali সুইচ) -->
 <section class="he-dual-switch-wrap" id="homeDualSwitchWrap" aria-label="Episode and Baahubali Switch">
-    <div class="he-dual-switch-shell">
+    <div class="he-dual-switch-shell" role="group" aria-label="Dual Switch Controls">
         <button type="button" class="he-dual-switch-half he-switch-left" id="homeFullEpisodeSwitch" onclick="showWelcomePage()">
-            <span class="he-switch-sub" id="fullEpisodeTitle">Full episode</span>
             <span class="he-switch-main-row">
                 <span class="he-switch-dot"></span>
                 <span id="fullEpisodeBtnText">Watch Full Episode</span>
@@ -5050,7 +5074,6 @@ body.honey-mode .he-font-tick-btn {
         <div class="he-dual-switch-divider" aria-hidden="true"></div>
 
         <button type="button" class="he-dual-switch-half he-switch-right" id="homeBaahubaliSwitch" onclick="openBaahubaliPageFromHome()">
-            <span class="he-switch-sub baahubali-home-title" id="homeBaahubaliTopTitle">Baahubali</span>
             <span class="he-switch-main-row">
                 <span class="baahubali-home-btn-text" id="homeBaahubaliBtnText">BAAHUBALI</span>
                 <span class="he-switch-dot"></span>
