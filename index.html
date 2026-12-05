@@ -5154,29 +5154,250 @@ body.dark-mode .he-imgbb-upload-btn:hover {
 body.dark-mode .he-imgbb-upload-btn svg {
     stroke: #38bdf8;
 }
-.he-imgbb-hover-tip {
-    position: absolute;
-    bottom: calc(100% + 8px);
-    left: 50%;
-    transform: translateX(-50%) translateY(6px);
-    padding: 5px 11px;
-    border-radius: 8px;
-    background: rgba(15, 23, 42, 0.92);
-    color: #fff;
-    font-size: 11px;
-    font-weight: 600;
-    white-space: nowrap;
-    pointer-events: none;
-    opacity: 0;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    transition: opacity 0.2s ease, transform 0.2s ease;
-    z-index: 30;
+/* ===== ACTIVITY LOG & RECYCLE BIN STYLES ===== */
+.he-act-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
 }
-.he-imgbb-upload-btn:hover .he-imgbb-hover-tip,
-.he-imgbb-tick-btn:hover .he-imgbb-hover-tip {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
+.he-act-dustbin-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid rgba(239, 68, 68, 0.45);
+    background: rgba(239, 68, 68, 0.16);
+    color: #fca5a5;
+    font-size: 17px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+}
+.he-act-dustbin-btn:hover {
+    background: rgba(239, 68, 68, 0.32);
+    transform: scale(1.06);
+}
+.he-act-list, .he-bin-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 410px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+.he-act-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+.he-act-item:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(245, 158, 11, 0.45);
+    transform: translateY(-1px);
+}
+.he-act-item-main {
+    min-width: 0;
+    flex: 1;
+}
+.he-act-item-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f8fafc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.he-act-item-meta {
+    font-size: 11px;
+    color: rgba(248, 250, 252, 0.72);
+    margin-top: 2px;
+}
+.he-act-badge {
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.2);
+    color: #fcd34d;
+    border: 1px solid rgba(245, 158, 11, 0.38);
+    flex-shrink: 0;
+}
+.he-bin-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.he-bin-thumb {
+    width: 52px;
+    height: 52px;
+    border-radius: 10px;
+    object-fit: cover;
+    background: rgba(0, 0, 0, 0.35);
+    flex-shrink: 0;
+}
+.he-bin-info {
+    min-width: 0;
+    flex: 1;
+}
+.he-bin-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f8fafc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.he-bin-meta {
+    font-size: 11px;
+    color: rgba(248, 250, 252, 0.7);
+    margin-top: 2px;
+}
+.he-bin-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+}
+.he-bin-btn {
+    padding: 6px 10px;
+    border-radius: 9px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.18s ease;
+}
+.he-bin-btn.restore {
+    background: rgba(34, 197, 94, 0.2);
+    color: #86efac;
+    border-color: rgba(34, 197, 94, 0.45);
+}
+.he-bin-btn.restore:hover { background: rgba(34, 197, 94, 0.35); }
+.he-bin-btn.purge {
+    background: rgba(239, 68, 68, 0.2);
+    color: #fca5a5;
+    border-color: rgba(239, 68, 68, 0.45);
+}
+.he-bin-btn.purge:hover { background: rgba(239, 68, 68, 0.35); }
+.he-empty-state {
+    text-align: center;
+    padding: 26px 14px;
+    font-size: 13px;
+    color: rgba(248, 250, 252, 0.68);
+    border-radius: 12px;
+    border: 1px dashed rgba(255, 255, 255, 0.18);
+}
+.he-act-range-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 12px 0;
+}
+.he-act-range-btn {
+    padding: 10px 12px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #f8fafc;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+.he-act-range-btn:hover, .he-act-range-btn.active {
+    background: rgba(245, 158, 11, 0.25);
+    border-color: rgba(245, 158, 11, 0.65);
+    color: #fde68a;
+}
+.he-act-protect-note {
+    font-size: 11.5px;
+    line-height: 1.45;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: #fde68a;
+    margin-bottom: 10px;
+}
+.he-act-detail-table {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 12px 0;
+    text-align: left;
+}
+.he-act-detail-row {
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 12.5px;
+    word-break: break-word;
+}
+.he-act-detail-row strong {
+    display: block;
+    font-size: 11px;
+    opacity: 0.72;
+    margin-bottom: 2px;
+}
+body.light-mode .he-act-item,
+body.light-mode .he-bin-item,
+body.light-mode .he-act-detail-row {
+    background: rgba(15, 23, 42, 0.05);
+    border-color: rgba(15, 23, 42, 0.12);
+}
+body.light-mode .he-act-item-title,
+body.light-mode .he-bin-title,
+body.light-mode .he-act-detail-row {
+    color: #0f172a;
+}
+body.light-mode .he-act-item-meta,
+body.light-mode .he-bin-meta,
+body.light-mode .he-empty-state {
+    color: rgba(15, 23, 42, 0.68);
+}
+body.light-mode .he-act-range-btn {
+    background: rgba(15, 23, 42, 0.06);
+    border-color: rgba(15, 23, 42, 0.15);
+    color: #0f172a;
+}
+body.light-mode .he-act-protect-note {
+    background: rgba(217, 119, 6, 0.12);
+    color: #92400e;
+}
+body.light-mode .he-bin-btn.restore { color: #15803d; }
+body.light-mode .he-bin-btn.purge { color: #b91c1c; }
+body.honey-mode .he-act-item,
+body.honey-mode .he-bin-item,
+body.honey-mode .he-act-detail-row {
+    background: rgba(120, 53, 15, 0.18);
+    border-color: rgba(245, 158, 11, 0.25);
+}
+html[data-he-f-activitylog="1"] #hePaneActivityLog,
+html[data-he-f-activitylog="1"] #hePaneActivityLog *,
+html[data-he-f-activitylog="1"] #heActivityDetailModal *,
+html[data-he-f-activitylog="1"] #heActivityDeleteModal * {
+    font-family: var(--he-f-activitylog) !important;
+}
+html[data-he-f-recyclebin="1"] #hePaneRecycleBin,
+html[data-he-f-recyclebin="1"] #hePaneRecycleBin *,
+html[data-he-f-recyclebin="1"] #heBinActionModal * {
+    font-family: var(--he-f-recyclebin) !important;
 }
 .he-imgbb-tick-btn {
     position: relative;
@@ -5602,7 +5823,7 @@ body.dark-mode .he-imgbb-preview-wrap {
 <h1 class="text-4xl font-black shimmer-text tracking-tighter leading-tight">HONEY<br>ENTERTAINMENT</h1>
 </header>
 <section class="video-feed-section">
-    <h2 class="animated-title"><span>▶</span> <span id="feedTitleText">Shorts Video :-</span></h2>
+   <h2 class="animated-title"><span>▶</span> <span id="feedTitleText">Reels Video :-</span></h2>
     <div class="horizontal-feed-container" id="videoFeedContainer">
         <!-- JS এখান থেকে ভিডিও লোড করবে -->
     </div>
@@ -5708,7 +5929,7 @@ function renderVideoFeed() {
     if (!originalFeedData || originalFeedData.length === 0) {
         if (typeof stopFeedAutoScroll === 'function') stopFeedAutoScroll();
         const isBN = (typeof currentLang !== 'undefined' && currentLang === 'BN');
-        const msg = isBN ? 'শর্ট ভিডিও খুব শীঘ্রই আসছে....' : 'Short Video is Coming Soon....';
+       const msg = isBN ? 'Reels ভিডিও খুব শীঘ্রই আসছে....' : 'Reels Video is Coming Soon....';
         container.innerHTML = `<div class="he-shorts-empty-marquee"><span id="shortsEmptyComingSoon" class="he-empty-coming-soon he-marquee-text">${msg}</span></div>`;
         return;
     }
@@ -6002,7 +6223,7 @@ function ensureFeedFbBinding() {
                     } catch(e) {
                         try { msg.instance.mute(); msg.instance.play(); } catch(e2) {}
                     }
-                }, 180);
+                }, 120);
             }
         });
     }
@@ -6064,61 +6285,38 @@ function loadFeedVideo(index) {
         } else if (typeof prepareFacebookEmbedHtml === 'function' && fbCode) {
             iframeContainer.innerHTML = prepareFacebookEmbedHtml(fbCode);
         } else if (item.ytId) {
-            if (window.YT && window.YT.Player) {
-                iframeContainer.innerHTML = `<div id="feedYtPlayerTarget" style="width:100%;height:100%;"></div>`;
-                feedYtPlayer = new window.YT.Player('feedYtPlayerTarget', {
-                    width: '100%',
-                    height: '100%',
-                    videoId: item.ytId,
-                    playerVars: {
-                        autoplay: 1,
-                        controls: 0,
-                        playsinline: 1,
-                        loop: 1,
-                        playlist: item.ytId,
-                        rel: 0,
-                        modestbranding: 1,
-                        enablejsapi: 1
-                    },
-                    events: {
-                        onReady: function(ev) {
-                            try {
-                                ev.target.unMute();
-                                ev.target.setVolume(100);
-                                ev.target.playVideo();
-                            } catch (e) {}
-                            feedYtReadyCheckTimer = setTimeout(() => {
-                                try {
-                                    const st = ev.target.getPlayerState();
-                                    if (st !== 1 && st !== 3) {
-                                        isFeedYtMutedByPolicy = true;
-                                        ev.target.mute();
-                                        ev.target.playVideo();
-                                    }
-                                } catch (e) {}
-                            }, 350);
-                        },
-                        onStateChange: function(ev) {
-                            const w = document.querySelector('.short-player-wrapper');
-                            if (ev.data === window.YT.PlayerState.ENDED) {
-                                try {
-                                    ev.target.seekTo(0);
-                                    ev.target.playVideo();
-                                } catch (e) {}
-                            } else if (ev.data === window.YT.PlayerState.PLAYING) {
-                                isFeedVideoPlaying = true;
-                                if (w) w.classList.remove('is-paused');
-                            } else if (ev.data === window.YT.PlayerState.PAUSED) {
-                                isFeedVideoPlaying = false;
-                                if (w) w.classList.add('is-paused');
+            isFeedYtMutedByPolicy = true;
+            iframeContainer.innerHTML = `<iframe id="feedYtFallbackIframe" src="https://www.youtube.com/embed/${item.ytId}?autoplay=1&mute=1&controls=0&playsinline=1&loop=1&playlist=${item.ytId}&enablejsapi=1&rel=0&modestbranding=1" style="width:100%;height:100%;border:none;" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+            feedYtFallbackIframe = document.getElementById('feedYtFallbackIframe');
+            if (window.YT && window.YT.Player && location.protocol !== 'file:') {
+                try {
+                    feedYtPlayer = new window.YT.Player('feedYtFallbackIframe', {
+                        events: {
+                            onReady: function(ev) {
+                                try { ev.target.playVideo(); } catch (e) {}
+                                feedYtReadyCheckTimer = setTimeout(() => {
+                                    try {
+                                        ev.target.unMute();
+                                        ev.target.setVolume(100);
+                                        isFeedYtMutedByPolicy = false;
+                                    } catch (e) {}
+                                }, 320);
+                            },
+                            onStateChange: function(ev) {
+                                const w = document.querySelector('.short-player-wrapper');
+                                if (ev.data === window.YT.PlayerState.ENDED) {
+                                    try { ev.target.seekTo(0); ev.target.playVideo(); } catch (e) {}
+                                } else if (ev.data === window.YT.PlayerState.PLAYING) {
+                                    isFeedVideoPlaying = true;
+                                    if (w) w.classList.remove('is-paused');
+                                } else if (ev.data === window.YT.PlayerState.PAUSED) {
+                                    isFeedVideoPlaying = false;
+                                    if (w) w.classList.add('is-paused');
+                                }
                             }
                         }
-                    }
-                });
-            } else {
-                isFeedYtMutedByPolicy = true;
-                iframeContainer.innerHTML = `<iframe id="feedYtFallbackIframe" src="https://www.youtube.com/embed/${item.ytId}?autoplay=1&mute=1&controls=0&playsinline=1&loop=1&playlist=${item.ytId}&enablejsapi=1&rel=0&modestbranding=1" style="width:100%;height:100%;border:none;" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;
-                feedYtFallbackIframe = document.getElementById('feedYtFallbackIframe');
+                    });
+                } catch (e) {}
             }
         } else {
             iframeContainer.innerHTML = '';
@@ -6161,6 +6359,7 @@ function openCurrentVideoInFB() {
     if (!item) return;
     var href = (typeof extractFbVideoHref === 'function') ? extractFbVideoHref(item.fbEmbed || item.embedCode || '') : '';
     if (href) window.open(href, '_blank');
+    else if (item.ytId) window.open(`https://www.youtube.com/shorts/${item.ytId}`, '_blank');
 }
 
 function closeVideoFeed() {
@@ -6197,21 +6396,21 @@ function navigateFeedVideo(direction) {
     if (container) {
         const outY = direction > 0 ? '-100%' : '100%';
         const inY = direction > 0 ? '100%' : '-100%';
-        container.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.20s ease';
+        container.style.transition = 'transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.14s ease';
         container.style.transform = `translate3d(0, ${outY}, 0)`;
-        container.style.opacity = '0.25';
+        container.style.opacity = '0.2';
 
         setTimeout(() => {
             loadFeedVideo(newIndex);
             container.style.transition = 'none';
             container.style.transform = `translate3d(0, ${inY}, 0)`;
-            container.style.opacity = '0.6';
+            container.style.opacity = '0.75';
             void container.offsetHeight;
-            container.style.transition = 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease';
+            container.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.20s ease';
             container.style.transform = 'translate3d(0, 0, 0)';
             container.style.opacity = '1';
-            setTimeout(() => { isFeedNavigating = false; }, 290);
-        }, 210);
+            setTimeout(() => { isFeedNavigating = false; }, 250);
+        }, 135);
     } else {
         loadFeedVideo(newIndex);
         isFeedNavigating = false;
@@ -6222,7 +6421,7 @@ function toggleFeedVideoPlayPause() {
     toggleShortPlayPause();
 }
 
-// ===== SHORTS PLAYER TAP & SWIPE SYSTEM =====
+// ===== REELS PLAYER TAP & SWIPE SYSTEM =====
 document.addEventListener('DOMContentLoaded', function() {
     var tapLayer = document.getElementById('videoFeedTapLayer');
     if (!tapLayer) return;
@@ -6245,12 +6444,12 @@ document.addEventListener('DOMContentLoaded', function() {
         if (isFeedNavigating) return;
         touchCurrentY = e.touches[0].clientY;
         var deltaY = touchCurrentY - touchStartY;
-        if (Math.abs(deltaY) > 14) {
+        if (Math.abs(deltaY) > 12) {
             isSwiping = true;
             var container = document.getElementById('videoFeedIframeContainer');
             if (container) {
                 container.style.transition = 'none';
-                container.style.transform = `translate3d(0, ${(deltaY * 0.72).toFixed(1)}px, 0)`;
+                container.style.transform = `translate3d(0, ${(deltaY * 0.78).toFixed(1)}px, 0)`;
                 container.style.opacity = String(Math.max(0.45, 1 - Math.abs(deltaY) / 520));
             }
         }
@@ -6260,19 +6459,18 @@ document.addEventListener('DOMContentLoaded', function() {
         var touchEndY = e.changedTouches[0].clientY;
         var deltaY = touchEndY - touchStartY;
         var timeDiff = Date.now() - touchStartTime;
-        var isQuickFlick = timeDiff < 260 && Math.abs(deltaY) > 28;
+        var isQuickFlick = timeDiff < 260 && Math.abs(deltaY) > 26;
 
-        if ((isSwiping && Math.abs(deltaY) > 55) || isQuickFlick) {
+        if ((isSwiping && Math.abs(deltaY) > 50) || isQuickFlick) {
             if (deltaY < 0) navigateFeedVideo(1);
             else navigateFeedVideo(-1);
             return;
         }
 
-        // অল্প টানলে স্মুথলি আগের জায়গায় ফিরে আসবে
         if (isSwiping) {
             var container = document.getElementById('videoFeedIframeContainer');
             if (container) {
-                container.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease';
+                container.style.transition = 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease';
                 container.style.transform = 'translate3d(0, 0, 0)';
                 container.style.opacity = '1';
             }
@@ -6293,7 +6491,7 @@ document.addEventListener('DOMContentLoaded', function() {
     tapLayer.addEventListener('wheel', function(e) {
         e.preventDefault();
         var now = Date.now();
-        if (now - lastWheelNavTime < 550 || Math.abs(e.deltaY) < 12 || isFeedNavigating) return;
+        if (now - lastWheelNavTime < 420 || Math.abs(e.deltaY) < 12 || isFeedNavigating) return;
         lastWheelNavTime = now;
         if (e.deltaY > 0) navigateFeedVideo(1);
         else navigateFeedVideo(-1);
@@ -6312,7 +6510,6 @@ document.addEventListener('DOMContentLoaded', function() {
 function toggleShortPlayPause() {
     var wrapper = document.querySelector('.short-player-wrapper');
 
-    // ব্রাউজার পলিসির কারণে শুরুতে মিউট থাকলে প্রথম ট্যাপেই আনমিউট হয়ে চলবে
     if (isFeedYtMutedByPolicy && (feedYtPlayer || feedYtFallbackIframe)) {
         isFeedYtMutedByPolicy = false;
         if (feedYtPlayer) {
@@ -6321,7 +6518,8 @@ function toggleShortPlayPause() {
                 feedYtPlayer.setVolume(100);
                 feedYtPlayer.playVideo();
             } catch (e) {}
-        } else if (feedYtFallbackIframe) {
+        }
+        if (feedYtFallbackIframe) {
             sendYtIframeCmd(feedYtFallbackIframe, 'unMute');
             sendYtIframeCmd(feedYtFallbackIframe, 'playVideo');
         }
@@ -6347,7 +6545,7 @@ function toggleShortPlayPause() {
         showPlayPauseIcon(false);
     }
 }
-// ===== END SHORTS PLAYER TAP & SWIPE SYSTEM =====
+// ===== END REELS PLAYER TAP & SWIPE SYSTEM =====
 window.galleryItems = [
 { img: "https://i.pinimg.com/736x/1f/27/6c/1f276cbac11d874bdcf4311713285aa5.jpg", cap: "2019 - 2026", date: "2026-11-14", time: "6:22 PM", ytId: "ebZj_nrmH-c", start: 10, end: 22 },
 { img: "https://i.pinimg.com/736x/7c/fe/34/7cfe340848c018aed6c9f7ada169966b.jpg", cap: "Baahubali আসছে HE তে 💖", date: "2026-11-01", time: "8:15 PM", ytId: "k-atPa3QUis", start: 13, end: 40 },
@@ -6790,7 +6988,7 @@ downloadFailed: '⚠️ Download failed!',
 browserChange: '❗Please change your browser or check your browser settings and resolve the issue',
 rightClickDisabled: '⚠️ Right Click is disabled on HE',
 longPressDisabled: '⚠️ Long Press is disabled on HE',
-feedTitle: 'Shorts Video :-',
+feedTitle: 'Reels Video :-',
 subBtn: 'Subscribe',
 fullEpisodeTitle: 'Full episode',
 fullEpisodeBtn: 'Watch Full Episode',
@@ -6844,7 +7042,7 @@ processing: 'প্রসেসিং হচ্ছে...',
 downloadFailed: '⚠️ ডাউনলোড সম্ভব হয়নি!',
 browserChange: '❗আপনি ব্রাউজারটি পরিবর্তন করুন অথবা আপনার ব্রাউজারের সেটিংসে কোনো সমস্যা আছে দয়া করে সমস্যাটির সমাধান করুন ',
 rightClickDisabled: '⚠️ রাইট ক্লিক এই HE তে বন্ধ',
-feedTitle: 'Shorts ভিডিও :-',
+feedTitle: 'Reels ভিডিও :-',
 subBtn: 'সাবস্ক্রাইব',
 fullEpisodeTitle: 'সম্পূর্ণ পর্ব',
 fullEpisodeBtn: 'সম্পূর্ণ পর্ব দেখুন',
@@ -7701,7 +7899,7 @@ updateWelcomeModalTooltips();
 const wEmpty = document.getElementById('welcomeEmptyComingSoon');
 if (wEmpty) wEmpty.textContent = currentLang === 'BN' ? 'নতুন ফুল এপিসোড ভিডিও খুব শীঘ্রই আসছে....' : 'New Full Episode Video is Coming Soon....';
 const sEmpty = document.getElementById('shortsEmptyComingSoon');
-if (sEmpty) sEmpty.textContent = currentLang === 'BN' ? 'শর্ট ভিডিও খুব শীঘ্রই আসছে....' : 'Short Video is Coming Soon....';
+if (sEmpty) sEmpty.textContent = currentLang === 'BN' ? 'Reels ভিডিও খুব শীঘ্রই আসছে....' : 'Reels Video is Coming Soon....';
 const gEmpty = document.getElementById('galleryEmptyComingSoon');
 if (gEmpty) gEmpty.textContent = currentLang === 'BN' ? 'নতুন ছবি খুব শীঘ্রই আসছে....' : 'Image is Coming Soon....';
 document.getElementById('followTxt').innerText = t.follow;
@@ -9195,7 +9393,7 @@ function updateAllButtonTooltips() {
         if (vidTitle) {
             item.setAttribute('title', vidTitle);
         } else {
-            item.setAttribute('title', isBN ? 'শর্টস ভিডিও চালান' : 'Play Shorts Video');
+          item.setAttribute('title', isBN ? 'Reels ভিডিও চালান' : 'Play Reels Video');
         }
     });
     setTip('.close-video-btn', 'Close Video (Esc)', 'ভিডিও বন্ধ করুন (Esc)');
@@ -10296,17 +10494,17 @@ document.addEventListener('DOMContentLoaded', function() {
             <button type="button" class="he-quick-btn" id="heAdmLangBtn" onclick="heAdmToggleLang(); resetHeAdmSettingsTimer();">🌐🇬🇧</button>
             <button type="button" class="he-quick-btn share" id="heAdmShareBtn" onclick="shareWebsite(); resetHeAdmSettingsTimer(); event.stopPropagation();">🔗 <span id="heAdmShareText">Share</span></button>
         </div>
-
-        <!-- ৬টি ক্যাটাগরি ট্যাব -->
+<!-- ৮টি ক্যাটাগরি ট্যাব -->
         <div class="he-admin-tabs" id="heAdminTabs">
             <button type="button" class="he-tab-btn active" id="heTabBrand" onclick="switchHeAdminTab('brand', this)">🎨 Branding</button>
             <button type="button" class="he-tab-btn" id="heTabVideos" onclick="switchHeAdminTab('videos', this)">🎬 Videos</button>
             <button type="button" class="he-tab-btn" id="heTabBaahubali" onclick="switchHeAdminTab('baahubali', this)">⚔️ Baahubali 2D</button>
             <button type="button" class="he-tab-btn" id="heTabGallery" onclick="switchHeAdminTab('gallery', this)">🖼️ Gallery</button>
             <button type="button" class="he-tab-btn" id="heTabFonts" onclick="switchHeAdminTab('fonts', this)">🔤 Fonts</button>
+            <button type="button" class="he-tab-btn" id="heTabActivityLog" onclick="switchHeAdminTab('activityLog', this)">📜 Activity Log</button>
+            <button type="button" class="he-tab-btn" id="heTabRecycleBin" onclick="switchHeAdminTab('recycleBin', this)">🗑️ Recycle Bin</button>
             <button type="button" class="he-tab-btn" id="heTabSecurity" onclick="switchHeAdminTab('security', this)">🔐 Security</button>
         </div>
-
         <!-- লাইভ সফল / ব্যর্থ মেসেজ ব্যানার -->
         <div class="he-admin-feedback" id="heAdminFeedbackBanner"></div>
 
@@ -10553,7 +10751,26 @@ document.addEventListener('DOMContentLoaded', function() {
                 </div>
             </div>
 
-            <!-- TAB 6: SECURITY -->
+        <!-- TAB 6: ACTIVITY LOG -->
+            <div class="he-tab-pane" id="hePaneActivityLog">
+                <div class="he-admin-card">
+                    <div class="he-act-header-row">
+                        <h3 class="he-admin-card-title" id="admTitleActivityLog" style="margin:0;">📜 Activity Log</h3>
+                        <button type="button" class="he-act-dustbin-btn" id="admBtnOpenActDelete" onclick="openHeActivityDeleteModal()" title="Delete Activity Log">🗑️</button>
+                    </div>
+                    <div class="he-act-list" id="heActivityLogList"></div>
+                </div>
+            </div>
+
+            <!-- TAB 7: RECYCLE BIN -->
+            <div class="he-tab-pane" id="hePaneRecycleBin">
+                <div class="he-admin-card">
+                    <h3 class="he-admin-card-title" id="admTitleRecycleBin">🗑️ Recycle Bin</h3>
+                    <div class="he-bin-list" id="heRecycleBinList"></div>
+                </div>
+            </div>
+
+            <!-- TAB 8: SECURITY -->
             <div class="he-tab-pane" id="hePaneSecurity">
                 <div class="he-admin-card">
                     <h3 class="he-admin-card-title" id="admTitleSecurity">9. Security — Change PIN</h3>
@@ -10584,6 +10801,63 @@ document.addEventListener('DOMContentLoaded', function() {
                     <button type="button" class="he-btn-primary" id="admBtnChangePin" onclick="admChangePin()">Change PIN</button>
                 </div>
             </div>
+    </div>
+    </div>
+</div>
+<!-- ===== ACTIVITY LOG DETAIL MODAL ===== -->
+<div class="he-sec-backdrop" id="heActivityDetailModal" style="z-index:99996;" onclick="closeHeActivityDetailModal()">
+    <div class="he-pin-card" style="max-width:440px;" onclick="event.stopPropagation()">
+        <h3 class="he-pin-title" id="heActDetailTitle">Activity Details</h3>
+        <div class="he-act-detail-table" id="heActDetailBody"></div>
+        <button type="button" class="he-btn-primary" id="heActDetailCloseBtn" onclick="closeHeActivityDetailModal()">Close</button>
+    </div>
+</div>
+<!-- ===== ACTIVITY LOG DELETE MODAL (GOOGLE ACTIVITY STYLE) ===== -->
+<div class="he-sec-backdrop" id="heActivityDeleteModal" style="z-index:99997;" onclick="closeHeActivityDeleteModal()">
+    <div class="he-pin-card" style="max-width:440px;" onclick="event.stopPropagation()">
+        <header class="header-wrapper he-modal-brand-header">
+            <div class="custom-logo-placeholder">
+                <img id="heActDelBrandLogo" src="https://i.pinimg.com/736x/bc/38/0b/bc380b8ba3de65f7b3804331c148ce2a.jpg" alt="Logo">
+            </div>
+            <h1 class="text-4xl font-black shimmer-text tracking-tighter leading-tight" id="heActDelBrandName">HONEY<br>ENTERTAINMENT</h1>
+        </header>
+        <h3 class="he-pin-title" id="heActDelTitle" style="text-align:center;">Delete Activity Log</h3>
+        <p class="he-pin-sub" id="heActDelSub" style="text-align:center;">Choose a time range to clear older activity records.</p>
+        <div class="he-act-protect-note" id="heActDelProtectNote">🔒 Activity from the last 4 hours cannot be deleted.</div>
+        <div class="he-act-range-grid" id="heActRangeGrid">
+            <button type="button" class="he-act-range-btn active" data-range="5h" onclick="selectHeActRange('5h', this)" id="heActRange5h">Last 5 Hours</button>
+            <button type="button" class="he-act-range-btn" data-range="24h" onclick="selectHeActRange('24h', this)" id="heActRange24h">Last 24 Hours</button>
+            <button type="button" class="he-act-range-btn" data-range="7d" onclick="selectHeActRange('7d', this)" id="heActRange7d">Last 7 Days</button>
+            <button type="button" class="he-act-range-btn" data-range="all" onclick="selectHeActRange('all', this)" id="heActRangeAll">All Time</button>
+            <button type="button" class="he-act-range-btn" data-range="custom" onclick="selectHeActRange('custom', this)" id="heActRangeCustom" style="grid-column:1 / -1;">Custom Range (Min 5 Hours)</button>
+        </div>
+        <div id="heActCustomWrap" style="display:none;margin-bottom:10px;">
+            <label class="he-label" id="heActCustomLbl">Hours (Minimum 5 Hours)</label>
+            <input type="number" id="heActCustomHours" class="he-input" min="5" step="0.5" value="5" placeholder="5">
+        </div>
+        <div class="he-pin-error" id="heActDelMsg"></div>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:8px;">
+            <button type="button" class="he-btn-secondary" id="heActDelCancelBtn" onclick="closeHeActivityDeleteModal()">Cancel</button>
+            <button type="button" class="he-btn-danger" id="heActDelConfirmBtn" onclick="confirmHeActivityDelete()">Delete</button>
+        </div>
+    </div>
+</div>
+<!-- ===== RECYCLE BIN ACTION MODAL (RESTORE / DELETE FOREVER WITH PIN) ===== -->
+<div class="he-sec-backdrop" id="heBinActionModal" style="z-index:99998;" onclick="closeHeBinActionModal()">
+    <div class="he-pin-card" style="max-width:420px;" onclick="event.stopPropagation()">
+        <h3 class="he-pin-title" id="heBinModalTitle">Confirm</h3>
+        <p class="he-pin-sub" id="heBinModalSub">Are you sure?</p>
+        <div id="heBinPinWrap" style="display:none;margin:10px 0;">
+            <label class="he-label" id="heBinPinLbl">Admin PIN</label>
+            <div class="he-input-eye-wrap">
+                <input type="password" id="heBinPinInput" class="he-sec-input" maxlength="20" placeholder="Enter Admin PIN" autocomplete="off">
+                <button type="button" class="he-eye-btn" onclick="toggleHeEye('heBinPinInput')">👁</button>
+            </div>
+        </div>
+        <div class="he-pin-error" id="heBinModalErr"></div>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:10px;">
+            <button type="button" class="he-btn-secondary" id="heBinModalCancelBtn" onclick="closeHeBinActionModal()">Cancel</button>
+            <button type="button" class="he-btn-primary" id="heBinModalConfirmBtn" onclick="executeHeBinModalAction()">Confirm</button>
         </div>
     </div>
 </div>
@@ -10619,6 +10893,8 @@ let heLiveConfig = {
     addedPhotos: [],
     deletedPhotos: [],
     editedPhotos: {},
+    activityLog: [],
+    recycleBin: [],
     fonts: { EN: {}, BN: {} }
 };
 
@@ -10662,15 +10938,17 @@ const HE_ENGLISH_FONTS = [
 ];
 const HE_FONT_CATEGORIES = [
     { key: "brand", en: "Website Title (HONEY ENTERTAINMENT)", bn: "মূল টাইটেল (HONEY ENTERTAINMENT)", enOnly: true },
-    { key: "heading", en: "Section Headings (Shorts Video, Collections, etc.)", bn: "সেকশন হেডিং (Shorts ভিডিও, কালেকশন ইত্যাদি)" },
+    { key: "heading", en: "Section Headings (Reels Video, Collections, etc.)", bn: "সেকশন হেডিং (Reels ভিডিও, কালেকশন ইত্যাদি)" },
     { key: "topLabel", en: "Top Labels (Full episode / Baahubali 2D)", bn: "বাটনের উপরের লেখা (সম্পূর্ণ পর্ব / বাহুবলী 2D)" },
-    { key: "button", en: "All Buttons (Watch, Filters, Menu, Subscribe)", bn: "সব বাটনের লেখা (Watch, ফিল্টার, মেনু, Subscribe)" },
+    { key: "button", en: "All Buttons (Watch, Filters, Menu, etc.)", bn: "সব বাটনের লেখা (Watch, ফিল্টার, মেনু ইত্যাদি)" },
     { key: "search", en: "Search Bar & Results", bn: "সার্চ বার ও ফলাফল" },
-    { key: "subtext", en: "YouTube Subscribe Status Text", bn: "YouTube সাবস্ক্রাইব স্ট্যাটাস লেখা" },
+    { key: "subtext", en: "Status & Info Subtext", bn: "স্ট্যাটাস ও তথ্য সাব-টেক্সট" },
     { key: "footer", en: "Follow Us, Thank You, Footer, Full Ep Title & Coming Soon", bn: "Follow Us, ধন্যবাদ, ফুটার, ফুল এপিসোড টাইটেল ও Coming Soon" },
     { key: "baahubali", en: "Baahubali Epic Heading (BAAHUBALI)", bn: "বাহুবলী মূল টাইটেল (BAAHUBALI)", enOnly: true },
     { key: "toast", en: "Notification & Toast Messages", bn: "নোটিফিকেশন ও মেসেজ (Toast)" },
-    { key: "admin", en: "Admin Panel & PIN Box", bn: "অ্যাডমিন প্যানেল ও পিন বক্স" }
+    { key: "admin", en: "Admin Panel & PIN Box", bn: "অ্যাডমিন প্যানেল ও পিন বক্স" },
+    { key: "activityLog", en: "Admin Activity Log", bn: "অ্যাডমিন অ্যাক্টিভিটি লগ" },
+    { key: "recycleBin", en: "Admin Recycle Bin", bn: "অ্যাডমিন রিসাইকেল বিন" }
 ];
 
 let heFontEditLang = "EN";
@@ -10994,13 +11272,13 @@ const HE_ADMIN_I18N = {
         errWpEmpty: "⚠️ Enter a single Wallpaper URL or at least 1 slideshow URL.",
         okWpSaved: "✅ Mode wallpaper & slideshow saved & synced!",
         errWpInterval: "⚠️ Slide duration must be at least 1 second.",
-        tAddShort: "4. Add New Short Video",
+       tAddShort: "4. Add New Reels Video",
         lShortYt: "Facebook Embed Code (<iframe ...>)",
         lShortThumb: "Thumbnail Image URL",
         lShortTitle: "Video Caption / Title",
         lShortPos: "Insert Position (1 = First)",
         lShortNew: 'Show "NEW" Badge',
-        bAddShort: "Add Short Video",
+        bAddShort: "Add Reels Video",
         tFullEp: "5. Full Episode Videos (Top-Left)",
      lFullEpYt: "Facebook Embed Code (<iframe ...>)",
         lFullEpThumb: "Thumbnail Image URL",
@@ -11051,7 +11329,7 @@ const HE_ADMIN_I18N = {
         errCover: "⚠️ Please enter a valid Cover Photo URL.",
         okCover: "✅ Bottom Cover Photo updated successfully!",
         errShort: "⚠️ Please enter YouTube ID/Link, Thumbnail URL, and Caption.",
-        okShort: "✅ New Short Video added successfully!",
+   okShort: "✅ New Reels Video added successfully!",
         errFullEp: "⚠️ Please enter a valid YouTube ID or Link.",
         okFullEp: "✅ Full Episode added at the top-left!",
         okToggleNew: "✅ NEW badge status updated!",
@@ -11135,13 +11413,13 @@ const HE_ADMIN_I18N = {
         errWpEmpty: "⚠️ অনুগ্রহ করে সিঙ্গেল ওয়ালপেপার লিংক অথবা স্লাইডশোর অন্তত ১টি ছবির লিংক দিন।",
         okWpSaved: "✅ মোডের ওয়ালপেপার ও স্লাইডশো সেভ ও সিঙ্ক হয়েছে!",
         errWpInterval: "⚠️ প্রতিটি ছবির সময় কমপক্ষে ১ সেকেন্ড হতে হবে।",
-        tAddShort: "৪. নতুন শর্টস ভিডিও যোগ করুন",
+    tAddShort: "৪. নতুন Reels ভিডিও যোগ করুন",
       lShortYt: "ফেসবুক এম্বেড কোড (<iframe ...>)",
         lShortThumb: "থাম্বনেইল ছবির লিংক",
         lShortTitle: "ভিডিওর ক্যাপশন / টাইটেল",
         lShortPos: "কোথায় বসবে (১ = সবার আগে)",
         lShortNew: '"NEW" ব্যাজ দেখান',
-        bAddShort: "শর্টস ভিডিও যোগ করুন",
+        bAddShort: "Reels ভিডিও যোগ করুন",
         tFullEp: "৫. সম্পূর্ণ পর্বের ভিডিও (সবার আগে বসবে)",
        lFullEpYt: "ফেসবুক এম্বেড কোড (<iframe ...>)",
         lFullEpThumb: "থাম্বনেইল ছবির লিংক",
@@ -11192,7 +11470,7 @@ const HE_ADMIN_I18N = {
         errCover: "⚠️ অনুগ্রহ করে একটি সঠিক কভার ফটোর লিংক দিন।",
         okCover: "✅ নিচের কভার ফটো সফলভাবে আপডেট হয়েছে!",
         errShort: "⚠️ অনুগ্রহ করে ইউটিউব আইডি/লিংক, থাম্বনেইল এবং ক্যাপশন দিন।",
-        okShort: "✅ নতুন শর্টস ভিডিও সফলভাবে যোগ হয়েছে!",
+     okShort: "✅ নতুন Reels ভিডিও সফলভাবে যোগ হয়েছে!",
         errFullEp: "⚠️ অনুগ্রহ করে সঠিক ইউটিউব আইডি বা লিংক দিন।",
         okFullEp: "✅ ফুল এপিসোড সবার আগে বাম পাশে যোগ হয়েছে!",
         okToggleNew: "✅ NEW ব্যাজ আপডেট হয়েছে!",
@@ -11356,17 +11634,21 @@ function switchHeAdminTab(tabName, btnEl) {
     document.querySelectorAll("#heAdminTabs .he-tab-btn").forEach(b => b.classList.remove("active"));
     document.querySelectorAll(".he-tab-pane").forEach(p => p.classList.remove("active"));
     if (btnEl) btnEl.classList.add("active");
-    const paneMap = {
+   const paneMap = {
         brand: "hePaneBrand",
         videos: "hePaneVideos",
         baahubali: "hePaneBaahubali",
         gallery: "hePaneGallery",
         fonts: "hePaneFonts",
+        activityLog: "hePaneActivityLog",
+        recycleBin: "hePaneRecycleBin",
         security: "hePaneSecurity"
     };
     const target = document.getElementById(paneMap[tabName]);
     if (target) target.classList.add("active");
     if (tabName === "fonts") renderHeFontControls();
+    if (tabName === "activityLog" && typeof renderHeActivityLog === "function") renderHeActivityLog();
+    if (tabName === "recycleBin" && typeof renderHeRecycleBin === "function") renderHeRecycleBin();
     const fb = document.getElementById("heAdminFeedbackBanner");
     if (fb) fb.className = "he-admin-feedback";
     if (typeof SOUNDS !== "undefined" && SOUNDS.click) SOUNDS.click();
@@ -11406,9 +11688,11 @@ function applyHeAdminLanguageUI() {
     setTip("heTabVideos", t.tabVideos);
     setTip("heTabBaahubali", t.tabBaahubali);
     setTip("heTabGallery", t.tabGallery);
-    setTip("heTabFonts", t.tabFonts);
+  setTip("heTabFonts", t.tabFonts);
+    setTip("heTabActivityLog", (typeof currentLang !== "undefined" && currentLang === "BN") ? "📜 অ্যাক্টিভিটি লগ" : "📜 Activity Log");
+    setTip("heTabRecycleBin", (typeof currentLang !== "undefined" && currentLang === "BN") ? "🗑️ রিসাইকেল বিন" : "🗑️ Recycle Bin");
     setTip("heTabSecurity", t.tabSecurity);
-
+    if (typeof updateHeActivityAndBinLangUI === "function") updateHeActivityAndBinLangUI();
     setTip("admLogoDrawerBtn", t.logoDrawerTip);
     setTip("admBtnSaveLogo", t.bSaveLogo);
     setTip("admBtnSaveName", t.bSaveName);
@@ -11853,7 +12137,7 @@ function openHeEditModal(type, idx) {
     if (type === "shorts") {
         const it = originalFeedData[idx];
         if (!it) return;
-        if (titleEl) titleEl.textContent = isBN ? "শর্টস ভিডিও এডিট" : "Edit Short Video";
+      if (titleEl) titleEl.textContent = isBN ? "Reels ভিডিও এডিট" : "Edit Reels Video";
         if (subEl) subEl.textContent = isBN ? "থাম্বনেল, ক্যাপশন বা Facebook Embed পরিবর্তন করুন" : "Update thumbnail, caption or Facebook embed";
         if (thumbLbl) thumbLbl.textContent = isBN ? "থাম্বনেল ছবি লিংক" : "Thumbnail URL";
         if (titleLbl) titleLbl.textContent = isBN ? "টাইটেল / ক্যাপশন" : "Title / Caption";
@@ -11925,6 +12209,7 @@ function submitHeEditModal() {
 
     closeHeEditModal();
     requestHeActionWithConfirm(async () => {
+        
         if (type === "shorts") {
             const item = originalFeedData[idx];
             if (!item) return;
@@ -12047,6 +12332,7 @@ function heDeleteSelectedItems(type) {
             if (type === "shorts") {
                 const item = originalFeedData[idx];
                 if (!item) return;
+                moveItemToHeRecycleBin("shorts", item);
                 if (typeof item._addedIdx === "number") heLiveConfig.addedShorts.splice(item._addedIdx, 1);
                 else {
                     const key = item._baseKey || getHeShortKey(item);
@@ -12056,6 +12342,7 @@ function heDeleteSelectedItems(type) {
             } else if (type === "fullEp") {
                 const item = welcomeVideoData[idx];
                 if (!item) return;
+                moveItemToHeRecycleBin("fullEp", item);
                 if (typeof item._addedIdx === "number") fullEpAddedToRemove.add(item._addedIdx);
                 if (item.id) fullEpIdsToRemove.add(item.id);
                 if (!heLiveConfig.deletedFullEpisodes) heLiveConfig.deletedFullEpisodes = [];
@@ -12065,6 +12352,7 @@ function heDeleteSelectedItems(type) {
             } else if (type === "baahubali") {
                 const item = baahubaliFbShortsList[idx];
                 if (!item) return;
+                moveItemToHeRecycleBin("baahubali", item);
                 if (typeof item._addedIdx === "number") heLiveConfig.addedBaahubaliShorts.splice(item._addedIdx, 1);
                 else {
                     const key = item._baseKey || getHeBhKey(item);
@@ -12074,6 +12362,7 @@ function heDeleteSelectedItems(type) {
             } else if (type === "gallery") {
                 const item = window.galleryItems[idx];
                 if (!item) return;
+                moveItemToHeRecycleBin("gallery", item);
                 if (typeof item._addedIdx === "number") heLiveConfig.addedPhotos.splice(item._addedIdx, 1);
                 else {
                     const key = item._baseKey || getHePhotoKey(item);
@@ -12085,6 +12374,7 @@ function heDeleteSelectedItems(type) {
         if (type === "fullEp") {
             heLiveConfig.addedFullEpisodes = (heLiveConfig.addedFullEpisodes || []).filter((v, aIdx) => !fullEpAddedToRemove.has(aIdx) && (!v.id || !fullEpIdsToRemove.has(v.id)));
         }
+        logHeActivity("Bulk Delete", type, `${indices.length} items`, "Moved to Recycle Bin");
         heSelectedIndices[type].clear();
         heSelectModeState[type] = false;
         applyHeLiveConfigToSite(heLiveConfig);
@@ -12155,6 +12445,7 @@ function admDeleteShortVideo(idx) {
     if (!item) return;
     requestHeDeleteWithConfirm(async () => {
         const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+        moveItemToHeRecycleBin("shorts", item);
         if (typeof item._addedIdx === "number") {
             heLiveConfig.addedShorts.splice(item._addedIdx, 1);
         } else {
@@ -12162,11 +12453,12 @@ function admDeleteShortVideo(idx) {
             if (!heLiveConfig.deletedShorts) heLiveConfig.deletedShorts = [];
             if (!heLiveConfig.deletedShorts.includes(key)) heLiveConfig.deletedShorts.push(key);
         }
+        logHeActivity("Delete", "Reels Video", item.title || item.ytId || "Reels Video", "Moved to Recycle Bin");
         applyHeLiveConfigToSite(heLiveConfig);
         populateAdminControls();
         refreshOpenHePreviews();
         const ok = await saveHeLiveConfig();
-        showHeAdminFeedback(ok ? (isBN ? "✅ শর্টস ভিডিও ডিলিট হয়েছে!" : "✅ Short video deleted!") : getHeAdminLang().syncFail, ok);
+        showHeAdminFeedback(ok ? (isBN ? "✅ Reels ভিডিও রিসাইকেল বিনে পাঠানো হয়েছে!" : "✅ Reels video moved to Recycle Bin!") : getHeAdminLang().syncFail, ok);
     });
 }
 function admDeleteFullEpisode(idx) {
@@ -12174,6 +12466,7 @@ function admDeleteFullEpisode(idx) {
     if (!item) return;
     requestHeDeleteWithConfirm(async () => {
         const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+        moveItemToHeRecycleBin("fullEp", item);
         if (typeof item._addedIdx === "number" && Array.isArray(heLiveConfig.addedFullEpisodes)) {
             heLiveConfig.addedFullEpisodes.splice(item._addedIdx, 1);
         }
@@ -12184,11 +12477,12 @@ function admDeleteFullEpisode(idx) {
         if (item.id && HE_BASE_FULL_EPS.some(v => v.id === item.id) && !heLiveConfig.deletedFullEpisodes.includes(item.id)) {
             heLiveConfig.deletedFullEpisodes.push(item.id);
         }
+        logHeActivity("Delete", "Full Episodes", item.title || item.id || "Full Episode", "Moved to Recycle Bin");
         applyHeLiveConfigToSite(heLiveConfig);
         populateAdminControls();
         refreshOpenHePreviews();
         const ok = await saveHeLiveConfig();
-        showHeAdminFeedback(ok ? (isBN ? "✅ ফুল এপিসোড ডিলিট হয়েছে!" : "✅ Full Episode deleted!") : getHeAdminLang().syncFail, ok);
+        showHeAdminFeedback(ok ? (isBN ? "✅ ফুল এপিসোড রিসাইকেল বিনে পাঠানো হয়েছে!" : "✅ Full Episode moved to Recycle Bin!") : getHeAdminLang().syncFail, ok);
     });
 }
 
@@ -12197,6 +12491,7 @@ function admDeleteBaahubaliShort(idx) {
     if (!item) return;
     requestHeDeleteWithConfirm(async () => {
         const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+        moveItemToHeRecycleBin("baahubali", item);
         if (typeof item._addedIdx === "number") {
             heLiveConfig.addedBaahubaliShorts.splice(item._addedIdx, 1);
         } else {
@@ -12204,13 +12499,13 @@ function admDeleteBaahubaliShort(idx) {
             if (!heLiveConfig.deletedBaahubaliShorts) heLiveConfig.deletedBaahubaliShorts = [];
             if (!heLiveConfig.deletedBaahubaliShorts.includes(key)) heLiveConfig.deletedBaahubaliShorts.push(key);
         }
+        logHeActivity("Delete", "Baahubali 2D", item.caption || "Baahubali 2D", "Moved to Recycle Bin");
         applyHeLiveConfigToSite(heLiveConfig);
         refreshOpenHePreviews();
         const ok = await saveHeLiveConfig();
-        showHeAdminFeedback(ok ? (isBN ? "✅ বাহুবলী শর্টস ডিলিট হয়েছে!" : "✅ Baahubali Short deleted!") : getHeAdminLang().syncFail, ok);
+        showHeAdminFeedback(ok ? (isBN ? "✅ বাহুবলী 2D রিসাইকেল বিনে পাঠানো হয়েছে!" : "✅ Baahubali 2D moved to Recycle Bin!") : getHeAdminLang().syncFail, ok);
     });
 }
-
 function admDeleteBaahubaliFullEp() {
     requestHeDeleteWithConfirm(async () => {
         const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
@@ -12227,6 +12522,7 @@ function admDeleteGalleryPhoto(idx) {
     if (!item) return;
     requestHeDeleteWithConfirm(async () => {
         const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+        moveItemToHeRecycleBin("gallery", item);
         if (typeof item._addedIdx === "number") {
             heLiveConfig.addedPhotos.splice(item._addedIdx, 1);
         } else {
@@ -12234,10 +12530,11 @@ function admDeleteGalleryPhoto(idx) {
             if (!heLiveConfig.deletedPhotos) heLiveConfig.deletedPhotos = [];
             if (!heLiveConfig.deletedPhotos.includes(key)) heLiveConfig.deletedPhotos.push(key);
         }
+        logHeActivity("Delete", "Gallery", item.cap || "Gallery Photo", "Moved to Recycle Bin");
         applyHeLiveConfigToSite(heLiveConfig);
         refreshOpenHePreviews();
         const ok = await saveHeLiveConfig();
-        showHeAdminFeedback(ok ? (isBN ? "✅ গ্যালারির ছবি ডিলিট হয়েছে!" : "✅ Gallery photo deleted!") : getHeAdminLang().syncFail, ok);
+        showHeAdminFeedback(ok ? (isBN ? "✅ গ্যালারির ছবি রিসাইকেল বিনে পাঠানো হয়েছে!" : "✅ Gallery photo moved to Recycle Bin!") : getHeAdminLang().syncFail, ok);
     });
 }
 function applyHeLiveConfigToSite(cfg) {
@@ -12642,7 +12939,8 @@ async function admAddShortVideo() {
     const isNew = document.getElementById("admShortIsNew").checked;
     if (!fbHref || !thumb || !title) return showHeAdminFeedback(t.errShort, false);
 
-    heLiveConfig.addedShorts.push({ fbEmbed, thumb, title, pos, isNew });
+   heLiveConfig.addedShorts.push({ fbEmbed, thumb, title, pos, isNew });
+logHeActivity("Add", "Reels Video", title, "Added new Reels video");
     applyHeLiveConfigToSite(heLiveConfig);
     const ok = await saveHeLiveConfig();
     populateAdminControls();
@@ -12659,7 +12957,8 @@ async function admAddFullEpisode() {
     if (!fbHref) return showHeAdminFeedback(t.errFullEp, false);
 
     const id = "fb_" + btoa(unescape(encodeURIComponent(fbHref))).replace(/[^a-zA-Z0-9]/g, "").slice(-16);
-    heLiveConfig.addedFullEpisodes.unshift({ id, type: "facebook", fbEmbed, thumb, title, isNew });
+  heLiveConfig.addedFullEpisodes.unshift({ id, type: "facebook", fbEmbed, thumb, title, isNew });
+logHeActivity("Add", "Full Episodes", title || id, "Added new Full Episode");
     applyHeLiveConfigToSite(heLiveConfig);
     const ok = await saveHeLiveConfig();
     populateAdminControls();
@@ -12681,6 +12980,7 @@ async function admAddBaahubaliShort() {
     if (!thumb || !embedCode) return showHeAdminFeedback(t.errBhShort, false);
 
     heLiveConfig.addedBaahubaliShorts.push({ thumb, caption: caption || "Baahubali Short", embedCode });
+logHeActivity("Add", "Baahubali 2D", caption || "Baahubali Short", "Added Baahubali 2D video");
     applyHeLiveConfigToSite(heLiveConfig);
     const ok = await saveHeLiveConfig();
     showHeAdminFeedback(ok ? t.okBhShort : t.syncFail, ok);
@@ -12707,7 +13007,8 @@ async function admAddNewPhoto() {
     const end = Number(document.getElementById("admPhotoEnd").value) || 30;
     if (!img || !cap) return showHeAdminFeedback(t.errPhoto, false);
 
-    heLiveConfig.addedPhotos.unshift({ img, cap, date, time, ytId, start, end });
+  heLiveConfig.addedPhotos.unshift({ img, cap, date, time, ytId, start, end });
+logHeActivity("Add", "Gallery", cap, "Added new Gallery photo");
     applyHeLiveConfigToSite(heLiveConfig);
     const ok = await saveHeLiveConfig();
     showHeAdminFeedback(ok ? t.okPhoto : t.syncFail, ok);
@@ -13205,7 +13506,6 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
         const prevImg = box.querySelector(".he-imgbb-preview-img");
         const badge = box.querySelector(".he-imgbb-preview-badge");
         const tickBtn = box.querySelector(".he-imgbb-tick-btn");
-        const tickTip = tickBtn ? tickBtn.querySelector(".he-imgbb-hover-tip") : null;
         if (!prevWrap || !prevImg) return;
 
         const staged = pendingStagedFiles[id];
@@ -13226,7 +13526,6 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
                 tickBtn.classList.add("is-pending");
                 tickBtn.classList.remove("is-saved");
                 tickBtn.setAttribute("title", t.tickTip);
-                if (tickTip) tickTip.textContent = t.tickTip;
             }
             return;
         }
@@ -13249,7 +13548,6 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
                 tickBtn.classList.remove("is-pending");
                 tickBtn.classList.add("is-saved");
                 tickBtn.setAttribute("title", t.tickTipDisabled);
-                if (tickTip) tickTip.textContent = t.tickTipDisabled;
             }
         } else {
             prevImg.removeAttribute("src");
@@ -13259,17 +13557,14 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
                 tickBtn.disabled = true;
                 tickBtn.classList.remove("is-pending", "is-saved");
                 tickBtn.setAttribute("title", t.tickTipDisabled);
-                if (tickTip) tickTip.textContent = t.tickTipDisabled;
             }
         }
     }
 
     function updateHeImgbbLangUI() {
         const t = getHeImgbbTexts();
-        document.querySelectorAll(".he-imgbb-upload-btn").forEach(btn => {
+     document.querySelectorAll(".he-imgbb-upload-btn").forEach(btn => {
             btn.setAttribute("title", t.pickTip);
-            const tip = btn.querySelector(".he-imgbb-hover-tip");
-            if (tip) tip.textContent = t.pickTip;
         });
         document.querySelectorAll(".he-imgbb-preview-clear").forEach(el => {
             el.setAttribute("title", t.clearTip);
@@ -13407,15 +13702,14 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
             pickBtn.type = "button";
             pickBtn.className = "he-imgbb-upload-btn";
             pickBtn.setAttribute("title", t.pickTip);
-            pickBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span class="he-imgbb-hover-tip">' + t.pickTip + '</span>';
+            pickBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>';
 
             const tickBtn = document.createElement("button");
             tickBtn.type = "button";
             tickBtn.className = "he-imgbb-tick-btn";
             tickBtn.disabled = true;
             tickBtn.setAttribute("title", t.tickTipDisabled);
-            tickBtn.innerHTML = '<span>✓</span><span class="he-imgbb-hover-tip">' + t.tickTipDisabled + '</span>';
-
+            tickBtn.innerHTML = '<span>✓</span>';
             pickBtn.addEventListener("mouseenter", () => {
                 if (typeof SOUNDS !== "undefined" && SOUNDS.hover) SOUNDS.hover();
             });
