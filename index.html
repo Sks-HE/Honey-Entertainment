@@ -5155,6 +5155,36 @@ body.dark-mode .he-imgbb-upload-btn svg {
     stroke: #38bdf8;
 }
 /* ===== ACTIVITY LOG & RECYCLE BIN STYLES ===== */
+.he-btn-secondary {
+    padding: 10px 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.12);
+    color: #f8fafc;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.he-btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+body.light-mode .he-btn-secondary {
+    background: rgba(15, 23, 42, 0.08);
+    border-color: rgba(15, 23, 42, 0.22);
+    color: #0f172a;
+}
+body.light-mode .he-btn-secondary:hover {
+    background: rgba(15, 23, 42, 0.14);
+}
+body.honey-mode .he-btn-secondary {
+    background: rgba(245, 158, 11, 0.16);
+    border-color: rgba(180, 83, 9, 0.35);
+    color: #451a03;
+}
+body.honey-mode .he-btn-secondary:hover {
+    background: rgba(245, 158, 11, 0.28);
+}
 .he-act-header-row {
     display: flex;
     align-items: center;
@@ -5181,6 +5211,12 @@ body.dark-mode .he-imgbb-upload-btn svg {
     background: rgba(239, 68, 68, 0.32);
     transform: scale(1.06);
 }
+body.light-mode .he-act-dustbin-btn,
+body.honey-mode .he-act-dustbin-btn {
+    background: rgba(220, 38, 38, 0.14);
+    border-color: rgba(220, 38, 38, 0.42);
+    color: #b91c1c;
+}
 .he-act-list, .he-bin-list {
     display: flex;
     flex-direction: column;
@@ -5198,6 +5234,7 @@ body.dark-mode .he-imgbb-upload-btn svg {
     border-radius: 12px;
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #f8fafc;
     cursor: pointer;
     transition: all 0.18s ease;
 }
@@ -5220,8 +5257,27 @@ body.dark-mode .he-imgbb-upload-btn svg {
 }
 .he-act-item-meta {
     font-size: 11px;
-    color: rgba(248, 250, 252, 0.72);
+    color: rgba(248, 250, 252, 0.78);
     margin-top: 2px;
+}
+.he-act-device-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+}
+.he-act-device-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #e2e8f0;
 }
 .he-act-badge {
     font-size: 10.5px;
@@ -5236,11 +5292,13 @@ body.dark-mode .he-imgbb-upload-btn svg {
 .he-bin-item {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 10px;
-    padding: 10px;
+    padding: 10px 12px;
     border-radius: 12px;
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #f8fafc;
 }
 .he-bin-thumb {
     width: 52px;
@@ -5264,8 +5322,9 @@ body.dark-mode .he-imgbb-upload-btn svg {
 }
 .he-bin-meta {
     font-size: 11px;
-    color: rgba(248, 250, 252, 0.7);
-    margin-top: 2px;
+    font-weight: 700;
+    color: rgba(248, 250, 252, 0.78);
+    margin-bottom: 2px;
 }
 .he-bin-actions {
     display: flex;
@@ -5298,9 +5357,10 @@ body.dark-mode .he-imgbb-upload-btn svg {
     text-align: center;
     padding: 26px 14px;
     font-size: 13px;
-    color: rgba(248, 250, 252, 0.68);
+    font-weight: 600;
+    color: rgba(248, 250, 252, 0.78);
     border-radius: 12px;
-    border: 1px dashed rgba(255, 255, 255, 0.18);
+    border: 1px dashed rgba(255, 255, 255, 0.24);
 }
 .he-act-range-grid {
     display: grid;
@@ -5312,7 +5372,7 @@ body.dark-mode .he-imgbb-upload-btn svg {
     padding: 10px 12px;
     border-radius: 11px;
     background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.18);
     color: #f8fafc;
     font-size: 12.5px;
     font-weight: 700;
@@ -5325,12 +5385,13 @@ body.dark-mode .he-imgbb-upload-btn svg {
     color: #fde68a;
 }
 .he-act-protect-note {
-    font-size: 11.5px;
+    font-size: 12px;
+    font-weight: 600;
     line-height: 1.45;
-    padding: 8px 10px;
+    padding: 9px 11px;
     border-radius: 10px;
-    background: rgba(245, 158, 11, 0.14);
-    border: 1px solid rgba(245, 158, 11, 0.35);
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(245, 158, 11, 0.4);
     color: #fde68a;
     margin-bottom: 10px;
 }
@@ -5346,20 +5407,28 @@ body.dark-mode .he-imgbb-upload-btn svg {
     border-radius: 9px;
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #f8fafc;
     font-size: 12.5px;
     word-break: break-word;
 }
 .he-act-detail-row strong {
     display: block;
     font-size: 11px;
-    opacity: 0.72;
+    opacity: 0.78;
     margin-bottom: 2px;
 }
+
+/* Light Mode Overrides */
 body.light-mode .he-act-item,
 body.light-mode .he-bin-item,
 body.light-mode .he-act-detail-row {
     background: rgba(15, 23, 42, 0.05);
-    border-color: rgba(15, 23, 42, 0.12);
+    border-color: rgba(15, 23, 42, 0.14);
+    color: #0f172a;
+}
+body.light-mode .he-act-item:hover {
+    background: rgba(15, 23, 42, 0.09);
+    border-color: rgba(217, 119, 6, 0.55);
 }
 body.light-mode .he-act-item-title,
 body.light-mode .he-bin-title,
@@ -5369,24 +5438,94 @@ body.light-mode .he-act-detail-row {
 body.light-mode .he-act-item-meta,
 body.light-mode .he-bin-meta,
 body.light-mode .he-empty-state {
-    color: rgba(15, 23, 42, 0.68);
+    color: #334155;
+    border-color: rgba(15, 23, 42, 0.22);
+}
+body.light-mode .he-act-device-chip {
+    background: rgba(15, 23, 42, 0.08);
+    border-color: rgba(15, 23, 42, 0.16);
+    color: #1e293b;
 }
 body.light-mode .he-act-range-btn {
-    background: rgba(15, 23, 42, 0.06);
-    border-color: rgba(15, 23, 42, 0.15);
+    background: rgba(15, 23, 42, 0.07);
+    border-color: rgba(15, 23, 42, 0.2);
     color: #0f172a;
 }
-body.light-mode .he-act-protect-note {
-    background: rgba(217, 119, 6, 0.12);
-    color: #92400e;
+body.light-mode .he-act-range-btn:hover,
+body.light-mode .he-act-range-btn.active {
+    background: rgba(245, 158, 11, 0.24);
+    border-color: #d97706;
+    color: #78350f;
 }
-body.light-mode .he-bin-btn.restore { color: #15803d; }
-body.light-mode .he-bin-btn.purge { color: #b91c1c; }
+body.light-mode .he-act-protect-note {
+    background: rgba(245, 158, 11, 0.18);
+    border-color: rgba(217, 119, 6, 0.45);
+    color: #78350f;
+}
+body.light-mode .he-bin-btn.restore {
+    background: rgba(34, 197, 94, 0.16);
+    border-color: rgba(21, 128, 61, 0.4);
+    color: #15803d;
+}
+body.light-mode .he-bin-btn.purge {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: rgba(185, 28, 28, 0.4);
+    color: #b91c1c;
+}
+
+/* Honey (Default) Mode Overrides */
 body.honey-mode .he-act-item,
 body.honey-mode .he-bin-item,
 body.honey-mode .he-act-detail-row {
-    background: rgba(120, 53, 15, 0.18);
-    border-color: rgba(245, 158, 11, 0.25);
+    background: rgba(255, 251, 235, 0.88);
+    border-color: rgba(217, 119, 6, 0.34);
+    color: #451a03;
+}
+body.honey-mode .he-act-item:hover {
+    background: rgba(254, 243, 199, 0.96);
+    border-color: #d97706;
+}
+body.honey-mode .he-act-item-title,
+body.honey-mode .he-bin-title,
+body.honey-mode .he-act-detail-row {
+    color: #451a03;
+}
+body.honey-mode .he-act-item-meta,
+body.honey-mode .he-bin-meta,
+body.honey-mode .he-empty-state {
+    color: #78350f;
+    border-color: rgba(180, 83, 9, 0.35);
+}
+body.honey-mode .he-act-device-chip {
+    background: rgba(245, 158, 11, 0.18);
+    border-color: rgba(180, 83, 9, 0.28);
+    color: #451a03;
+}
+body.honey-mode .he-act-range-btn {
+    background: rgba(255, 251, 235, 0.88);
+    border-color: rgba(180, 83, 9, 0.32);
+    color: #451a03;
+}
+body.honey-mode .he-act-range-btn:hover,
+body.honey-mode .he-act-range-btn.active {
+    background: rgba(245, 158, 11, 0.32);
+    border-color: #b45309;
+    color: #451a03;
+}
+body.honey-mode .he-act-protect-note {
+    background: rgba(245, 158, 11, 0.22);
+    border-color: rgba(180, 83, 9, 0.42);
+    color: #451a03;
+}
+body.honey-mode .he-bin-btn.restore {
+    background: rgba(34, 197, 94, 0.18);
+    border-color: rgba(21, 128, 61, 0.42);
+    color: #166534;
+}
+body.honey-mode .he-bin-btn.purge {
+    background: rgba(239, 68, 68, 0.16);
+    border-color: rgba(185, 28, 28, 0.42);
+    color: #991b1b;
 }
 html[data-he-f-activitylog="1"] #hePaneActivityLog,
 html[data-he-f-activitylog="1"] #hePaneActivityLog *,
@@ -6201,34 +6340,11 @@ function updateVideoCounter() {
         counter.textContent = `${currentFeedIndex + 1} / ${originalFeedData.length}`;
     }
 }
-function isHeMobileDevice() {
-    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '') ||
-        (navigator.maxTouchPoints > 1 && window.innerWidth < 1024);
-}
-
 let feedFbController = null;
 let feedFbEventBound = false;
-let isFeedYtMutedByPolicy = false;
-let isFeedFbMutedByPolicy = false;
 let feedYtFallbackIframe = null;
 let feedYtReadyCheckTimer = null;
 let feedFbReadyCheckTimer = null;
-
-function showHideFeedSoundPill(show) {
-    const wrapper = document.querySelector('.short-player-wrapper');
-    if (!wrapper) return;
-    let pill = document.getElementById('feedSoundHintPill');
-    if (!pill && show) {
-        pill = document.createElement('div');
-        pill.id = 'feedSoundHintPill';
-        pill.style.cssText = 'position:absolute;top:76px;left:50%;transform:translateX(-50%);z-index:25;background:rgba(0,0,0,0.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:700;pointer-events:none;border:1px solid rgba(255,255,255,0.22);white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,0.35);transition:opacity 0.2s ease;';
-        wrapper.appendChild(pill);
-    }
-    if (!pill) return;
-    const isBN = (typeof currentLang !== 'undefined' && currentLang === 'BN');
-    pill.textContent = isBN ? '🔇 সাউন্ডের জন্য ট্যাপ করুন' : '🔇 Tap for Sound';
-    pill.style.display = show ? 'block' : 'none';
-}
 
 function ensureFeedFbBinding() {
     if (feedFbEventBound) return;
@@ -6256,39 +6372,36 @@ function ensureFeedFbBinding() {
                     });
                 } catch(e) {}
 
-                if (isHeMobileDevice()) {
-                    try { msg.instance.mute(); } catch(e) {}
-                    try { msg.instance.play(); } catch(e) {}
-                    isFeedFbMutedByPolicy = true;
-                    showHideFeedSoundPill(true);
-                } else {
-                    try { msg.instance.unmute(); msg.instance.setVolume(1); } catch(e) {}
-                    try { msg.instance.play(); } catch(e) {}
-                }
+                try { msg.instance.play(); } catch(e) {}
+                try { msg.instance.unmute(); } catch(e) {}
+                try { msg.instance.setVolume(1); } catch(e) {}
 
                 if (feedFbReadyCheckTimer) clearTimeout(feedFbReadyCheckTimer);
                 feedFbReadyCheckTimer = setTimeout(() => {
-                    if (!hasStarted && feedFbController === msg.instance) {
-                        try {
-                            msg.instance.mute();
-                            msg.instance.play();
-                            isFeedFbMutedByPolicy = true;
-                            showHideFeedSoundPill(true);
-                        } catch(e) {}
+                    if (feedFbController !== msg.instance) return;
+                    try { msg.instance.play(); } catch(e) {}
+                    try { msg.instance.unmute(); } catch(e) {}
+                    try { msg.instance.setVolume(1); } catch(e) {}
+                }, 150);
+
+                setTimeout(() => {
+                    if (feedFbController !== msg.instance) return;
+                    if (!hasStarted) {
+                        try { msg.instance.play(); } catch(e) {}
                     }
-                }, 360);
+                }, 380);
             }
         });
     }
 }
 
-function sendYtIframeCmd(iframeEl, func) {
+function sendYtIframeCmd(iframeEl, func, args) {
     if (!iframeEl || !iframeEl.contentWindow) return;
     try {
         iframeEl.contentWindow.postMessage(JSON.stringify({
             event: 'command',
             func: func,
-            args: []
+            args: args || []
         }), '*');
     } catch (e) {}
 }
@@ -6311,7 +6424,6 @@ function destroyFeedPlayers() {
         try { feedFbController.pause(); } catch (e) {}
         feedFbController = null;
     }
-    showHideFeedSoundPill(false);
 }
 
 function loadFeedVideo(index) {
@@ -6320,8 +6432,6 @@ function loadFeedVideo(index) {
 
     currentFeedIndex = index;
     isFeedVideoPlaying = true;
-    isFeedYtMutedByPolicy = false;
-    isFeedFbMutedByPolicy = false;
     destroyFeedPlayers();
 
     const wrapper = document.querySelector('.short-player-wrapper');
@@ -6344,28 +6454,23 @@ function loadFeedVideo(index) {
         } else if (typeof prepareFacebookEmbedHtml === 'function' && fbCode) {
             iframeContainer.innerHTML = prepareFacebookEmbedHtml(fbCode);
         } else if (item.ytId) {
-            isFeedYtMutedByPolicy = true;
-            iframeContainer.innerHTML = `<iframe id="feedYtFallbackIframe" src="https://www.youtube.com/embed/${item.ytId}?autoplay=1&mute=1&controls=0&playsinline=1&loop=1&playlist=${item.ytId}&enablejsapi=1&rel=0&modestbranding=1" style="width:100%;height:100%;border:none;" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+            iframeContainer.innerHTML = `<iframe id="feedYtFallbackIframe" src="https://www.youtube.com/embed/${item.ytId}?autoplay=1&mute=0&controls=0&playsinline=1&loop=1&playlist=${item.ytId}&enablejsapi=1&rel=0&modestbranding=1" style="width:100%;height:100%;border:none;" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
             feedYtFallbackIframe = document.getElementById('feedYtFallbackIframe');
-            if (isHeMobileDevice()) {
-                showHideFeedSoundPill(true);
-            }
             if (window.YT && window.YT.Player && location.protocol !== 'file:') {
                 try {
                     feedYtPlayer = new window.YT.Player('feedYtFallbackIframe', {
                         events: {
                             onReady: function(ev) {
+                                try { ev.target.unMute(); } catch (e) {}
+                                try { ev.target.setVolume(100); } catch (e) {}
                                 try { ev.target.playVideo(); } catch (e) {}
-                                if (!isHeMobileDevice()) {
-                                    feedYtReadyCheckTimer = setTimeout(() => {
-                                        try {
-                                            ev.target.unMute();
-                                            ev.target.setVolume(100);
-                                            isFeedYtMutedByPolicy = false;
-                                            showHideFeedSoundPill(false);
-                                        } catch (e) {}
-                                    }, 260);
-                                }
+                                feedYtReadyCheckTimer = setTimeout(() => {
+                                    try {
+                                        ev.target.unMute();
+                                        ev.target.setVolume(100);
+                                        ev.target.playVideo();
+                                    } catch (e) {}
+                                }, 150);
                             },
                             onStateChange: function(ev) {
                                 const w = document.querySelector('.short-player-wrapper');
@@ -6382,6 +6487,12 @@ function loadFeedVideo(index) {
                         }
                     });
                 } catch (e) {}
+            } else {
+                feedYtReadyCheckTimer = setTimeout(() => {
+                    sendYtIframeCmd(feedYtFallbackIframe, 'unMute');
+                    sendYtIframeCmd(feedYtFallbackIframe, 'setVolume', [100]);
+                    sendYtIframeCmd(feedYtFallbackIframe, 'playVideo');
+                }, 250);
             }
         } else {
             iframeContainer.innerHTML = '';
@@ -6391,7 +6502,6 @@ function loadFeedVideo(index) {
     animateShortCaption(item.title || '');
     updateVideoCounter();
 }
-
 function openVideoFeed(indexOrId) {
     if (typeof indexOrId === 'number') {
         currentFeedIndex = Math.max(0, Math.min(originalFeedData.length - 1, indexOrId));
@@ -6571,44 +6681,8 @@ document.addEventListener('DOMContentLoaded', function() {
         else if (e.key === 'Escape') { closeVideoFeed(); }
     });
 });
-
 function toggleShortPlayPause() {
     var wrapper = document.querySelector('.short-player-wrapper');
-
-    if (isFeedYtMutedByPolicy && (feedYtPlayer || feedYtFallbackIframe)) {
-        isFeedYtMutedByPolicy = false;
-        showHideFeedSoundPill(false);
-        if (feedYtPlayer) {
-            try {
-                feedYtPlayer.unMute();
-                feedYtPlayer.setVolume(100);
-                feedYtPlayer.playVideo();
-            } catch (e) {}
-        }
-        if (feedYtFallbackIframe) {
-            sendYtIframeCmd(feedYtFallbackIframe, 'unMute');
-            sendYtIframeCmd(feedYtFallbackIframe, 'playVideo');
-        }
-        isFeedVideoPlaying = true;
-        if (wrapper) wrapper.classList.remove('is-paused');
-        showPlayPauseIcon(false);
-        return;
-    }
-
-    if (isFeedFbMutedByPolicy && feedFbController) {
-        isFeedFbMutedByPolicy = false;
-        showHideFeedSoundPill(false);
-        try {
-            feedFbController.unmute();
-            feedFbController.setVolume(1);
-            feedFbController.play();
-        } catch (e) {}
-        isFeedVideoPlaying = true;
-        if (wrapper) wrapper.classList.remove('is-paused');
-        showPlayPauseIcon(false);
-        return;
-    }
-
     if (isFeedVideoPlaying) {
         if (feedFbController) { try { feedFbController.pause(); } catch(e) {} }
         if (feedYtPlayer) { try { feedYtPlayer.pauseVideo(); } catch(e) {} }
@@ -6617,9 +6691,17 @@ function toggleShortPlayPause() {
         if (wrapper) wrapper.classList.add('is-paused');
         showPlayPauseIcon(true);
     } else {
-        if (feedFbController) { try { feedFbController.play(); } catch(e) {} }
-        if (feedYtPlayer) { try { feedYtPlayer.playVideo(); } catch(e) {} }
-        if (feedYtFallbackIframe) { sendYtIframeCmd(feedYtFallbackIframe, 'playVideo'); }
+        if (feedFbController) {
+            try { feedFbController.unmute(); feedFbController.setVolume(1); feedFbController.play(); } catch(e) {}
+        }
+        if (feedYtPlayer) {
+            try { feedYtPlayer.unMute(); feedYtPlayer.setVolume(100); feedYtPlayer.playVideo(); } catch(e) {}
+        }
+        if (feedYtFallbackIframe) {
+            sendYtIframeCmd(feedYtFallbackIframe, 'unMute');
+            sendYtIframeCmd(feedYtFallbackIframe, 'setVolume', [100]);
+            sendYtIframeCmd(feedYtFallbackIframe, 'playVideo');
+        }
         isFeedVideoPlaying = true;
         if (wrapper) wrapper.classList.remove('is-paused');
         showPlayPauseIcon(false);
@@ -13465,26 +13547,206 @@ function escHeHtml(str) {
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
 }
+window._heIsBrave = false;
+window._heFormFactor = "";
+window._heModelName = "";
+window._hePlatformVer = "";
 
-function getHeDeviceName() {
+(function detectHeClientHints() {
+    try {
+        if (navigator.brave && typeof navigator.brave.isBrave === "function") {
+            navigator.brave.isBrave().then(res => { window._heIsBrave = !!res; }).catch(() => {});
+        }
+    } catch (e) {}
+    try {
+        if (navigator.userAgentData && typeof navigator.userAgentData.getHighEntropyValues === "function") {
+            navigator.userAgentData.getHighEntropyValues(["model", "platform", "platformVersion"]).then(hints => {
+                if (hints && hints.model) window._heModelName = String(hints.model).trim();
+                if (hints && hints.platformVersion) window._hePlatformVer = String(hints.platformVersion).trim();
+            }).catch(() => {});
+        }
+    } catch (e) {}
+    try {
+        if (navigator.getBattery && typeof navigator.getBattery === "function") {
+            navigator.getBattery().then(bat => {
+                if (bat && bat.charging && bat.chargingTime === 0 && bat.dischargingTime === Infinity) {
+                    window._heFormFactor = "Desktop";
+                } else if (bat) {
+                    window._heFormFactor = "Laptop";
+                }
+            }).catch(() => {});
+        }
+    } catch (e) {}
+})();
+
+function getHeDeviceDetails() {
     const ua = navigator.userAgent || "";
-    let os = "Unknown Device";
-    if (/Android/i.test(ua)) os = "Android Phone";
-    else if (/iPhone/i.test(ua)) os = "iPhone";
-    else if (/iPad/i.test(ua)) os = "iPad";
-    else if (/Windows/i.test(ua)) os = "Windows PC";
-    else if (/Mac OS X|Macintosh/i.test(ua)) os = "Mac";
-    else if (/Linux/i.test(ua)) os = "Linux PC";
+    const uad = navigator.userAgentData || null;
+    const brands = (uad && Array.isArray(uad.brands)) ? uad.brands.map(b => (b.brand || "").toLowerCase()) : [];
 
-    let browser = "Browser";
-    if (/Edg/i.test(ua)) browser = "Edge";
-    else if (/OPR|Opera/i.test(ua)) browser = "Opera";
-    else if (/Chrome|CriOS/i.test(ua)) browser = "Chrome";
-    else if (/Firefox|FxiOS/i.test(ua)) browser = "Firefox";
-    else if (/Safari/i.test(ua)) browser = "Safari";
-    return `${os} (${browser})`;
+    let browser = "Unknown Browser";
+    let browserIcon = "🌐";
+
+    if (window._heIsBrave || (navigator.brave && typeof navigator.brave.isBrave === "function") || brands.some(b => b.includes("brave")) || /brave/i.test(ua)) {
+        browser = "Brave";
+        browserIcon = "🦁";
+    } else if (/fban|fbav|fb_iab/i.test(ua)) {
+        browser = "Facebook App";
+        browserIcon = "📘";
+    } else if (/instagram/i.test(ua)) {
+        browser = "Instagram App";
+        browserIcon = "📸";
+    } else if (/bytedancewebview|musical_ly|tiktok/i.test(ua)) {
+        browser = "TikTok App";
+        browserIcon = "🎵";
+    } else if (/edg|edga|edgios/i.test(ua) || brands.some(b => b.includes("edge"))) {
+        browser = "Microsoft Edge";
+        browserIcon = "🔷";
+    } else if (/opr\/|opera|opt\//i.test(ua) || brands.some(b => b.includes("opera"))) {
+        browser = "Opera";
+        browserIcon = "🅾️";
+    } else if (/vivaldi/i.test(ua)) {
+        browser = "Vivaldi";
+        browserIcon = "🔴";
+    } else if (/samsungbrowser/i.test(ua)) {
+        browser = "Samsung Internet";
+        browserIcon = "🪐";
+    } else if (/ucbrowser/i.test(ua)) {
+        browser = "UC Browser";
+        browserIcon = "🐿️";
+    } else if (/duckduckgo/i.test(ua)) {
+        browser = "DuckDuckGo";
+        browserIcon = "🦆";
+    } else if (/miuibrowser/i.test(ua)) {
+        browser = "Mi Browser";
+        browserIcon = "📱";
+    } else if (/huaweibrowser/i.test(ua)) {
+        browser = "Huawei Browser";
+        browserIcon = "🌺";
+    } else if (/heytapbrowser/i.test(ua)) {
+        browser = "Oppo/Realme Browser";
+        browserIcon = "📱";
+    } else if (/vivobrowser/i.test(ua)) {
+        browser = "Vivo Browser";
+        browserIcon = "📱";
+    } else if (/yabrowser/i.test(ua)) {
+        browser = "Yandex Browser";
+        browserIcon = "🟡";
+    } else if (/firefox|fxios/i.test(ua)) {
+        browser = "Firefox";
+        browserIcon = "🦊";
+    } else if (/chrome|crios|chromium/i.test(ua) || brands.some(b => b.includes("chrome") || b.includes("chromium"))) {
+        browser = "Chrome";
+        browserIcon = "🟢";
+    } else if (/safari/i.test(ua)) {
+        browser = "Safari";
+        browserIcon = "🧭";
+    }
+
+    let os = "Unknown Device";
+    let osIcon = "💻";
+    const isTouch = (navigator.maxTouchPoints || 0) > 0;
+
+    if (/android/i.test(ua)) {
+        osIcon = "🤖";
+        const verMatch = ua.match(/Android\s+([0-9.]+)/i);
+        const ver = window._hePlatformVer ? ` ${window._hePlatformVer.split('.')[0]}` : (verMatch ? ` ${verMatch[1]}` : "");
+        let model = window._heModelName ? ` (${window._heModelName})` : "";
+        if (!model) {
+            const mMatch = ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\s*Build\/|\))/i);
+            const rawModel = mMatch && mMatch[1] ? mMatch[1].trim() : "";
+            if (rawModel && rawModel !== "K" && !/wv|linux|u;|mobile/i.test(rawModel)) {
+                model = ` (${rawModel})`;
+            }
+        }
+        const isTablet = !/mobile/i.test(ua) && Math.min(screen.width || 0, screen.height || 0) >= 600;
+        os = `Android${ver} ${isTablet ? "Tablet" : "Phone"}${model}`;
+    } else if (/iphone/i.test(ua)) {
+        osIcon = "🍎";
+        os = "Apple iPhone";
+    } else if (/ipad/i.test(ua) || (/macintosh/i.test(ua) && isTouch && navigator.maxTouchPoints > 1)) {
+        osIcon = "🍎";
+        os = "Apple iPad";
+    } else if (/cros/i.test(ua)) {
+        osIcon = "💻";
+        os = "Chromebook (ChromeOS)";
+    } else if (/windows/i.test(ua)) {
+        osIcon = "🪟";
+        const majorWin = window._hePlatformVer ? parseInt(window._hePlatformVer.split('.')[0], 10) : 0;
+        const winVer = majorWin >= 13 ? " 11" : (majorWin >= 1 ? " 10" : "");
+        const form = window._heFormFactor || (isTouch ? "Laptop" : "PC");
+        os = `Microsoft Windows${winVer} ${form}`;
+    } else if (/mac os x|macintosh/i.test(ua)) {
+        osIcon = "🍎";
+        const form = window._heFormFactor === "Desktop" ? "Desktop (iMac/Mac)" : "MacBook / Mac";
+        os = `Apple ${form}`;
+    } else if (/linux/i.test(ua)) {
+        osIcon = "🐧";
+        const form = window._heFormFactor || "PC";
+        os = `Linux ${form}`;
+    }
+
+    return {
+        os,
+        osIcon,
+        browser,
+        browserIcon,
+        label: `${os} • ${browser}`
+    };
 }
 
+function getHeDeviceName() {
+    return getHeDeviceDetails().label;
+}
+
+function inferHeEntryDeviceParts(entry) {
+    const raw = String((entry && entry.device) || "Unknown Device");
+    if (entry && entry.deviceOs && entry.deviceBrowser) {
+        return {
+            os: entry.deviceOs,
+            osIcon: entry.deviceIcon || "💻",
+            browser: entry.deviceBrowser,
+            browserIcon: entry.browserIcon || "🌐"
+        };
+    }
+    let os = raw;
+    let browser = "";
+    const dotSplit = raw.split(" • ");
+    if (dotSplit.length >= 2) {
+        os = dotSplit[0].trim();
+        browser = dotSplit.slice(1).join(" • ").trim();
+    } else {
+        const parenMatch = raw.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+        if (parenMatch) {
+            os = parenMatch[1].trim();
+            browser = parenMatch[2].trim();
+        }
+    }
+    let osIcon = (entry && entry.deviceIcon) || "💻";
+    if (!entry || !entry.deviceIcon) {
+        if (/android/i.test(os)) osIcon = "🤖";
+        else if (/iphone|ipad|apple|mac/i.test(os)) osIcon = "🍎";
+        else if (/windows/i.test(os)) osIcon = "🪟";
+        else if (/linux/i.test(os)) osIcon = "🐧";
+    }
+    let browserIcon = (entry && entry.browserIcon) || "🌐";
+    if (!entry || !entry.browserIcon) {
+        if (/brave/i.test(browser)) browserIcon = "🦁";
+        else if (/chrome/i.test(browser)) browserIcon = "🟢";
+        else if (/edge/i.test(browser)) browserIcon = "🔷";
+        else if (/opera/i.test(browser)) browserIcon = "🅾️";
+        else if (/firefox/i.test(browser)) browserIcon = "🦊";
+        else if (/safari/i.test(browser)) browserIcon = "🧭";
+        else if (/samsung/i.test(browser)) browserIcon = "🪐";
+        else if (/uc/i.test(browser)) browserIcon = "🐿️";
+        else if (/vivaldi/i.test(browser)) browserIcon = "🔴";
+        else if (/duckduckgo/i.test(browser)) browserIcon = "🦆";
+        else if (/facebook/i.test(browser)) browserIcon = "📘";
+        else if (/instagram/i.test(browser)) browserIcon = "📸";
+        else if (/tiktok/i.test(browser)) browserIcon = "🎵";
+    }
+    return { os, osIcon, browser, browserIcon };
+}
 function formatHeActTime(ts) {
     if (!ts) return "";
     const d = new Date(ts);
@@ -13498,11 +13760,11 @@ function formatHeActTime(ts) {
         return d.toLocaleString();
     }
 }
-
 function logHeActivity(action, category, itemTitle, details, extra) {
     if (!heLiveConfig || typeof heLiveConfig !== "object") return;
     if (!Array.isArray(heLiveConfig.activityLog)) heLiveConfig.activityLog = [];
     const ex = (extra && typeof extra === "object") ? extra : {};
+    const devInfo = getHeDeviceDetails();
     heLiveConfig.activityLog.unshift({
         id: "act_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
         timestamp: Date.now(),
@@ -13510,7 +13772,11 @@ function logHeActivity(action, category, itemTitle, details, extra) {
         category: String(category || "General"),
         itemTitle: String(itemTitle || ""),
         details: String(details || ""),
-        device: getHeDeviceName(),
+        device: devInfo.label,
+        deviceOs: devInfo.os,
+        deviceIcon: devInfo.osIcon,
+        deviceBrowser: devInfo.browser,
+        browserIcon: devInfo.browserIcon,
         wrongPin: ex.wrongPin !== undefined ? String(ex.wrongPin) : "",
         attemptCount: ex.attemptCount ? Number(ex.attemptCount) : 0,
         lockLevel: ex.lockLevel ? Number(ex.lockLevel) : 0
@@ -13520,7 +13786,6 @@ function logHeActivity(action, category, itemTitle, details, extra) {
     }
     if (typeof renderHeActivityLog === "function") renderHeActivityLog();
 }
-
 function moveItemToHeRecycleBin(itemType, item) {
     if (!heLiveConfig || typeof heLiveConfig !== "object" || !item) return;
     if (!Array.isArray(heLiveConfig.recycleBin)) heLiveConfig.recycleBin = [];
@@ -13547,7 +13812,6 @@ function toggleHeWrongPinReveal(actId, ev) {
         }
     });
 }
-
 function renderHeActivityLog() {
     const listEl = document.getElementById("heActivityLogList");
     if (!listEl) return;
@@ -13562,25 +13826,31 @@ function renderHeActivityLog() {
     listEl.innerHTML = logs.map(entry => {
         const isWrongPin = entry.action === "Wrong PIN" || (entry.wrongPin !== undefined && entry.wrongPin !== "");
         const badgeStyle = isWrongPin
-            ? "background:rgba(239,68,68,0.18);color:#ef4444;border:1px solid rgba(239,68,68,0.35);"
-            : "background:rgba(59,130,246,0.15);color:#60a5fa;border:1px solid rgba(59,130,246,0.3);";
+            ? "background:rgba(239,68,68,0.18);color:#dc2626;border:1px solid rgba(239,68,68,0.4);"
+            : "background:rgba(59,130,246,0.16);color:#2563eb;border:1px solid rgba(59,130,246,0.35);";
+        const dev = inferHeEntryDeviceParts(entry);
         const wrongPinRow = isWrongPin
-            ? `<div style="margin-top:4px;font-size:12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;" onclick="event.stopPropagation()">
-                    <span style="opacity:0.8;">${isBN ? "ভুল পিন:" : "Entered PIN:"}</span>
-                    <code class="he-wrong-pin-mask" data-wrongpin-id="${escHeHtml(entry.id)}" data-raw="${escHeHtml(entry.wrongPin || "")}" data-shown="0" onclick="toggleHeWrongPinReveal('${escHeHtml(entry.id)}', event)" style="cursor:pointer;padding:2px 8px;border-radius:6px;background:rgba(239,68,68,0.14);color:#fca5a5;font-weight:700;letter-spacing:1.5px;" title="${isBN ? "দেখতে ট্যাপ করুন" : "Tap to reveal"}">••••••••</code>
+            ? `<div class="he-act-item-meta" style="margin-top:5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;" onclick="event.stopPropagation()">
+                    <span>${isBN ? "ভুল পিন:" : "Entered PIN:"}</span>
+                    <code class="he-wrong-pin-mask" data-wrongpin-id="${escHeHtml(entry.id)}" data-raw="${escHeHtml(entry.wrongPin || "")}" data-shown="0" onclick="toggleHeWrongPinReveal('${escHeHtml(entry.id)}', event)" style="cursor:pointer;padding:2px 8px;border-radius:6px;background:rgba(239,68,68,0.16);color:#dc2626;font-weight:700;letter-spacing:1.5px;" title="${isBN ? "দেখতে ট্যাপ করুন" : "Tap to reveal"}">••••••••</code>
                     <button type="button" onclick="toggleHeWrongPinReveal('${escHeHtml(entry.id)}', event)" style="background:none;border:none;cursor:pointer;font-size:13px;padding:0 4px;" title="${isBN ? "দেখুন/লুকান" : "Show/Hide"}">👁️</button>
                </div>`
             : "";
 
         return `
             <div class="he-act-item" onclick="openHeActivityDetailModal('${escHeHtml(entry.id)}')">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;${badgeStyle}">${isWrongPin ? "⚠️ " : ""}${escHeHtml(entry.action)} • ${escHeHtml(entry.category)}</span>
-                    <span style="font-size:11px;opacity:0.7;">${escHeHtml(formatHeActTime(entry.timestamp))}</span>
+                <div class="he-act-item-main">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;${badgeStyle}">${isWrongPin ? "⚠️ " : ""}${escHeHtml(entry.action)} • ${escHeHtml(entry.category)}</span>
+                        <span class="he-act-item-meta" style="margin-top:0;">${escHeHtml(formatHeActTime(entry.timestamp))}</span>
+                    </div>
+                    <div class="he-act-item-title" style="margin-top:5px;">${escHeHtml(entry.itemTitle || entry.details || "-")}</div>
+                    <div class="he-act-device-row">
+                        <span class="he-act-device-chip">${dev.osIcon} ${escHeHtml(dev.os)}</span>
+                        ${dev.browser ? `<span class="he-act-device-chip">${dev.browserIcon} ${escHeHtml(dev.browser)}</span>` : ""}
+                    </div>
+                    ${wrongPinRow}
                 </div>
-                <div style="font-weight:700;margin-top:4px;font-size:13px;">${escHeHtml(entry.itemTitle || entry.details || "-")}</div>
-                <div style="font-size:11.5px;opacity:0.75;margin-top:2px;">📱 ${escHeHtml(entry.device || "Unknown Device")}</div>
-                ${wrongPinRow}
             </div>
         `;
     }).join("");
@@ -13595,13 +13865,19 @@ function openHeActivityDetailModal(actId) {
     const entry = logs.find(x => x.id === actId);
     if (!entry) return;
 
+    const dev = inferHeEntryDeviceParts(entry);
     const isWrongPin = entry.action === "Wrong PIN" || (entry.wrongPin !== undefined && entry.wrongPin !== "");
     let rowsHtml = `
         <div class="he-act-detail-row"><strong>${isBN ? "অ্যাকশন:" : "Action:"}</strong><span>${escHeHtml(entry.action)}</span></div>
         <div class="he-act-detail-row"><strong>${isBN ? "ক্যাটাগরি:" : "Category:"}</strong><span>${escHeHtml(entry.category)}</span></div>
         <div class="he-act-detail-row"><strong>${isBN ? "আইটেম:" : "Item:"}</strong><span>${escHeHtml(entry.itemTitle || "-")}</span></div>
         <div class="he-act-detail-row"><strong>${isBN ? "বিস্তারিত:" : "Details:"}</strong><span>${escHeHtml(entry.details || "-")}</span></div>
-        <div class="he-act-detail-row"><strong>${isBN ? "ডিভাইস:" : "Device:"}</strong><span>${escHeHtml(entry.device || "Unknown")}</span></div>
+        <div class="he-act-detail-row"><strong>${isBN ? "ডিভাইস ও ব্রাউজার:" : "Device & Browser:"}</strong>
+            <div class="he-act-device-row" style="margin-top:4px;">
+                <span class="he-act-device-chip">${dev.osIcon} ${escHeHtml(dev.os)}</span>
+                ${dev.browser ? `<span class="he-act-device-chip">${dev.browserIcon} ${escHeHtml(dev.browser)}</span>` : ""}
+            </div>
+        </div>
         <div class="he-act-detail-row"><strong>${isBN ? "সময়:" : "Time:"}</strong><span>${escHeHtml(formatHeActTime(entry.timestamp))}</span></div>
     `;
 
@@ -13610,7 +13886,7 @@ function openHeActivityDetailModal(actId) {
             <div class="he-act-detail-row">
                 <strong>${isBN ? "ভুল পিন:" : "Wrong PIN:"}</strong>
                 <span style="display:inline-flex;align-items:center;gap:6px;">
-                    <code data-wrongpin-id="${escHeHtml(entry.id)}" data-raw="${escHeHtml(entry.wrongPin || "")}" data-shown="0" onclick="toggleHeWrongPinReveal('${escHeHtml(entry.id)}', event)" style="cursor:pointer;padding:2px 8px;border-radius:6px;background:rgba(239,68,68,0.16);color:#ef4444;font-weight:700;letter-spacing:1.5px;">••••••••</code>
+                    <code data-wrongpin-id="${escHeHtml(entry.id)}" data-raw="${escHeHtml(entry.wrongPin || "")}" data-shown="0" onclick="toggleHeWrongPinReveal('${escHeHtml(entry.id)}', event)" style="cursor:pointer;padding:2px 8px;border-radius:6px;background:rgba(239,68,68,0.16);color:#dc2626;font-weight:700;letter-spacing:1.5px;">••••••••</code>
                     <button type="button" onclick="toggleHeWrongPinReveal('${escHeHtml(entry.id)}', event)" style="background:none;border:none;cursor:pointer;font-size:14px;">👁️</button>
                 </span>
             </div>
@@ -13623,7 +13899,6 @@ function openHeActivityDetailModal(actId) {
     body.innerHTML = rowsHtml;
     modal.classList.add("active");
 }
-
 function closeHeActivityDetailModal() {
     const modal = document.getElementById("heActivityDetailModal");
     if (modal) modal.classList.remove("active");
@@ -13754,7 +14029,6 @@ function getHeBinItemTitle(entry) {
     const it = entry && entry.item ? entry.item : {};
     return it.title || it.caption || it.cap || it.ytId || it.id || "Deleted Item";
 }
-
 function renderHeRecycleBin() {
     const listEl = document.getElementById("heRecycleBinList");
     if (!listEl) return;
@@ -13771,19 +14045,18 @@ function renderHeRecycleBin() {
         const title = getHeBinItemTitle(entry);
         return `
             <div class="he-bin-item">
-                <div style="flex:1;min-width:0;">
-                    <div style="font-size:11px;font-weight:800;opacity:0.75;">${escHeHtml(typeLbl)} • ${escHeHtml(formatHeActTime(entry.deletedAt))}</div>
-                    <div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHeHtml(title)}</div>
+                <div class="he-bin-info">
+                    <div class="he-bin-meta">${escHeHtml(typeLbl)} • ${escHeHtml(formatHeActTime(entry.deletedAt))}</div>
+                    <div class="he-bin-title">${escHeHtml(title)}</div>
                 </div>
-                <div style="display:flex;gap:6px;flex-shrink:0;">
-                    <button type="button" class="he-btn-secondary" style="padding:5px 10px;font-size:12px;" onclick="openHeBinActionModal('${escHeHtml(entry.id)}', 'restore')">${isBN ? "রিস্টোর" : "Restore"}</button>
-                    <button type="button" class="he-btn-danger" style="padding:5px 10px;font-size:12px;" onclick="openHeBinActionModal('${escHeHtml(entry.id)}', 'deleteForever')">${isBN ? "চিরতরে ডিলিট" : "Delete Forever"}</button>
+                <div class="he-bin-actions">
+                    <button type="button" class="he-bin-btn restore" onclick="openHeBinActionModal('${escHeHtml(entry.id)}', 'restore')">${isBN ? "রিস্টোর" : "Restore"}</button>
+                    <button type="button" class="he-bin-btn purge" onclick="openHeBinActionModal('${escHeHtml(entry.id)}', 'deleteForever')">${isBN ? "চিরতরে ডিলিট" : "Delete Forever"}</button>
                 </div>
             </div>
         `;
     }).join("");
 }
-
 function openHeBinActionModal(binId, actionType) {
     const modal = document.getElementById("heBinActionModal");
     const titleEl = document.getElementById("heBinModalTitle");
