@@ -5417,6 +5417,49 @@ body.honey-mode .he-act-dustbin-btn {
     opacity: 0.78;
     margin-bottom: 2px;
 }
+.he-act-item.is-success-login {
+    background: rgba(34, 197, 94, 0.14);
+    border-color: rgba(34, 197, 94, 0.5);
+}
+.he-act-item.is-success-login:hover {
+    background: rgba(34, 197, 94, 0.22);
+    border-color: rgba(34, 197, 94, 0.72);
+}
+.he-act-item.is-warn-login {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: rgba(239, 68, 68, 0.5);
+}
+.he-act-item.is-warn-login:hover {
+    background: rgba(239, 68, 68, 0.22);
+    border-color: rgba(239, 68, 68, 0.72);
+}
+body.light-mode .he-act-item.is-success-login {
+    background: rgba(34, 197, 94, 0.14);
+    border-color: rgba(22, 163, 74, 0.45);
+}
+body.light-mode .he-act-item.is-warn-login {
+    background: rgba(239, 68, 68, 0.13);
+    border-color: rgba(220, 38, 38, 0.45);
+}
+.he-act-preview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+    gap: 8px;
+    margin-top: 6px;
+}
+.he-act-preview-img {
+    width: 100%;
+    height: 82px;
+    object-fit: cover;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(0, 0, 0, 0.28);
+    display: block;
+}
+body.light-mode .he-act-preview-img {
+    border-color: rgba(15, 23, 42, 0.2);
+    background: rgba(15, 23, 42, 0.08);
+}
 
 /* Light Mode Overrides */
 body.light-mode .he-act-item,
@@ -11006,6 +11049,12 @@ document.addEventListener('DOMContentLoaded', function() {
 <!-- ===== RECYCLE BIN ACTION MODAL (RESTORE / DELETE FOREVER WITH PIN) ===== -->
 <div class="he-sec-backdrop" id="heBinActionModal" style="z-index:99998;" onclick="closeHeBinActionModal()">
     <div class="he-pin-card" style="max-width:420px;" onclick="event.stopPropagation()">
+        <header class="header-wrapper he-modal-brand-header">
+            <div class="custom-logo-placeholder">
+                <img id="heBinBrandLogo" src="https://i.pinimg.com/736x/bc/38/0b/bc380b8ba3de65f7b3804331c148ce2a.jpg" alt="Logo">
+            </div>
+            <h1 class="text-4xl font-black shimmer-text tracking-tighter leading-tight" id="heBinBrandName">HONEY<br>ENTERTAINMENT</h1>
+        </header>
         <h3 class="he-pin-title" id="heBinModalTitle">Confirm</h3>
         <p class="he-pin-sub" id="heBinModalSub">Are you sure?</p>
         <div id="heBinPinWrap" style="display:none;margin:10px 0;">
@@ -11308,17 +11357,29 @@ function admSelectFont(catKey, fontName) {
     const tickBtn = document.getElementById("heFontTick_" + catKey);
     if (tickBtn) tickBtn.classList.add("pending");
 }
-
 async function admConfirmFont(catKey) {
     const t = getHeAdminLang();
     if (!heLiveConfig.fonts) heLiveConfig.fonts = { EN: {}, BN: {} };
     if (!heLiveConfig.fonts[heFontEditLang]) heLiveConfig.fonts[heFontEditLang] = {};
     const pendingMap = hePendingFonts[heFontEditLang] || {};
     const hasPending = Object.prototype.hasOwnProperty.call(pendingMap, catKey);
+    const oldFont = heLiveConfig.fonts[heFontEditLang][catKey] || "Default (Original)";
     const fontName = hasPending ? pendingMap[catKey] : (heLiveConfig.fonts[heFontEditLang][catKey] || "");
 
     heLiveConfig.fonts[heFontEditLang][catKey] = fontName;
     delete pendingMap[catKey];
+
+    const catObj = HE_FONT_CATEGORIES.find(c => c.key === catKey);
+    const catLabel = catObj ? catObj.en : catKey;
+    const langLabel = (heFontEditLang === "BN") ? "Bangla (বাংলা)" : "English";
+    if (typeof logHeActivity === "function") {
+        logHeActivity(
+            "Font Change",
+            `Fonts (${langLabel})`,
+            `${catLabel}`,
+            `${oldFont} → ${fontName || "Default (Original)"}`
+        );
+    }
 
     applyHeFontsToSite();
     renderHeFontControls();
@@ -11342,6 +11403,16 @@ async function admApplyFontToAll(catKey) {
         delete pendingMap[cat.key];
     });
 
+    const langLabel = (heFontEditLang === "BN") ? "Bangla (বাংলা)" : "English";
+    if (typeof logHeActivity === "function") {
+        logHeActivity(
+            "Font Change (All)",
+            `Fonts (${langLabel})`,
+            "All Categories",
+            `Applied font: ${fontName || "Default (Original)"}`
+        );
+    }
+
     applyHeFontsToSite();
     renderHeFontControls();
     const ok = await saveHeLiveConfig();
@@ -11354,12 +11425,22 @@ async function admResetFontsForLang() {
     if (!heLiveConfig.fonts) heLiveConfig.fonts = { EN: {}, BN: {} };
     heLiveConfig.fonts[heFontEditLang] = {};
     hePendingFonts[heFontEditLang] = {};
+
+    const langLabel = (heFontEditLang === "BN") ? "Bangla (বাংলা)" : "English";
+    if (typeof logHeActivity === "function") {
+        logHeActivity(
+            "Font Reset",
+            `Fonts (${langLabel})`,
+            "All Categories",
+            `Reset all ${langLabel} fonts to Default`
+        );
+    }
+
     applyHeFontsToSite();
     renderHeFontControls();
     const ok = await saveHeLiveConfig();
     showHeAdminFeedback(ok ? t.okFontReset : t.syncFail, ok);
 }
-
 document.addEventListener("click", (e) => {
     if (!e.target.closest(".he-font-dropdown")) {
         closeAllHeFontDropdowns();
@@ -11996,21 +12077,19 @@ let hePinPurpose = "login";
 let hePendingDeleteAction = null;
 let heConfirmMode = "delete";
 let heCurrentEditTarget = null;
-
 function syncHeModalBranding() {
     const logo = heLiveConfig.logoUrl || "https://i.pinimg.com/736x/bc/38/0b/bc380b8ba3de65f7b3804331c148ce2a.jpg";
     const l1 = heLiveConfig.siteNameLine1 || "HONEY";
     const l2 = heLiveConfig.siteNameLine2 || "ENTERTAINMENT";
-    ["hePinBrandLogo", "heDelBrandLogo", "heEditBrandLogo"].forEach(id => {
+    ["hePinBrandLogo", "heDelBrandLogo", "heEditBrandLogo", "heBinBrandLogo"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.src = logo;
     });
-    ["hePinBrandName", "heDelBrandName", "heEditBrandName"].forEach(id => {
+    ["hePinBrandName", "heDelBrandName", "heEditBrandName", "heBinBrandName"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.innerHTML = `${l1}<br>${l2}`;
     });
 }
-
 function requestHeActionWithConfirm(callback, mode) {
     hePendingDeleteAction = callback;
     heConfirmMode = (mode === "edit") ? "edit" : "delete";
@@ -12115,7 +12194,11 @@ async function verifyHeAdminPin() {
     const activePin = heLiveConfig.pin || HONEY_DEFAULT_PIN;
 
     if (entered === activePin) {
+        const prevState = getHeLockoutState();
+        const totalTries = (prevState.wrongAttempts || 0) + 1;
+        const isFirstTry = totalTries === 1 && (prevState.lockLevel || 0) === 0;
         saveHeLockoutState({ wrongAttempts: 0, lockLevel: 0, lockUntil: 0 });
+
         if ((hePinPurpose === "delete" || hePinPurpose === "edit") && typeof hePendingDeleteAction === "function") {
             const action = hePendingDeleteAction;
             hePendingDeleteAction = null;
@@ -12123,12 +12206,27 @@ async function verifyHeAdminPin() {
             closeHePinModal();
             await action();
         } else {
+            if (typeof logHeActivity === "function") {
+                logHeActivity(
+                    "Admin Login",
+                    "Security",
+                    isFirstTry ? "Unlocked on 1st attempt" : `Unlocked after ${totalTries} attempts`,
+                    isFirstTry
+                        ? "Logged into Honey Admin Panel cleanly (1st attempt, PIN hidden)"
+                        : `Logged into Honey Admin Panel after ${totalTries - 1} failed attempt(s) (PIN hidden)`,
+                    {
+                        attemptCount: totalTries,
+                        loginStatus: isFirstTry ? "first" : "multi"
+                    }
+                );
+                saveHeLiveConfig();
+            }
             closeHePinModal();
             openHeAdminDashboard();
         }
         if (typeof SOUNDS !== "undefined" && SOUNDS.success) SOUNDS.success();
     } else {
-       const state = getHeLockoutState();
+        const state = getHeLockoutState();
         state.wrongAttempts += 1;
         const maxAllowed = (state.lockLevel === 0) ? 2 : 1;
         const triggeredLock = state.wrongAttempts > maxAllowed;
@@ -12138,7 +12236,7 @@ async function verifyHeAdminPin() {
             logHeActivity(
                 "Wrong PIN",
                 "Security",
-                `Attempt #${state.wrongAttempts}`,
+                `Failed Attempt #${state.wrongAttempts}`,
                 triggeredLock ? `Locked for ${nextLockLevel} hour(s)` : "Wrong PIN entered",
                 { wrongPin: entered, attemptCount: state.wrongAttempts, lockLevel: nextLockLevel }
             );
@@ -12165,7 +12263,6 @@ async function verifyHeAdminPin() {
         }
     }
 }
-
 function openHeAdminDashboard() {
     const modal = document.getElementById("heAdminDashboardModal");
     if (!modal) return;
@@ -12369,7 +12466,6 @@ function closeHeEditModal() {
     const modal = document.getElementById("heEditItemModal");
     if (modal) modal.classList.remove("active");
 }
-
 function submitHeEditModal() {
     if (!heCurrentEditTarget) return;
     const { type, idx } = heCurrentEditTarget;
@@ -12383,7 +12479,11 @@ function submitHeEditModal() {
 
     closeHeEditModal();
     requestHeActionWithConfirm(async () => {
-        
+        let logCat = "General";
+        let logTitle = titleVal || "Edited Item";
+        let logDetails = "Item updated";
+        let logPreviewImg = thumbVal || "";
+
         if (type === "shorts") {
             const item = originalFeedData[idx];
             if (!item) return;
@@ -12400,6 +12500,10 @@ function submitHeEditModal() {
                 if (!heLiveConfig.editedShorts) heLiveConfig.editedShorts = {};
                 heLiveConfig.editedShorts[key] = patch;
             }
+            logCat = "Reels Video";
+            logTitle = patch.title || "Reels Video";
+            logDetails = "Updated Reels video details";
+            logPreviewImg = patch.thumb || "";
         } else if (type === "fullEp") {
             const item = welcomeVideoData[idx];
             if (!item) return;
@@ -12418,6 +12522,10 @@ function submitHeEditModal() {
                 if (!heLiveConfig.fullEpNewOverrides) heLiveConfig.fullEpNewOverrides = {};
                 heLiveConfig.fullEpNewOverrides[item.id] = isNewVal;
             }
+            logCat = "Full Episodes";
+            logTitle = patch.title || item.id || "Full Episode";
+            logDetails = "Updated Full Episode details";
+            logPreviewImg = patch.thumb || "";
         } else if (type === "baahubali") {
             const item = baahubaliFbShortsList[idx];
             if (!item) return;
@@ -12433,6 +12541,10 @@ function submitHeEditModal() {
                 if (!heLiveConfig.editedBaahubaliShorts) heLiveConfig.editedBaahubaliShorts = {};
                 heLiveConfig.editedBaahubaliShorts[key] = patch;
             }
+            logCat = "Baahubali 2D";
+            logTitle = patch.caption || "Baahubali 2D";
+            logDetails = "Updated Baahubali 2D video";
+            logPreviewImg = patch.thumb || "";
         } else if (type === "gallery") {
             const item = window.galleryItems[idx];
             if (!item) return;
@@ -12451,6 +12563,13 @@ function submitHeEditModal() {
                 if (!heLiveConfig.editedPhotos) heLiveConfig.editedPhotos = {};
                 heLiveConfig.editedPhotos[key] = patch;
             }
+            logCat = "Gallery";
+            logTitle = patch.cap || "Gallery Photo";
+            logDetails = "Updated Gallery photo / song";
+            logPreviewImg = patch.img || "";
+        }
+        if (typeof logHeActivity === "function") {
+            logHeActivity("Edit", logCat, logTitle, logDetails, logPreviewImg ? { previewImg: logPreviewImg } : undefined);
         }
         applyHeLiveConfigToSite(heLiveConfig);
         populateAdminControls();
@@ -12459,7 +12578,6 @@ function submitHeEditModal() {
         showHeAdminFeedback(ok ? (isBN ? "✅ পরিবর্তন সফলভাবে সেভ হয়েছে!" : "✅ Changes saved successfully!") : getHeAdminLang().syncFail, ok);
     }, "edit");
 }
-
 function admEditShortVideo(idx) { openHeEditModal("shorts", idx); }
 function admEditFullEpisode(idx) { openHeEditModal("fullEp", idx); }
 function admEditBaahubaliShort(idx) { openHeEditModal("baahubali", idx); }
@@ -12686,6 +12804,9 @@ function admDeleteBaahubaliFullEp() {
         heLiveConfig.baahubaliFullEmbed = "";
         const ta = document.getElementById("admBhFullEmbed");
         if (ta) ta.value = "";
+        if (typeof logHeActivity === "function") {
+            logHeActivity("Delete", "Baahubali Full Episode", "Baahubali Full Episode Embed", "Removed Baahubali Full Episode embed");
+        }
         applyHeLiveConfigToSite(heLiveConfig);
         const ok = await saveHeLiveConfig();
         showHeAdminFeedback(ok ? (isBN ? "✅ বাহুবলী ফুল এপিসোড ডিলিট হয়েছে!" : "✅ Baahubali Full Episode deleted!") : getHeAdminLang().syncFail, ok);
@@ -12940,7 +13061,17 @@ async function admSaveLogo() {
     const t = getHeAdminLang();
     const url = document.getElementById("admLogoUrl").value.trim();
     if (!url) return showHeAdminFeedback(t.errLogo, false);
+    const hadOld = Boolean(heLiveConfig.logoUrl);
     heLiveConfig.logoUrl = url;
+    if (typeof logHeActivity === "function") {
+        logHeActivity(
+            "Logo Change",
+            "Branding",
+            "Website Logo Updated",
+            hadOld ? "Replaced previous custom logo with a new logo" : "Updated from default logo to new custom logo",
+            { previewImg: url }
+        );
+    }
     applyHeLiveConfigToSite(heLiveConfig);
     const ok = await saveHeLiveConfig();
     showHeAdminFeedback(ok ? t.okLogo : t.syncFail, ok);
@@ -12951,8 +13082,13 @@ async function admSaveSiteName() {
     const l1 = document.getElementById("admSiteNameLine1").value.trim();
     const l2 = document.getElementById("admSiteNameLine2").value.trim();
     if (!l1 && !l2) return showHeAdminFeedback(t.errName, false);
+    const oldName = `${heLiveConfig.siteNameLine1 || "HONEY"} ${heLiveConfig.siteNameLine2 || "ENTERTAINMENT"}`;
     heLiveConfig.siteNameLine1 = l1 || "HONEY";
     heLiveConfig.siteNameLine2 = l2 || "ENTERTAINMENT";
+    const newName = `${heLiveConfig.siteNameLine1} ${heLiveConfig.siteNameLine2}`;
+    if (typeof logHeActivity === "function") {
+        logHeActivity("Site Name Change", "Branding", newName, `${oldName} → ${newName}`);
+    }
     applyHeLiveConfigToSite(heLiveConfig);
     const ok = await saveHeLiveConfig();
     showHeAdminFeedback(ok ? t.okName : t.syncFail, ok);
@@ -13073,7 +13209,6 @@ function selectHeWpAdminMode(mode) {
     if (iv) iv.value = cfg.intervalSec || 5;
     toggleHeWpCustomBox();
 }
-
 async function admSaveCoverPhoto() {
     const t = getHeAdminLang();
     const mode = window._heWpAdminMode || "honey";
@@ -13089,14 +13224,34 @@ async function admSaveCoverPhoto() {
     const hasSlide = slides.some(Boolean);
     if (!single && (!customEnabled || !hasSlide)) return showHeAdminFeedback(t.errWpEmpty, false);
 
+    const safeSec = Math.max(1, Math.min(120, intervalSec));
     heLiveConfig.wallpapers = normalizeHeWallpapers(heLiveConfig.wallpapers, heLiveConfig.coverUrl);
     heLiveConfig.wallpapers[mode] = {
         single,
         customEnabled,
         slides,
-        intervalSec: Math.max(1, Math.min(120, intervalSec))
+        intervalSec: safeSec
     };
     if (mode === "honey") heLiveConfig.coverUrl = single;
+
+    const modeNames = { honey: "🍯 Honey (Default)", dark: "🌙 Dark Mode", light: "☀️ Light Mode" };
+    const modeLabel = modeNames[mode] || mode;
+    const validSlides = slides.filter(Boolean);
+    const previewList = customEnabled && validSlides.length ? validSlides : (single ? [single] : []);
+    const wpDetails = (customEnabled && validSlides.length)
+        ? `3-Wallpaper Slideshow (${validSlides.length} image(s), ${safeSec}s per slide)`
+        : `Single Wallpaper (${safeSec}s setting)`;
+
+    if (typeof logHeActivity === "function") {
+        logHeActivity(
+            "Wallpaper Change",
+            `Wallpaper (${modeLabel})`,
+            customEnabled ? `${modeLabel} Slideshow` : `${modeLabel} Single Wallpaper`,
+            wpDetails,
+            { previewImg: previewList[0] || "", previewImgs: previewList }
+        );
+    }
+
     applyHeLiveConfigToSite(heLiveConfig);
     const ok = await saveHeLiveConfig();
     showHeAdminFeedback(ok ? t.okWpSaved : t.syncFail, ok);
@@ -13108,6 +13263,13 @@ async function admResetModeWallpaper() {
     heLiveConfig.wallpapers = normalizeHeWallpapers(heLiveConfig.wallpapers, heLiveConfig.coverUrl);
     heLiveConfig.wallpapers[mode] = { single: "", customEnabled: false, slides: ["", "", ""], intervalSec: 5 };
     if (mode === "honey") heLiveConfig.coverUrl = "";
+
+    const modeNames = { honey: "🍯 Honey (Default)", dark: "🌙 Dark Mode", light: "☀️ Light Mode" };
+    const modeLabel = modeNames[mode] || mode;
+    if (typeof logHeActivity === "function") {
+        logHeActivity("Wallpaper Reset", `Wallpaper (${modeLabel})`, `${modeLabel} Reset`, "Reset wallpaper to default");
+    }
+
     selectHeWpAdminMode(mode);
     applyHeLiveConfigToSite(heLiveConfig);
     const ok = await saveHeLiveConfig();
@@ -13169,17 +13331,18 @@ logHeActivity("Add", "Baahubali 2D", caption || "Baahubali Short", "Added Baahub
     const ok = await saveHeLiveConfig();
     showHeAdminFeedback(ok ? t.okBhShort : t.syncFail, ok);
 }
-
 async function admSaveBaahubaliFullEp() {
     const t = getHeAdminLang();
     const embed = document.getElementById("admBhFullEmbed").value.trim();
     if (!embed) return showHeAdminFeedback(t.errBhFull, false);
     heLiveConfig.baahubaliFullEmbed = embed;
+    if (typeof logHeActivity === "function") {
+        logHeActivity("Save", "Baahubali Full Episode", "Baahubali Full Episode Embed", "Updated Baahubali Full Episode embed");
+    }
     applyHeLiveConfigToSite(heLiveConfig);
     const ok = await saveHeLiveConfig();
     showHeAdminFeedback(ok ? t.okBhFull : t.syncFail, ok);
 }
-
 async function admAddNewPhoto() {
     const t = getHeAdminLang();
     const img = document.getElementById("admPhotoImg").value.trim();
@@ -13197,7 +13360,6 @@ logHeActivity("Add", "Gallery", cap, "Added new Gallery photo");
     const ok = await saveHeLiveConfig();
     showHeAdminFeedback(ok ? t.okPhoto : t.syncFail, ok);
 }
-
 async function admChangePin() {
     const t = getHeAdminLang();
     const oldPin = document.getElementById("admOldPin").value;
@@ -13222,6 +13384,9 @@ async function admChangePin() {
         return showHeAdminFeedback(t.errNewPin, false);
     }
     heLiveConfig.pin = newPin;
+    if (typeof logHeActivity === "function") {
+        logHeActivity("PIN Change", "Security", "Admin PIN Updated", "Security PIN was changed (PIN hidden for security)");
+    }
     const ok = await saveHeLiveConfig();
     msg.style.color = ok ? "#22c55e" : "#ef4444";
     msg.textContent = ok ? t.okPinChanged : t.syncFail;
@@ -13232,7 +13397,6 @@ async function admChangePin() {
         document.getElementById("admNewPin").value = "";
     }
 }
-
 /* ===== ADMIN FULL-PAGE WALLPAPER + DRAFT PREVIEW SYSTEM ===== */
 function syncHeAdminWallpaperBg() {
     const bgImg = document.getElementById("heAdminBgWallpaper");
@@ -13765,6 +13929,7 @@ function logHeActivity(action, category, itemTitle, details, extra) {
     if (!Array.isArray(heLiveConfig.activityLog)) heLiveConfig.activityLog = [];
     const ex = (extra && typeof extra === "object") ? extra : {};
     const devInfo = getHeDeviceDetails();
+    const previewImgs = Array.isArray(ex.previewImgs) ? ex.previewImgs.filter(Boolean) : [];
     heLiveConfig.activityLog.unshift({
         id: "act_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
         timestamp: Date.now(),
@@ -13779,39 +13944,17 @@ function logHeActivity(action, category, itemTitle, details, extra) {
         browserIcon: devInfo.browserIcon,
         wrongPin: ex.wrongPin !== undefined ? String(ex.wrongPin) : "",
         attemptCount: ex.attemptCount ? Number(ex.attemptCount) : 0,
-        lockLevel: ex.lockLevel ? Number(ex.lockLevel) : 0
+        lockLevel: ex.lockLevel ? Number(ex.lockLevel) : 0,
+        loginStatus: ex.loginStatus ? String(ex.loginStatus) : "",
+        previewImg: ex.previewImg ? String(ex.previewImg) : "",
+        previewImgs: previewImgs
     });
     if (heLiveConfig.activityLog.length > 500) {
         heLiveConfig.activityLog.length = 500;
     }
     if (typeof renderHeActivityLog === "function") renderHeActivityLog();
 }
-function moveItemToHeRecycleBin(itemType, item) {
-    if (!heLiveConfig || typeof heLiveConfig !== "object" || !item) return;
-    if (!Array.isArray(heLiveConfig.recycleBin)) heLiveConfig.recycleBin = [];
-    heLiveConfig.recycleBin.unshift({
-        id: "bin_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-        deletedAt: Date.now(),
-        type: String(itemType || "item"),
-        item: JSON.parse(JSON.stringify(item))
-    });
-}
 
-function toggleHeWrongPinReveal(actId, ev) {
-    if (ev) ev.stopPropagation();
-    const els = document.querySelectorAll(`[data-wrongpin-id="${actId}"]`);
-    els.forEach(el => {
-        const isShown = el.getAttribute("data-shown") === "1";
-        const rawPin = el.getAttribute("data-raw") || "";
-        if (isShown) {
-            el.textContent = "••••••••";
-            el.setAttribute("data-shown", "0");
-        } else {
-            el.textContent = rawPin !== "" ? rawPin : "(empty)";
-            el.setAttribute("data-shown", "1");
-        }
-    });
-}
 function renderHeActivityLog() {
     const listEl = document.getElementById("heActivityLogList");
     if (!listEl) return;
@@ -13825,9 +13968,26 @@ function renderHeActivityLog() {
 
     listEl.innerHTML = logs.map(entry => {
         const isWrongPin = entry.action === "Wrong PIN" || (entry.wrongPin !== undefined && entry.wrongPin !== "");
-        const badgeStyle = isWrongPin
-            ? "background:rgba(239,68,68,0.18);color:#dc2626;border:1px solid rgba(239,68,68,0.4);"
-            : "background:rgba(59,130,246,0.16);color:#2563eb;border:1px solid rgba(59,130,246,0.35);";
+        const isFirstLogin = entry.loginStatus === "first";
+        const isMultiLogin = entry.loginStatus === "multi";
+        let cardClass = "he-act-item";
+        let badgeStyle = "background:rgba(59,130,246,0.16);color:#2563eb;border:1px solid rgba(59,130,246,0.35);";
+        let badgeIcon = "";
+
+        if (isWrongPin) {
+            cardClass += " is-warn-login";
+            badgeStyle = "background:rgba(239,68,68,0.18);color:#dc2626;border:1px solid rgba(239,68,68,0.42);";
+            badgeIcon = "⚠️ ";
+        } else if (isMultiLogin) {
+            cardClass += " is-warn-login";
+            badgeStyle = "background:rgba(239,68,68,0.2);color:#dc2626;border:1px solid rgba(239,68,68,0.48);";
+            badgeIcon = "🔴 ";
+        } else if (isFirstLogin) {
+            cardClass += " is-success-login";
+            badgeStyle = "background:rgba(34,197,94,0.2);color:#16a34a;border:1px solid rgba(34,197,94,0.48);";
+            badgeIcon = "🟢 ";
+        }
+
         const dev = inferHeEntryDeviceParts(entry);
         const wrongPinRow = isWrongPin
             ? `<div class="he-act-item-meta" style="margin-top:5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;" onclick="event.stopPropagation()">
@@ -13838,13 +13998,14 @@ function renderHeActivityLog() {
             : "";
 
         return `
-            <div class="he-act-item" onclick="openHeActivityDetailModal('${escHeHtml(entry.id)}')">
+            <div class="${cardClass}" onclick="openHeActivityDetailModal('${escHeHtml(entry.id)}')">
                 <div class="he-act-item-main">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                        <span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;${badgeStyle}">${isWrongPin ? "⚠️ " : ""}${escHeHtml(entry.action)} • ${escHeHtml(entry.category)}</span>
+                        <span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;${badgeStyle}">${badgeIcon}${escHeHtml(entry.action)} • ${escHeHtml(entry.category)}</span>
                         <span class="he-act-item-meta" style="margin-top:0;">${escHeHtml(formatHeActTime(entry.timestamp))}</span>
                     </div>
                     <div class="he-act-item-title" style="margin-top:5px;">${escHeHtml(entry.itemTitle || entry.details || "-")}</div>
+                    ${entry.details && entry.itemTitle ? `<div class="he-act-item-meta">${escHeHtml(entry.details)}</div>` : ""}
                     <div class="he-act-device-row">
                         <span class="he-act-device-chip">${dev.osIcon} ${escHeHtml(dev.os)}</span>
                         ${dev.browser ? `<span class="he-act-device-chip">${dev.browserIcon} ${escHeHtml(dev.browser)}</span>` : ""}
@@ -13867,6 +14028,12 @@ function openHeActivityDetailModal(actId) {
 
     const dev = inferHeEntryDeviceParts(entry);
     const isWrongPin = entry.action === "Wrong PIN" || (entry.wrongPin !== undefined && entry.wrongPin !== "");
+    const imgs = [];
+    if (entry.previewImg) imgs.push(entry.previewImg);
+    if (Array.isArray(entry.previewImgs)) {
+        entry.previewImgs.forEach(u => { if (u && !imgs.includes(u)) imgs.push(u); });
+    }
+
     let rowsHtml = `
         <div class="he-act-detail-row"><strong>${isBN ? "অ্যাকশন:" : "Action:"}</strong><span>${escHeHtml(entry.action)}</span></div>
         <div class="he-act-detail-row"><strong>${isBN ? "ক্যাটাগরি:" : "Category:"}</strong><span>${escHeHtml(entry.category)}</span></div>
@@ -13880,6 +14047,21 @@ function openHeActivityDetailModal(actId) {
         </div>
         <div class="he-act-detail-row"><strong>${isBN ? "সময়:" : "Time:"}</strong><span>${escHeHtml(formatHeActTime(entry.timestamp))}</span></div>
     `;
+
+    if (entry.attemptCount && !isWrongPin) {
+        rowsHtml += `<div class="he-act-detail-row"><strong>${isBN ? "লগইন এটেম্পট:" : "Login Attempt:"}</strong><span>${escHeHtml(entry.attemptCount)} (${entry.loginStatus === "first" ? (isBN ? "১ম বারেই সফল 🟢" : "1st Attempt Success 🟢") : (isBN ? "একাধিক এটেম্পটের পর সফল 🔴" : "Multiple Attempts 🔴")})</span></div>`;
+    }
+
+    if (imgs.length > 0) {
+        rowsHtml += `
+            <div class="he-act-detail-row">
+                <strong>${isBN ? "ছবির লাইভ প্রিভিউ:" : "Image Live Preview:"}</strong>
+                <div class="he-act-preview-grid">
+                    ${imgs.map(u => `<img class="he-act-preview-img" src="${escHeHtml(u)}" alt="Preview">`).join("")}
+                </div>
+            </div>
+        `;
+    }
 
     if (isWrongPin) {
         rowsHtml += `
@@ -14058,6 +14240,7 @@ function renderHeRecycleBin() {
     }).join("");
 }
 function openHeBinActionModal(binId, actionType) {
+    if (typeof syncHeModalBranding === "function") syncHeModalBranding();
     const modal = document.getElementById("heBinActionModal");
     const titleEl = document.getElementById("heBinModalTitle");
     const subEl = document.getElementById("heBinModalSub");
