@@ -5221,9 +5221,9 @@ body.honey-mode .he-act-dustbin-btn {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    max-height: 410px;
-    overflow-y: auto;
-    padding-right: 4px;
+    max-height: none;
+    overflow-y: visible;
+    padding-right: 0;
 }
 .he-act-item {
     display: flex;
@@ -5578,7 +5578,8 @@ html[data-he-f-activitylog="1"] #heActivityDeleteModal * {
 }
 html[data-he-f-recyclebin="1"] #hePaneRecycleBin,
 html[data-he-f-recyclebin="1"] #hePaneRecycleBin *,
-html[data-he-f-recyclebin="1"] #heBinActionModal * {
+html[data-he-f-recyclebin="1"] #heBinActionModal *,
+html[data-he-f-recyclebin="1"] #heBinDeleteModal * {
     font-family: var(--he-f-recyclebin) !important;
 }
 .he-imgbb-tick-btn {
@@ -10967,13 +10968,15 @@ document.addEventListener('DOMContentLoaded', function() {
             </div>
 
             <!-- TAB 7: RECYCLE BIN -->
-            <div class="he-tab-pane" id="hePaneRecycleBin">
+           <div class="he-tab-pane" id="hePaneRecycleBin">
                 <div class="he-admin-card">
-                    <h3 class="he-admin-card-title" id="admTitleRecycleBin">🗑️ Recycle Bin</h3>
+                    <div class="he-act-header-row">
+                        <h3 class="he-admin-card-title" id="admTitleRecycleBin" style="margin:0;">🗑️ Recycle Bin</h3>
+                        <button type="button" class="he-act-dustbin-btn" id="admBtnOpenBinDelete" onclick="openHeBinDeleteModal()" title="Delete Recycle Bin Items">🗑️</button>
+                    </div>
                     <div class="he-bin-list" id="heRecycleBinList"></div>
                 </div>
             </div>
-
             <!-- TAB 8: SECURITY -->
             <div class="he-tab-pane" id="hePaneSecurity">
                 <div class="he-admin-card">
@@ -11068,6 +11071,43 @@ document.addEventListener('DOMContentLoaded', function() {
         <div style="display:flex;gap:8px;justify-content:center;margin-top:10px;">
             <button type="button" class="he-btn-secondary" id="heBinModalCancelBtn" onclick="closeHeBinActionModal()">Cancel</button>
             <button type="button" class="he-btn-primary" id="heBinModalConfirmBtn" onclick="executeHeBinModalAction()">Confirm</button>
+        </div>
+    </div>
+</div>
+<!-- ===== RECYCLE BIN BULK DELETE MODAL (4-HOUR PROTECTION + PIN) ===== -->
+<div class="he-sec-backdrop" id="heBinDeleteModal" style="z-index:99999;" onclick="closeHeBinDeleteModal()">
+    <div class="he-pin-card" style="max-width:440px;" onclick="event.stopPropagation()">
+        <header class="header-wrapper he-modal-brand-header">
+            <div class="custom-logo-placeholder">
+                <img id="heBinDelBrandLogo" src="https://i.pinimg.com/736x/bc/38/0b/bc380b8ba3de65f7b3804331c148ce2a.jpg" alt="Logo">
+            </div>
+            <h1 class="text-4xl font-black shimmer-text tracking-tighter leading-tight" id="heBinDelBrandName">HONEY<br>ENTERTAINMENT</h1>
+        </header>
+        <h3 class="he-pin-title" id="heBinDelTitle" style="text-align:center;">Delete Recycle Bin Items</h3>
+        <p class="he-pin-sub" id="heBinDelSub" style="text-align:center;">Choose a time range to permanently delete older items.</p>
+        <div class="he-act-protect-note" id="heBinDelProtectNote">🔒 Items deleted in the last 4 hours cannot be permanently deleted.</div>
+        <div class="he-act-range-grid" id="heBinRangeGrid">
+            <button type="button" class="he-act-range-btn active" data-range="5h" onclick="selectHeBinRange('5h', this)" id="heBinRange5h">Last 5 Hours</button>
+            <button type="button" class="he-act-range-btn" data-range="24h" onclick="selectHeBinRange('24h', this)" id="heBinRange24h">Last 24 Hours</button>
+            <button type="button" class="he-act-range-btn" data-range="7d" onclick="selectHeBinRange('7d', this)" id="heBinRange7d">Last 7 Days</button>
+            <button type="button" class="he-act-range-btn" data-range="all" onclick="selectHeBinRange('all', this)" id="heBinRangeAll">All Time</button>
+            <button type="button" class="he-act-range-btn" data-range="custom" onclick="selectHeBinRange('custom', this)" id="heBinRangeCustom" style="grid-column:1 / -1;">Custom Range (Min 5 Hours)</button>
+        </div>
+        <div id="heBinCustomWrap" style="display:none;margin-bottom:10px;">
+            <label class="he-label" id="heBinCustomLbl">Hours (Minimum 5 Hours)</label>
+            <input type="number" id="heBinCustomHours" class="he-input" min="5" step="0.5" value="5" placeholder="5">
+        </div>
+        <div style="margin:10px 0;">
+            <label class="he-label" id="heBinDelPinLbl">Admin PIN</label>
+            <div class="he-input-eye-wrap">
+                <input type="password" id="heBinDelPinInput" class="he-sec-input" maxlength="20" placeholder="Enter Admin PIN" autocomplete="off">
+                <button type="button" class="he-eye-btn" onclick="toggleHeEye('heBinDelPinInput')">👁</button>
+            </div>
+        </div>
+        <div class="he-pin-error" id="heBinDelMsg"></div>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:8px;">
+            <button type="button" class="he-btn-secondary" id="heBinDelCancelBtn" onclick="closeHeBinDeleteModal()">Cancel</button>
+            <button type="button" class="he-btn-danger" id="heBinDelConfirmBtn" onclick="confirmHeBinDelete()">Delete Forever</button>
         </div>
     </div>
 </div>
@@ -12081,11 +12121,11 @@ function syncHeModalBranding() {
     const logo = heLiveConfig.logoUrl || "https://i.pinimg.com/736x/bc/38/0b/bc380b8ba3de65f7b3804331c148ce2a.jpg";
     const l1 = heLiveConfig.siteNameLine1 || "HONEY";
     const l2 = heLiveConfig.siteNameLine2 || "ENTERTAINMENT";
-    ["hePinBrandLogo", "heDelBrandLogo", "heEditBrandLogo", "heBinBrandLogo"].forEach(id => {
+    ["hePinBrandLogo", "heDelBrandLogo", "heEditBrandLogo", "heBinBrandLogo", "heActDelBrandLogo", "heBinDelBrandLogo"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.src = logo;
     });
-    ["hePinBrandName", "heDelBrandName", "heEditBrandName", "heBinBrandName"].forEach(id => {
+    ["hePinBrandName", "heDelBrandName", "heEditBrandName", "heBinBrandName", "heActDelBrandName", "heBinDelBrandName"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.innerHTML = `${l1}<br>${l2}`;
     });
@@ -13701,8 +13741,8 @@ if (type === "short") {
 })();
 /* ===== ACTIVITY LOG & RECYCLE BIN ENGINE ===== */
 let heSelectedActRange = "5h";
+let heSelectedBinRange = "5h";
 let hePendingBinAction = null;
-
 function escHeHtml(str) {
     return String(str == null ? "" : str)
         .replace(/&/g, "&amp;")
@@ -14258,6 +14298,11 @@ function openHeBinActionModal(binId, actionType) {
     hePendingBinAction = { binId, actionType };
     if (errEl) errEl.textContent = "";
     if (pinInp) pinInp.value = "";
+    if (confirmBtn) {
+        confirmBtn.disabled = false;
+        confirmBtn.style.opacity = "";
+        confirmBtn.style.cursor = "";
+    }
 
     const itemTitle = getHeBinItemTitle(entry);
     if (actionType === "restore") {
@@ -14269,12 +14314,31 @@ function openHeBinActionModal(binId, actionType) {
             confirmBtn.textContent = isBN ? "হ্যাঁ, রিস্টোর করুন" : "Yes, Restore";
         }
     } else {
+        const FOUR_HOURS_MS = 4 * 60 * 60 * 1000;
+        const isLocked4h = (Date.now() - Number(entry.deletedAt || 0)) < FOUR_HOURS_MS;
         if (titleEl) titleEl.textContent = isBN ? "চিরতরে ডিলিট করবেন?" : "Delete Forever?";
         if (subEl) subEl.textContent = isBN ? `"${itemTitle}" চিরতরে মুছে যাবে এবং আর ফেরত আনা যাবে না।` : `"${itemTitle}" will be permanently deleted and cannot be recovered.`;
-        if (pinWrap) pinWrap.style.display = "block";
-        if (confirmBtn) {
-            confirmBtn.className = "he-btn-danger";
-            confirmBtn.textContent = isBN ? "চিরতরে ডিলিট" : "Delete Forever";
+        if (isLocked4h) {
+            if (pinWrap) pinWrap.style.display = "none";
+            if (errEl) {
+                errEl.style.color = "#ef4444";
+                errEl.textContent = isBN
+                    ? "🔒 গত ৪ ঘণ্টার ভেতরে ডিলিট করা আইটেম চিরতরে মুছে ফেলা যাবে না!"
+                    : "🔒 Items deleted in the last 4 hours cannot be permanently deleted!";
+            }
+            if (confirmBtn) {
+                confirmBtn.className = "he-btn-danger";
+                confirmBtn.textContent = isBN ? "চিরতরে ডিলিট" : "Delete Forever";
+                confirmBtn.disabled = true;
+                confirmBtn.style.opacity = "0.5";
+                confirmBtn.style.cursor = "not-allowed";
+            }
+        } else {
+            if (pinWrap) pinWrap.style.display = "block";
+            if (confirmBtn) {
+                confirmBtn.className = "he-btn-danger";
+                confirmBtn.textContent = isBN ? "চিরতরে ডিলিট" : "Delete Forever";
+            }
         }
     }
     modal.classList.add("active");
@@ -14284,6 +14348,136 @@ function closeHeBinActionModal() {
     const modal = document.getElementById("heBinActionModal");
     if (modal) modal.classList.remove("active");
     hePendingBinAction = null;
+}
+
+function openHeBinDeleteModal() {
+    if (typeof syncHeModalBranding === "function") syncHeModalBranding();
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    const bin = Array.isArray(heLiveConfig.recycleBin) ? heLiveConfig.recycleBin : [];
+    if (!bin.length) {
+        const msg = isBN ? "ℹ️ রিসাইকেল বিনে ডিলিট করার মতো কোনো আইটেম নেই।" : "ℹ️ There are no items to delete in Recycle Bin.";
+        if (typeof showHeAdminFeedback === "function") showHeAdminFeedback(msg, false);
+        else if (typeof showToast === "function") showToast(msg, 3000);
+        return;
+    }
+
+    heSelectedBinRange = "5h";
+    const grid = document.getElementById("heBinRangeGrid");
+    if (grid) {
+        grid.querySelectorAll(".he-act-range-btn").forEach(b => {
+            b.classList.toggle("active", b.getAttribute("data-range") === "5h");
+        });
+    }
+    const cw = document.getElementById("heBinCustomWrap");
+    if (cw) cw.style.display = "none";
+    const pinInp = document.getElementById("heBinDelPinInput");
+    if (pinInp) pinInp.value = "";
+    const msgEl = document.getElementById("heBinDelMsg");
+    if (msgEl) msgEl.textContent = "";
+    const modal = document.getElementById("heBinDeleteModal");
+    if (modal) modal.classList.add("active");
+}
+
+function closeHeBinDeleteModal() {
+    const modal = document.getElementById("heBinDeleteModal");
+    if (modal) modal.classList.remove("active");
+}
+
+function selectHeBinRange(range, btn) {
+    heSelectedBinRange = range;
+    const grid = document.getElementById("heBinRangeGrid");
+    if (grid) {
+        grid.querySelectorAll(".he-act-range-btn").forEach(b => b.classList.remove("active"));
+    }
+    if (btn) btn.classList.add("active");
+    const cw = document.getElementById("heBinCustomWrap");
+    if (cw) cw.style.display = (range === "custom") ? "block" : "none";
+    const msgEl = document.getElementById("heBinDelMsg");
+    if (msgEl) msgEl.textContent = "";
+}
+
+async function confirmHeBinDelete() {
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    const msgEl = document.getElementById("heBinDelMsg");
+    const bin = Array.isArray(heLiveConfig.recycleBin) ? heLiveConfig.recycleBin : [];
+
+    if (!bin.length) {
+        if (msgEl) {
+            msgEl.style.color = "#f59e0b";
+            msgEl.textContent = isBN ? "ℹ️ রিসাইকেল বিনে ডিলিট করার মতো কোনো আইটেম নেই।" : "ℹ️ There are no items to delete in Recycle Bin.";
+        }
+        return;
+    }
+
+    const FOUR_HOURS_MS = 4 * 60 * 60 * 1000;
+    const now = Date.now();
+    let windowMs = 0;
+
+    if (heSelectedBinRange === "5h") windowMs = 5 * 60 * 60 * 1000;
+    else if (heSelectedBinRange === "24h") windowMs = 24 * 60 * 60 * 1000;
+    else if (heSelectedBinRange === "7d") windowMs = 7 * 24 * 60 * 60 * 1000;
+    else if (heSelectedBinRange === "all") windowMs = Infinity;
+    else if (heSelectedBinRange === "custom") {
+        const hrs = parseFloat((document.getElementById("heBinCustomHours") || {}).value || "0");
+        if (isNaN(hrs) || hrs < 5) {
+            if (msgEl) {
+                msgEl.style.color = "#ef4444";
+                msgEl.textContent = isBN
+                    ? "🔒 আপনি গত ৪ ঘণ্টার ভেতরের আইটেম ডিলিট করতে পারবেন না! (কমপক্ষে ৫ ঘণ্টা দিন)"
+                    : "🔒 You cannot delete items from the last 4 hours! (Minimum 5 hours)";
+            }
+            return;
+        }
+        windowMs = hrs * 60 * 60 * 1000;
+    }
+
+    const pinInp = document.getElementById("heBinDelPinInput");
+    const entered = pinInp ? pinInp.value : "";
+    const activePin = heLiveConfig.pin || HONEY_DEFAULT_PIN;
+    if (entered !== activePin) {
+        logHeActivity("Wrong PIN", "Recycle Bin", "Bulk Delete Forever", "Wrong PIN on Recycle Bin bulk delete", { wrongPin: entered });
+        saveHeLiveConfig();
+        if (msgEl) {
+            msgEl.style.color = "#ef4444";
+            msgEl.textContent = isBN ? "❌ ভুল অ্যাডমিন পিন!" : "❌ Wrong Admin PIN!";
+        }
+        return;
+    }
+
+    let removedCount = 0;
+    const kept = bin.filter(entry => {
+        const age = now - Number(entry.deletedAt || 0);
+        if (age < FOUR_HOURS_MS) return true;
+        if (windowMs === Infinity || age <= windowMs) {
+            removedCount++;
+            return false;
+        }
+        return true;
+    });
+
+    if (removedCount === 0) {
+        if (msgEl) {
+            msgEl.style.color = "#ef4444";
+            msgEl.textContent = isBN
+                ? "🔒 গত ৪ ঘণ্টার ভেতরে ডিলিট করা আইটেম চিরতরে মুছে ফেলা যাবে না!"
+                : "🔒 Items deleted in the last 4 hours cannot be permanently deleted!";
+        }
+        return;
+    }
+
+    heLiveConfig.recycleBin = kept;
+    logHeActivity("Delete Forever", "Recycle Bin", `${removedCount} item(s)`, "Bulk permanently deleted from Recycle Bin");
+    renderHeRecycleBin();
+    closeHeBinDeleteModal();
+    const ok = await saveHeLiveConfig();
+    if (typeof showHeAdminFeedback === "function") {
+        showHeAdminFeedback(
+            ok
+                ? (isBN ? `✅ ${removedCount}টি পুরোনো আইটেম চিরতরে ডিলিট হয়েছে!` : `✅ Permanently deleted ${removedCount} older item(s)!`)
+                : getHeAdminLang().syncFail,
+            ok
+        );
+    }
 }
 
 async function executeHeBinModalAction() {
@@ -14299,8 +14493,18 @@ async function executeHeBinModalAction() {
     const itemTitle = getHeBinItemTitle(entry);
 
     if (actionType === "deleteForever") {
-        const pinInp = document.getElementById("heBinPinInput");
+        const FOUR_HOURS_MS = 4 * 60 * 60 * 1000;
         const errEl = document.getElementById("heBinModalErr");
+        if ((Date.now() - Number(entry.deletedAt || 0)) < FOUR_HOURS_MS) {
+            if (errEl) {
+                errEl.style.color = "#ef4444";
+                errEl.textContent = isBN
+                    ? "🔒 গত ৪ ঘণ্টার ভেতরে ডিলিট করা আইটেম চিরতরে মুছে ফেলা যাবে না!"
+                    : "🔒 Items deleted in the last 4 hours cannot be permanently deleted!";
+            }
+            return;
+        }
+        const pinInp = document.getElementById("heBinPinInput");
         const entered = pinInp ? pinInp.value : "";
         const activePin = heLiveConfig.pin || HONEY_DEFAULT_PIN;
         if (entered !== activePin) {
@@ -14322,7 +14526,6 @@ async function executeHeBinModalAction() {
         }
         return;
     }
-
     if (entry.type === "shorts") {
         if (typeof item._addedIdx === "number") {
             const clean = Object.assign({}, item);
@@ -14376,7 +14579,6 @@ async function executeHeBinModalAction() {
         showHeAdminFeedback(ok ? (isBN ? "✅ আইটেম রিস্টোর হয়েছে!" : "✅ Item restored!") : getHeAdminLang().syncFail, ok);
     }
 }
-
 function updateHeActivityAndBinLangUI() {
     const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
     const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
@@ -14388,6 +14590,8 @@ function updateHeActivityAndBinLangUI() {
     setTxt("admTitleRecycleBin", isBN ? "🗑️ রিসাইকেল বিন" : "🗑️ Recycle Bin");
     const dustBtn = document.getElementById("admBtnOpenActDelete");
     if (dustBtn) dustBtn.setAttribute("title", isBN ? "অ্যাক্টিভিটি লগ ডিলিট করুন" : "Delete Activity Log");
+    const binDustBtn = document.getElementById("admBtnOpenBinDelete");
+    if (binDustBtn) binDustBtn.setAttribute("title", isBN ? "রিসাইকেল বিন ডিলিট করুন" : "Delete Recycle Bin Items");
 
     setTxt("heActDetailTitle", isBN ? "অ্যাক্টিভিটির বিস্তারিত" : "Activity Details");
     setTxt("heActDetailCloseBtn", isBN ? "বন্ধ করুন" : "Close");
@@ -14404,6 +14608,20 @@ function updateHeActivityAndBinLangUI() {
     setTxt("heActDelCancelBtn", isBN ? "বাতিল" : "Cancel");
     setTxt("heActDelConfirmBtn", isBN ? "ডিলিট" : "Delete");
 
+    setTxt("heBinDelTitle", isBN ? "রিসাইকেল বিন ডিলিট" : "Delete Recycle Bin Items");
+    setTxt("heBinDelSub", isBN ? "পুরোনো ডিলিট করা আইটেম চিরতরে মুছতে সময়সীমা বেছে নিন।" : "Choose a time range to permanently delete older items.");
+    setTxt("heBinDelProtectNote", isBN ? "🔒 গত ৪ ঘণ্টার ভেতরে ডিলিট করা আইটেম চিরতরে মুছে ফেলা যাবে না।" : "🔒 Items deleted in the last 4 hours cannot be permanently deleted.");
+    setTxt("heBinRange5h", isBN ? "গত ৫ ঘণ্টা" : "Last 5 Hours");
+    setTxt("heBinRange24h", isBN ? "গত ২৪ ঘণ্টা" : "Last 24 Hours");
+    setTxt("heBinRange7d", isBN ? "গত ৭ দিন" : "Last 7 Days");
+    setTxt("heBinRangeAll", isBN ? "সব সময়" : "All Time");
+    setTxt("heBinRangeCustom", isBN ? "কাস্টম সময় (কমপক্ষে ৫ ঘণ্টা)" : "Custom Range (Min 5 Hours)");
+    setTxt("heBinCustomLbl", isBN ? "ঘণ্টা (কমপক্ষে ৫ ঘণ্টা)" : "Hours (Minimum 5 Hours)");
+    setTxt("heBinDelPinLbl", isBN ? "অ্যাডমিন পিন" : "Admin PIN");
+    setPh("heBinDelPinInput", isBN ? "অ্যাডমিন পিন লিখুন" : "Enter Admin PIN");
+    setTxt("heBinDelCancelBtn", isBN ? "বাতিল" : "Cancel");
+    setTxt("heBinDelConfirmBtn", isBN ? "চিরতরে ডিলিট" : "Delete Forever");
+
     setTxt("heBinPinLbl", isBN ? "অ্যাডমিন পিন" : "Admin PIN");
     setPh("heBinPinInput", isBN ? "অ্যাডমিন পিন লিখুন" : "Enter Admin PIN");
     setTxt("heBinModalCancelBtn", isBN ? "বাতিল" : "Cancel");
@@ -14411,7 +14629,6 @@ function updateHeActivityAndBinLangUI() {
     renderHeActivityLog();
     renderHeRecycleBin();
 }
-
 /* ===== AUTO-CLOSE ADMIN PANEL & PIN MODAL AFTER 5 MINUTES AWAY ===== */
 const HE_ADMIN_LEAVE_GRACE_MS = 5 * 60 * 1000;
 let heAdminHiddenAt = null;
