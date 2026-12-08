@@ -4087,19 +4087,25 @@ html.tab-hidden *, html.tab-hidden *::before, html.tab-hidden *::after { animati
     }
     .bottom-cover-photo-wrap {
         transform: translateZ(0);
-        -webkit-mask-image: none !important;
-        mask-image: none !important;
-        contain: strict;
+        -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.92) 42%, rgba(0,0,0,0.45) 75%, transparent 100%) !important;
+        mask-image: linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.92) 42%, rgba(0,0,0,0.45) 75%, transparent 100%) !important;
+        contain: layout style;
     }
     .bottom-cover-photo-wrap::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(to bottom, var(--bg-color, #0f172a) 0%, transparent 52%);
-        pointer-events: none;
+        display: none !important;
+        content: none !important;
     }
     .bottom-cover-photo-wrap img {
-        filter: none !important;
+        filter: saturate(1.08) contrast(1.04) !important;
+    }
+    body.honey-mode .glass-overlay {
+        background: linear-gradient(180deg, rgba(254, 243, 199, 0.28) 0%, rgba(217, 119, 6, 0.06) 58%, rgba(217, 119, 6, 0.14) 100%) !important;
+    }
+    body.dark-mode .glass-overlay {
+        background: linear-gradient(180deg, rgba(5, 5, 5, 0.12) 0%, rgba(244, 114, 182, 0.04) 62%, rgba(244, 114, 182, 0.09) 100%) !important;
+    }
+    body.light-mode .glass-overlay {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(219, 39, 119, 0.03) 62%, rgba(219, 39, 119, 0.07) 100%) !important;
     }
     .collection-card::before,
     .social-box::before,
