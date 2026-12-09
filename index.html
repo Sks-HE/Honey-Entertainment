@@ -31,7 +31,20 @@ html.he-booting #baahubaliPage {
 document.documentElement.classList.add('he-booting');
 (function() {
     var hasLocal = false;
-    try { hasLocal = !!localStorage.getItem('he_admin_live_config_v1'); } catch (e) {}
+    try {
+        var raw = localStorage.getItem('he_admin_live_config_v1');
+        hasLocal = !!raw;
+        if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && parsed.logoUrl && typeof parsed.logoUrl === 'string') {
+                var pl = document.createElement('link');
+                pl.rel = 'preload';
+                pl.as = 'image';
+                pl.href = parsed.logoUrl;
+                document.head.appendChild(pl);
+            }
+        }
+    } catch (e) {}
     window._heHasLocalBootCache = hasLocal;
     var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function() { try { ctrl.abort(); } catch (e) {} }, 4500) : null;
@@ -42,7 +55,7 @@ document.documentElement.classList.add('he-booting');
         .then(function(r) { return r.ok ? r.json() : null; })
         .catch(function() { return null; })
         .finally(function() { if (timer) clearTimeout(timer); });
-    setTimeout(function() { document.documentElement.classList.remove('he-booting'); }, hasLocal ? 1200 : 3500);
+    setTimeout(function() { document.documentElement.classList.remove('he-booting'); }, hasLocal ? 200 : 900);
 })();
 </script>
 <style>
@@ -6035,8 +6048,8 @@ body, body * {
     max-width: 320px !important;
     min-width: 190px !important;
     box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5), 0 0 24px var(--glow-color), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
-    transform: translateY(24px) scale(0.94) !important;
-    transition: opacity 0.35s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.35s ease !important;
+    transform: translateY(16px) scale(0.96) !important;
+    transition: opacity 0.14s ease-out, transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1), visibility 0.14s ease-out !important;
 }
 body.light-mode #customToast,
 body.honey-mode #customToast {
@@ -8185,8 +8198,9 @@ function renderVideoFeed() {
         container.innerHTML = `<div class="he-shorts-empty-marquee"><span id="shortsEmptyComingSoon" class="he-empty-coming-soon he-marquee-text">${msg}</span></div>`;
         return;
     }
- const totalOrig = originalFeedData.length || 1;
-    container.innerHTML = videoFeedData.map((item, idx) => `<div class="feed-item" data-orig-idx="${idx % totalOrig}" data-title="${(item.title || '').replace(/"/g, '&quot;')}"><img src="${item.thumb}" alt="${item.title || ''}" loading="${idx < 6 ? 'eager' : 'lazy'}" ${idx < 6 ? 'fetchpriority="high"' : ''} decoding="async">${item.isNew ? '<div class="new-badge">NEW</div>' : ''}<div class="feed-item-title">${item.title || ''}</div></div>`).join('');
+    const totalOrig = originalFeedData.length || 1;
+    const isBN = (typeof currentLang !== 'undefined' && currentLang === 'BN');
+    container.innerHTML = videoFeedData.map((item, idx) => `<div class="feed-item" data-orig-idx="${idx % totalOrig}" data-title="${(item.title || '').replace(/"/g, '&quot;')}"><img src="${item.thumb}" alt="${item.title || ''}" loading="${(idx % totalOrig) < 8 ? 'eager' : 'lazy'}" ${(idx % totalOrig) < 6 ? 'fetchpriority="high"' : ''} decoding="async">${item.isNew ? `<div class="new-badge">${isBN ? 'নতুন' : 'NEW'}</div>` : ''}<div class="feed-item-title">${item.title || ''}</div></div>`).join('');
     container.querySelectorAll('.feed-item').forEach(item => {
         item.addEventListener('click', () => {
             openVideoFeed(Number(item.dataset.origIdx) || 0);
@@ -9892,12 +9906,13 @@ function renderWelcomeVideoGrid() {
     if (titleEl) titleEl.style.display = '';
 
     let html = '';
+    const isBN = (typeof currentLang !== 'undefined' && currentLang === 'BN');
     welcomeVideoData.forEach((video, index) => {
         const thumb = getWelcomeThumb(video);
         html += `<div class="welcome-video-card" onclick="openWelcomeVideoModal(${index})">
     <img class="welcome-video-thumbnail" src="${thumb}" alt="Video" loading="lazy" draggable="false"
          onerror="this.onerror=null;this.src='${HE_DEFAULT_THUMB}'">
-    ${video.isNew ? '<div class="new-badge">NEW</div>' : ''}
+    ${video.isNew ? `<div class="new-badge">${isBN ? 'নতুন' : 'NEW'}</div>` : ''}
     <div class="welcome-video-play-icon">
         <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
     </div>
@@ -11482,7 +11497,6 @@ function hideDownloadProgress() {
         }, 500);
     }
 }
-
 function showToast(message, duration = null) {
 let toast = document.getElementById('customToast');
 if (!toast) {
@@ -11491,6 +11505,7 @@ toast.id = 'customToast';
 document.body.appendChild(toast);
 }
 toast.textContent = message;
+void toast.offsetWidth;
 toast.classList.add('active');
 // Auto duration based on message length
 if (duration === null) {
@@ -15544,8 +15559,8 @@ document.addEventListener('DOMContentLoaded', function() {
                         </div>
                         <label class="he-label" id="admLblRockNewEmbed" style="margin-top:8px;">Facebook Embed Code (&lt;iframe ...&gt;)</label>
                         <textarea id="admRockNewEmbed" class="he-textarea" rows="2" placeholder="Paste 16:9 Facebook <iframe ...></iframe> code"></textarea>
-                        <label class="he-label" id="admLblRockNewThumb" style="margin-top:8px;">Thumbnail URL</label>
-                        <input type="url" id="admRockNewThumb" class="he-input" placeholder="https://... (Paste thumbnail image link)">
+                        <label class="he-label" id="admLblRockNewThumb" style="margin-top:8px;">Thumbnail Image (Upload or URL)</label>
+                        <input type="url" id="admRockNewThumb" class="he-input" placeholder="https://... (Upload or paste thumbnail image link)">
                         <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;">
                             <label class="he-check-row" style="margin:0;cursor:pointer;">
                                 <input type="checkbox" id="admRockNewFsToggle" checked>
@@ -15828,6 +15843,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         <button type="button" class="he-wp-mode-tab" id="heUiTabPhotoCaption" onclick="selectHeUiTarget('photoCaption', this)" title="Customize Photo Fullscreen Caption (60 Styles)">💬 Photo Caption (60)</button>
                         <button type="button" class="he-wp-mode-tab" id="heUiTabSwipeAnim" onclick="selectHeUiTarget('swipeAnim', this)" title="Customize Swipe Hint Animation (60 Animations)">👆 Swipe Animation (60)</button>
                         <button type="button" class="he-wp-mode-tab" id="heUiTabHeadings" onclick="selectHeUiTarget('homeHeadingIcon', this)" title="Customize Home Heading Animated Indicator Icon (60 Designs)">▶ Heading Icon (60)</button>
+                        <button type="button" class="he-wp-mode-tab" id="heUiTabNewBadge" onclick="selectHeUiTarget('newBadge', this)" title="Customize NEW / নতুন Badge (108 Designs &amp; 4 Corners)">🏷️ NEW Badge (108)</button>
                     </div>
                     <div class="he-live-preview-box" style="margin-top:10px;">
                         <div class="he-live-preview-head">
@@ -15835,6 +15851,17 @@ document.addEventListener('DOMContentLoaded', function() {
                             <button type="button" class="he-icon-action-btn" id="heBtnEditSearchPlaceholder" onclick="toggleHeSearchPlaceholderEditor()" title="Edit Search Placeholder Text">✏️</button>
                         </div>
                         <div class="he-live-preview-stage" id="heUiLivePreviewStage"></div>
+                        <div id="heNewBadgePosBox" style="display:none;margin-top:10px;padding-top:10px;border-top:1px dashed rgba(128,128,128,0.35);">
+                            <label class="he-label" id="heNewBadgeColorLabel" style="margin-bottom:6px;">1. Select Badge Color (14 Colors):</label>
+                            <div id="heNewBadgeColorTabs" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
+                            <label class="he-label" id="heNewBadgePosLabel" style="margin-bottom:6px;">2. Badge Corner Position:</label>
+                            <div class="he-wp-mode-tabs" id="heNewBadgePosTabs" style="flex-wrap:wrap;gap:6px;">
+                                <button type="button" class="he-wp-mode-tab" data-pos="top-right" onclick="selectHeNewBadgePos('top-right', this)">↗ Top Right</button>
+                                <button type="button" class="he-wp-mode-tab" data-pos="top-left" onclick="selectHeNewBadgePos('top-left', this)">↖ Top Left</button>
+                                <button type="button" class="he-wp-mode-tab" data-pos="bottom-right" onclick="selectHeNewBadgePos('bottom-right', this)">↘ Bottom Right</button>
+                                <button type="button" class="he-wp-mode-tab" data-pos="bottom-left" onclick="selectHeNewBadgePos('bottom-left', this)">↙ Bottom Left</button>
+                            </div>
+                        </div>
                         <div id="heSearchPlaceholderEditorBox" style="display:none;margin-top:10px;padding-top:10px;border-top:1px dashed rgba(128,128,128,0.35);">
                             <div class="he-field-grid two-col">
                                 <div><label class="he-label">Search Placeholder (EN)</label><input type="text" id="heSearchPhEn" class="he-input" placeholder="Search by emoji or text..."></div>
@@ -18430,10 +18457,22 @@ if (typeof originalFeedData !== "undefined") {
         const rkThumbEl = document.getElementById("admRockThumb");
         if (rkThumbEl) rkThumbEl.value = cfg.rockSongThumb;
     }
-    if (typeof cfg.rockSongEmbed === "string") {
+  if (typeof cfg.rockSongEmbed === "string") {
         ROCK_SONG_EMBED_CODE = cfg.rockSongEmbed;
         const rkEmbEl = document.getElementById("admRockEmbed");
         if (rkEmbEl) rkEmbEl.value = cfg.rockSongEmbed;
+    }
+    if (Array.isArray(cfg.rockVideos) && cfg.rockVideos.length) {
+        if (!ROCK_SONG_EMBED_CODE && cfg.rockVideos[0].embed) {
+            ROCK_SONG_EMBED_CODE = cfg.rockVideos[0].embed;
+            const rkEmbEl = document.getElementById("admRockEmbed");
+            if (rkEmbEl) rkEmbEl.value = ROCK_SONG_EMBED_CODE;
+        }
+        if (!ROCK_SONG_THUMB && cfg.rockVideos[0].thumb) {
+            ROCK_SONG_THUMB = cfg.rockVideos[0].thumb;
+            const rkThumbEl = document.getElementById("admRockThumb");
+            if (rkThumbEl) rkThumbEl.value = ROCK_SONG_THUMB;
+        }
     }
     const rkFsEl = document.getElementById("admRockFsToggle");
     if (rkFsEl) rkFsEl.checked = Boolean(cfg.rockFullscreenEnabled);
@@ -18523,10 +18562,12 @@ function normalizeHeConfig(raw) {
         baahubaliFullThumb: typeof r.baahubaliFullThumb === "string" ? r.baahubaliFullThumb : "",
         rockSongEmbed: typeof r.rockSongEmbed === "string" ? r.rockSongEmbed : "",
         rockSongThumb: typeof r.rockSongThumb === "string" ? r.rockSongThumb : "",
+        rockVideos: toArr(r.rockVideos),
         bhFullFullscreenEnabled: r.bhFullFullscreenEnabled !== false,
         bhFullPopupEnabled: r.bhFullPopupEnabled !== false,
         rockFullscreenEnabled: Boolean(r.rockFullscreenEnabled),
         rockPopupEnabled: Boolean(r.rockPopupEnabled),
+        rockIsNew: Boolean(r.rockIsNew),
         customTitles: (r.customTitles && typeof r.customTitles === "object") ? r.customTitles : {},
         addedPhotos: toArr(r.addedPhotos),
         deletedPhotos: toArr(r.deletedPhotos),
@@ -19250,8 +19291,10 @@ async function admAddNewRockVideo() {
     const allowPop = Boolean(document.getElementById("admRockNewPopupToggle")?.checked);
     const isNew = Boolean(document.getElementById("admRockNewBadgeToggle")?.checked);
     if (!embed) return showHeAdminFeedback(isBN ? "⚠️ নতুন ভিডিওর Facebook Embed কোড দিন!" : "⚠️ Please paste the Facebook Embed code!", false);
-    if (!thumb) return showHeAdminFeedback(isBN ? "⚠️ নতুন ভিডিওর থাম্বনেইল লিংক দিন!" : "⚠️ Please enter a Thumbnail URL!", false);
-
+    if (typeof window.hasHePendingImgbbFile === "function" && window.hasHePendingImgbbFile("admRockNewThumb")) {
+        return showHeAdminFeedback(isBN ? "⚠️ আগে নতুন ভিডিওর থাম্বনেইলের ✓ বাটনে চাপ দিয়ে আপলোড কনফার্ম করুন!" : "⚠️ Please click the ✓ button next to the new video Thumbnail first!", false);
+    }
+    if (!thumb) return showHeAdminFeedback(isBN ? "⚠️ নতুন ভিডিওর থাম্বনেইল ছবি আপলোড বা লিংক দিন!" : "⚠️ Please upload or enter a Thumbnail URL!", false);
     const vList = getHeRockVideosList().map(x => Object.assign({}, x));
     vList.push({ id: "rock_" + Date.now(), embed, thumb, labelEn, labelBn, allowFs, allowPopup, isNew });
     heLiveConfig.rockVideos = vList;
@@ -19663,8 +19706,8 @@ function renderHeDraftPreviewCard(type, box) {
         box.innerHTML = `
             <div class="he-draft-preview-hint">▶ ${clickHint}</div>
             <div class="feed-item" style="margin:4px auto;transform:scale(1);opacity:1;" onclick="openHeDraftFullscreen('short')">
-                <img src="${thumb}" alt="Preview">
-                ${isNew ? '<div class="new-badge">NEW</div>' : ''}
+            <img src="${thumb}" alt="Preview">
+                ${isNew ? `<div class="new-badge">${isBN ? 'নতুন' : 'NEW'}</div>` : ''}
                 <div class="feed-item-title">${title}</div>
             </div>
         `;
@@ -19675,7 +19718,7 @@ function renderHeDraftPreviewCard(type, box) {
             <div class="he-draft-preview-hint">▶ ${clickHint}</div>
             <div class="welcome-video-card" style="width:100%;max-width:300px;" onclick="openHeDraftFullscreen('fullEp')">
                 <img class="welcome-video-thumbnail" src="${thumb}" alt="Preview">
-                ${isNew ? '<div class="new-badge">NEW</div>' : ''}
+                ${isNew ? `<div class="new-badge">${isBN ? 'নতুন' : 'NEW'}</div>` : ''}
                 <div class="welcome-video-play-icon" style="opacity:1;"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
             </div>
         `;
@@ -21474,7 +21517,8 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
         "admFullEpThumb",
         "admBhThumb",
       "admBhFullThumb",
-        "admRockThumb",
+      "admRockThumb",
+        "admRockNewThumb",
         "admPhotoImg",
         "heEditThumbInput"
     ];
@@ -22548,15 +22592,15 @@ function applyHeDualButtonStyle() {
 /* ===== UI STYLES: SEARCH BAR (30), BACK-TO-TOP (50), TOP MENU (24), THANK YOU BAR (24) ===== */
 let heActiveUiTarget = "searchBar";
 let hePendingUiTplId = "";
-
 function selectHeUiTarget(target, btn) {
     heActiveUiTarget = target;
     hePendingUiTplId = "";
+    hePendingNewBadgePos = "";
+    hePendingNewBadgeColor = "";
     document.querySelectorAll("#heUiTargetTabs .he-wp-mode-tab").forEach(b => b.classList.remove("active"));
     if (btn) btn.classList.add("active");
     renderHeUiStylesPanel();
 }
-
 function toggleHeSearchPlaceholderEditor() {
     const box = document.getElementById("heSearchPlaceholderEditorBox");
     if (!box) return;
@@ -22985,7 +23029,110 @@ const HE_HOME_HEADING_ICON_TEMPLATES = buildHe60Templates("hicon_tpl", "Heading 
         anim: anims[mode % anims.length]
     };
 });
+const HE_NEW_BADGE_COLORS = [
+    { id: "classic_red", en: "Classic Red", bn: "ক্লাসিক লাল", bg: "linear-gradient(135deg,#ef4444,#b91c1c)", color: "#ffffff", glow: "rgba(239,68,68,0.65)", dot: "#ef4444" },
+    { id: "crimson_rose", en: "Crimson Rose", bn: "ক্রিমসন রোজ", bg: "linear-gradient(135deg,#f43f5e,#be123c)", color: "#ffffff", glow: "rgba(244,63,94,0.65)", dot: "#f43f5e" },
+    { id: "sunset_orange", en: "Sunset Orange", bn: "সানসেট অরেঞ্জ", bg: "linear-gradient(135deg,#fb923c,#ea580c)", color: "#ffffff", glow: "rgba(249,115,22,0.65)", dot: "#f97316" },
+    { id: "royal_gold", en: "Royal Gold", bn: "রয়্যাল গোল্ড", bg: "linear-gradient(135deg,#fbbf24,#d97706)", color: "#111827", glow: "rgba(245,158,11,0.7)", dot: "#f59e0b" },
+    { id: "electric_lime", en: "Electric Lime", bn: "ইলেকট্রিক লাইম", bg: "linear-gradient(135deg,#a3e635,#65a30d)", color: "#0f172a", glow: "rgba(132,204,22,0.7)", dot: "#84cc16" },
+    { id: "emerald_green", en: "Emerald Green", bn: "এমেরাল্ড গ্রিন", bg: "linear-gradient(135deg,#10b981,#047857)", color: "#ffffff", glow: "rgba(16,185,129,0.65)", dot: "#10b981" },
+    { id: "electric_cyan", en: "Electric Cyan", bn: "ইলেকট্রিক সায়ান", bg: "linear-gradient(135deg,#22d3ee,#0284c7)", color: "#0f172a", glow: "rgba(6,182,212,0.7)", dot: "#06b6d4" },
+    { id: "royal_blue", en: "Royal Blue", bn: "রয়্যাল ব্লু", bg: "linear-gradient(135deg,#3b82f6,#1d4ed8)", color: "#ffffff", glow: "rgba(59,130,246,0.65)", dot: "#3b82f6" },
+    { id: "deep_indigo", en: "Deep Indigo", bn: "ডিপ ইন্ডিগো", bg: "linear-gradient(135deg,#6366f1,#4338ca)", color: "#ffffff", glow: "rgba(99,102,241,0.65)", dot: "#6366f1" },
+    { id: "neon_purple", en: "Neon Purple", bn: "নিয়ন পার্পল", bg: "linear-gradient(135deg,#c084fc,#7e22ce)", color: "#ffffff", glow: "rgba(168,85,247,0.7)", dot: "#a855f7" },
+    { id: "hot_pink", en: "Hot Pink", bn: "হট পিংক", bg: "linear-gradient(135deg,#ec4899,#be185d)", color: "#ffffff", glow: "rgba(236,72,153,0.65)", dot: "#ec4899" },
+    { id: "midnight_black", en: "Midnight Black", bn: "মিডনাইট ব্ল্যাক", bg: "linear-gradient(135deg,#334155,#020617)", color: "#f8fafc", glow: "rgba(15,23,42,0.75)", dot: "#0f172a" },
+    { id: "crisp_white", en: "Crisp White", bn: "ক্রিস্প হোয়াইট", bg: "linear-gradient(135deg,#ffffff,#e2e8f0)", color: "#0f172a", glow: "rgba(255,255,255,0.7)", dot: "#ffffff" },
+    { id: "rose_gold", en: "Rose Gold", bn: "রোজ গোল্ড", bg: "linear-gradient(135deg,#fda4af,#e11d48,#fbbf24)", color: "#111827", glow: "rgba(251,113,133,0.65)", dot: "#fb7185" }
+];
+const HE_NEW_BADGE_TEMPLATES = (() => {
+    function makeBurst(points, innerR, outerR) {
+        const pts = [];
+        for (let i = 0; i < points * 2; i++) {
+            const r = (i % 2 === 0) ? outerR : innerR;
+            const ang = (Math.PI * i) / points - Math.PI / 2;
+            const x = (50 + r * Math.cos(ang)).toFixed(1);
+            const y = (50 + r * Math.sin(ang)).toFixed(1);
+            pts.push(`${x}% ${y}%`);
+        }
+        return `polygon(${pts.join(",")})`;
+    }
+    const shapes = [
+        { key: "stamp_circle", en: "Serrated Stamp", bn: "কাটা গোল স্ট্যাম্প", clip: makeBurst(16, 42, 50), radius: "0", pad: "11px 11px", minW: "44px", minH: "44px", inset: true },
+        { key: "starburst_12", en: "12-Pt Starburst", bn: "১২-কোনা স্টারবার্স্ট", clip: makeBurst(12, 38, 50), radius: "0", pad: "12px 12px", minW: "46px", minH: "46px", inset: true },
+        { key: "starburst_8", en: "8-Pt Burst", bn: "৮-কোনা বার্স্ট", clip: makeBurst(8, 37, 50), radius: "0", pad: "12px 12px", minW: "46px", minH: "46px", inset: true },
+        { key: "scallop_seal", en: "Scallop Seal", bn: "ঢেউখেলানো সিল", clip: makeBurst(20, 44, 50), radius: "0", pad: "11px 12px", minW: "44px", minH: "44px", inset: true },
+        { key: "notched_ticket", en: "Notched Ticket", bn: "খাঁজকাটা টিকিট", clip: "polygon(0 0,100% 0,100% 34%,90% 50%,100% 66%,100% 100%,0 100%,0 66%,10% 50%,0 34%)", radius: "0", pad: "6px 14px", minW: "0", minH: "0", inset: true },
+        { key: "ribbon_flag", en: "Swallowtail Ribbon", bn: "ফিতা ব্যানার", clip: "polygon(0 0,100% 0,88% 50%,100% 100%,0 100%)", radius: "0", pad: "6px 16px 6px 12px", minW: "0", minH: "0", inset: true },
+        { key: "double_ribbon", en: "Double Ribbon", bn: "ডাবল ফিতা", clip: "polygon(0 0,100% 0,90% 50%,100% 100%,0 100%,10% 50%)", radius: "0", pad: "6px 16px", minW: "0", minH: "0", inset: true },
+        { key: "chevron_arrow", en: "Chevron Arrow", bn: "শেভরন অ্যারো", clip: "polygon(0 0,84% 0,100% 50%,84% 100%,0 100%,12% 50%)", radius: "0", pad: "6px 16px", minW: "0", minH: "0", inset: true },
+        { key: "bookmark_drop", en: "Bookmark Drop", bn: "বুকমার্ক ড্রপ", clip: "polygon(0 0,100% 0,100% 100%,50% 76%,0 100%)", radius: "0", pad: "6px 12px 12px 12px", minW: "0", minH: "0", inset: false },
+        { key: "hexagon_cut", en: "Hexagon Badge", bn: "ষড়ভুজ ব্যাজ", clip: "polygon(14% 0,86% 0,100% 50%,86% 100%,14% 100%,0 50%)", radius: "0", pad: "6px 16px", minW: "0", minH: "0", inset: true },
+        { key: "octagon_gem", en: "Octagon Gem", bn: "অষ্টভুজ জেম", clip: "polygon(18% 0,82% 0,100% 30%,100% 70%,82% 100%,18% 100%,0 70%,0 30%)", radius: "0", pad: "6px 14px", minW: "0", minH: "0", inset: true },
+        { key: "diamond_kite", en: "Diamond Kite", bn: "ডায়মন্ড কাইট", clip: "polygon(50% 0,100% 50%,50% 100%,0 50%)", radius: "0", pad: "13px 16px", minW: "50px", minH: "42px", inset: true },
+        { key: "chamfer_cyber", en: "Cyber Chamfer", bn: "সাইবার চ্যাম্ফার", clip: "polygon(14% 0,100% 0,100% 70%,86% 100%,0 100%,0 30%)", radius: "0", pad: "6px 14px", minW: "0", minH: "0", inset: true },
+        { key: "shield_crest", en: "Shield Crest", bn: "শিল্ড ক্রেস্ট", clip: "polygon(0 0,100% 0,100% 62%,50% 100%,0 62%)", radius: "0", pad: "6px 13px 11px 13px", minW: "0", minH: "0", inset: true },
+        { key: "slant_forward", en: "Slant Forward", bn: "বাঁকা প্যারালেলোগ্রাম", clip: "polygon(14% 0,100% 0,86% 100%,0 100%)", radius: "0", pad: "6px 16px", minW: "0", minH: "0", inset: true },
+        { key: "slant_reverse", en: "Slant Reverse", bn: "উল্টো বাঁকা", clip: "polygon(0 0,86% 0,100% 100%,14% 100%)", radius: "0", pad: "6px 16px", minW: "0", minH: "0", inset: true },
+        { key: "trapezoid_up", en: "Trapezoid Crown", bn: "ট্রাপিজয়েড", clip: "polygon(14% 0,86% 0,100% 100%,0 100%)", radius: "0", pad: "6px 15px", minW: "0", minH: "0", inset: true },
+        { key: "trapezoid_down", en: "Inverted Tab", bn: "উল্টো ট্যাব", clip: "polygon(0 0,100% 0,86% 100%,14% 100%)", radius: "0", pad: "6px 15px", minW: "0", minH: "0", inset: false },
+        { key: "speech_bubble", en: "Speech Bubble", bn: "স্পিচ বাবল", clip: "polygon(0 0,100% 0,100% 74%,38% 74%,18% 100%,22% 74%,0 74%)", radius: "0", pad: "6px 12px 11px 12px", minW: "0", minH: "0", inset: true },
+        { key: "zigzag_tag", en: "Zigzag Stamp", bn: "জিগজ্যাগ ট্যাগ", clip: "polygon(8% 0,100% 0,92% 33%,100% 66%,92% 100%,0 100%,8% 66%,0 33%)", radius: "0", pad: "6px 14px", minW: "0", minH: "0", inset: true },
+        { key: "crown_top", en: "Crown Top", bn: "ক্রাউন টপ", clip: "polygon(0 28%,22% 0,50% 24%,78% 0,100% 28%,100% 100%,0 100%)", radius: "0", pad: "10px 12px 6px 12px", minW: "0", minH: "0", inset: true },
+        { key: "corner_fold", en: "Corner Fold", bn: "কর্নার ফোল্ড", clip: "polygon(0 0,82% 0,100% 36%,100% 100%,0 100%)", radius: "0", pad: "6px 14px 6px 11px", minW: "0", minH: "0", inset: true },
+        { key: "price_tag", en: "Price Tag", bn: "প্রাইস ট্যাগ", clip: "polygon(20% 0,100% 0,100% 100%,20% 100%,0 50%)", radius: "0", pad: "6px 12px 6px 16px", minW: "0", minH: "0", inset: true },
+        { key: "leaf_petal", en: "Leaf Petal", bn: "পাতা শেপ", clip: "", radius: "18px 2px 18px 2px", pad: "6px 13px", minW: "0", minH: "0", inset: true },
+        { key: "floating_pill", en: "Floating Pill", bn: "ফ্লোটিং পিল", clip: "", radius: "999px", pad: "6px 14px", minW: "0", minH: "0", inset: true },
+        { key: "round_coin", en: "Round Coin", bn: "গোল কয়েন", clip: "", radius: "50%", pad: "0", minW: "42px", minH: "42px", inset: true },
+        { key: "flush_corner", en: "Flush Corner", bn: "ফ্লাশ কর্নার", clip: "", radius: "flush", pad: "6px 14px", minW: "0", minH: "0", inset: false }
+    ];
+    const styles = [
+        { key: "shimmer", en: "Shimmer", bn: "শিমার", anim: "newBadgeShine 2.2s linear infinite", glowMul: 1 },
+        { key: "glow", en: "Neon Glow", bn: "নিয়ন গ্লো", anim: "heRockNewSparkle 1.9s ease-in-out infinite", glowMul: 1.4 },
+        { key: "float", en: "Float Lift", bn: "ফ্লোট লিফট", anim: "heSwipeFloat 2.3s ease-in-out infinite", glowMul: 1.1 },
+        { key: "crisp", en: "Crisp", bn: "ক্রিস্প", anim: "none", glowMul: 0.85 }
+    ];
+    const out = [];
+    for (let i = 0; i < 108; i++) {
+        const shp = shapes[i % shapes.length];
+        const st = styles[Math.floor(i / shapes.length) % styles.length];
+        out.push({
+            id: `new_badge_${i + 1}`,
+            nameEn: `${i + 1}. ${shp.en} · ${st.en}`,
+            nameBn: `${i + 1}. ${shp.bn} · ${st.bn}`,
+            shapeKey: shp.key,
+            clip: shp.clip,
+            radius: shp.radius,
+            pad: shp.pad,
+            minW: shp.minW,
+            minH: shp.minH,
+            inset: shp.inset,
+            anim: st.anim,
+            glowMul: st.glowMul
+        });
+    }
+    return out;
+})();
 
+let hePendingNewBadgePos = "";
+let hePendingNewBadgeColor = "";
+function getHeNewBadgeColorObj(colorId) {
+    return HE_NEW_BADGE_COLORS.find(c => c.id === colorId) || HE_NEW_BADGE_COLORS[0];
+}
+function selectHeNewBadgeColor(colorId, btn) {
+    hePendingNewBadgeColor = colorId;
+    document.querySelectorAll("#heNewBadgeColorTabs .he-nb-color-dot").forEach(b => b.classList.toggle("active", b.dataset.color === colorId));
+    const okBtn = document.getElementById("heBtnApplyUiOk");
+    if (okBtn) okBtn.disabled = false;
+    renderHeUiStylesPanel();
+}
+function selectHeNewBadgePos(pos, btn) {
+    hePendingNewBadgePos = pos;
+    document.querySelectorAll("#heNewBadgePosTabs .he-wp-mode-tab").forEach(b => b.classList.toggle("active", b.dataset.pos === pos));
+    const okBtn = document.getElementById("heBtnApplyUiOk");
+    if (okBtn) okBtn.disabled = false;
+    renderHeUiLivePreview();
+}
 function getHeUiTemplateListForTarget(target) {
     if (target === "searchBar") return HE_SEARCH_TEMPLATES;
     if (target === "backToTop") return HE_BTT_TEMPLATES;
@@ -22999,6 +23146,7 @@ function getHeUiTemplateListForTarget(target) {
     if (target === "photoCaption") return HE_PHOTO_CAPTION_TEMPLATES;
     if (target === "swipeAnim") return HE_SWIPE_ANIM_TEMPLATES;
     if (target === "homeHeadingIcon" || target === "homeHeadings") return HE_HOME_HEADING_ICON_TEMPLATES;
+    if (target === "newBadge") return HE_NEW_BADGE_TEMPLATES;
     return HE_MENU_THANK_TEMPLATES;
 }
 const HE_MENU_ICON_SVGS = [
@@ -23211,6 +23359,28 @@ function renderHeUiLivePreview() {
             </div>
             ${statusBadge}
         `;
+    } else if (heActiveUiTarget === "newBadge") {
+        const tpl = HE_NEW_BADGE_TEMPLATES.find(x => x.id === activeId) || HE_NEW_BADGE_TEMPLATES[0];
+        const col = getHeNewBadgeColorObj(hePendingNewBadgeColor || cur.colorId || "classic_red");
+        const pos = hePendingNewBadgePos || cur.position || "top-right";
+        const offset = tpl.inset ? "8px" : "0px";
+        const posCss = pos === "top-left" ? `top:${offset};left:${offset};`
+            : pos === "bottom-right" ? `bottom:${offset};right:${offset};`
+            : pos === "bottom-left" ? `bottom:${offset};left:${offset};`
+            : `top:${offset};right:${offset};`;
+        let rad = tpl.radius;
+        if (rad === "flush") {
+            rad = (pos === "top-left" || pos === "bottom-right") ? "14px 0 14px 0" : "0 14px 0 14px";
+        }
+        const clipCss = tpl.clip ? `clip-path:${tpl.clip};` : "";
+        const sizeCss = (tpl.minW && tpl.minW !== "0") ? `min-width:${tpl.minW};min-height:${tpl.minH};` : "";
+        stage.innerHTML = `
+            <div style="position:relative;width:230px;height:126px;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#0f172a,#1e293b,#312e81);border:1px solid rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;">
+                <span style="opacity:0.7;">▶ ${isBN ? "ভিডিও প্রিভিউ" : "Video Card"}</span>
+                <div style="position:absolute;${posCss}display:inline-flex;align-items:center;justify-content:center;padding:${tpl.pad};${sizeCss}background:${col.bg};background-size:200% auto;color:${col.color};border-radius:${rad};${clipCss}filter:drop-shadow(0 3px 8px ${col.glow});font-size:10px;font-weight:900;letter-spacing:0.8px;line-height:1;animation:${tpl.anim};">${isBN ? "নতুন" : "NEW"}</div>
+            </div>
+            ${statusBadge}
+        `;
     } else {
         const tpl = HE_MENU_THANK_TEMPLATES.find(x => x.id === activeId) || HE_MENU_THANK_TEMPLATES[0];
         stage.innerHTML = `
@@ -23250,9 +23420,17 @@ function renderHeUiStylesPanel() {
                 iconHtml = `<span class="he-tpl-mini-icon" style="animation:${p.anim};">${p.svg || ""}</span>`;
             } else if (heActiveUiTarget === "photoCaption") {
                 iconHtml = `<span style="display:inline-block;padding:2px 8px;font-size:10px;background:${p.bg};border:${p.border};border-radius:${p.radius};">Aa</span>`;
+            } else if (heActiveUiTarget === "newBadge") {
+                const activeCol = getHeNewBadgeColorObj(hePendingNewBadgeColor || cur.colorId || "classic_red");
+                const chipRad = (p.radius === "flush") ? "0 10px 0 10px" : (p.radius || "0");
+                const chipClip = p.clip ? `clip-path:${p.clip};` : "";
+                const chipMin = (p.minW && p.minW !== "0") ? "min-width:36px;min-height:36px;padding:4px;" : "padding:5px 10px;";
+                iconHtml = `<span style="display:inline-flex;align-items:center;justify-content:center;${chipMin}font-size:8px;font-weight:900;line-height:1;background:${activeCol.bg};color:${activeCol.color};border-radius:${chipRad};${chipClip}filter:drop-shadow(0 2px 5px ${activeCol.glow});">${isBN ? "নতুন" : "NEW"}</span>`;
             }
+            const safeChipRadius = (heActiveUiTarget === "newBadge" || p.radius === "flush" || p.radius === "tab") ? "14px" : (p.radius || "16px");
+            const outerClip = (heActiveUiTarget === "newBadge" || !p.clip) ? "" : `clip-path:${p.clip};`;
             return `
-                <button type="button" class="he-tpl-chip ${isSel ? "selected" : ""} ${isApp ? "applied" : ""}" onclick="selectHeUiTemplate('${p.id}')" style="border-radius:${p.radius || "16px"};${p.clip ? "clip-path:" + p.clip + ";" : ""}" title="${isBN ? p.nameBn : p.nameEn}">
+                <button type="button" class="he-tpl-chip ${isSel ? "selected" : ""} ${isApp ? "applied" : ""}" onclick="selectHeUiTemplate('${p.id}')" style="border-radius:${safeChipRadius};${outerClip}" title="${isBN ? p.nameBn : p.nameEn}">
                     ${iconHtml}
                     <span>${isBN ? p.nameBn : p.nameEn}</span>
                     ${isApp ? `<small style="font-size:10px;opacity:0.85;">${isBN ? "✓ চালু" : "✓ Active"}</small>` : ""}
@@ -23260,12 +23438,27 @@ function renderHeUiStylesPanel() {
             `;
         }).join("");
     }
-    if (okBtn) okBtn.disabled = !hePendingUiTplId;
+    const posBox = document.getElementById("heNewBadgePosBox");
+    if (posBox) {
+        posBox.style.display = (heActiveUiTarget === "newBadge") ? "block" : "none";
+        if (heActiveUiTarget === "newBadge") {
+            const activeColor = hePendingNewBadgeColor || cur.colorId || "classic_red";
+            const colorTabs = document.getElementById("heNewBadgeColorTabs");
+            if (colorTabs) {
+                colorTabs.innerHTML = HE_NEW_BADGE_COLORS.map(c => {
+                    const act = c.id === activeColor;
+                    return `<button type="button" class="he-nb-color-dot ${act ? "active" : ""}" data-color="${c.id}" onclick="selectHeNewBadgeColor('${c.id}', this)" title="${isBN ? c.bn : c.en}" style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;border:${act ? "2px solid #fbbf24" : "1px solid rgba(148,163,184,0.45)"};background:${act ? "rgba(251,191,36,0.18)" : "rgba(15,23,42,0.22)"};color:inherit;font-size:11px;font-weight:700;cursor:pointer;"><span style="width:13px;height:13px;border-radius:50%;background:${c.bg};border:1px solid rgba(255,255,255,0.65);box-shadow:0 0 6px ${c.glow};display:inline-block;"></span><span>${isBN ? c.bn : c.en}</span></button>`;
+                }).join("");
+            }
+            const activePos = hePendingNewBadgePos || cur.position || "top-right";
+            document.querySelectorAll("#heNewBadgePosTabs .he-wp-mode-tab").forEach(b => b.classList.toggle("active", b.dataset.pos === activePos));
+        }
+    }
+    if (okBtn) okBtn.disabled = !(hePendingUiTplId || (heActiveUiTarget === "newBadge" && (hePendingNewBadgePos || hePendingNewBadgeColor)));
     if (lbl) {
         const selTpl = list.find(x => x.id === hePendingUiTplId);
-        lbl.textContent = selTpl ? (isBN ? `সিলেক্টেড: ${selTpl.nameBn} — সেভ করতে OK চাপুন` : `Selected: ${selTpl.nameEn} — Press OK to apply`) : (isBN ? "যেকোনো টেমপ্লেট সিলেক্ট করে OK চাপুন" : "Select any template, then press OK");
+        lbl.textContent = selTpl ? (isBN ? `সিলেক্টেড: ${selTpl.nameBn} — সেভ করতে OK চাপুন` : `Selected: ${selTpl.nameEn} — Press OK to apply`) : (heActiveUiTarget === "newBadge" && (hePendingNewBadgePos || hePendingNewBadgeColor) ? (isBN ? "নতুন রঙ বা কোণা সিলেক্ট করা হয়েছে — সেভ করতে OK চাপুন" : "New color or corner selected — Press OK to apply") : (isBN ? "যেকোনো টেমপ্লেট সিলেক্ট করে OK চাপুন" : "Select any template, then press OK"));
     }
-
     const txtSec = document.getElementById("heSearchTextAnimSection");
     if (txtSec) {
         txtSec.style.display = (heActiveUiTarget === "searchBar") ? "block" : "none";
@@ -23300,24 +23493,30 @@ function selectHeUiTemplate(tplId) {
     hePendingUiTplId = tplId;
     renderHeUiStylesPanel();
 }
-
 async function confirmHeUiStyleOk() {
-    if (!hePendingUiTplId) return;
+    if (!hePendingUiTplId && !(heActiveUiTarget === "newBadge" && (hePendingNewBadgePos || hePendingNewBadgeColor))) return;
     const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
     const list = getHeUiTemplateListForTarget(heActiveUiTarget);
-    const p = list.find(x => x.id === hePendingUiTplId);
-    if (!p) return;
     if (!heLiveConfig.uiStyles || typeof heLiveConfig.uiStyles !== "object") heLiveConfig.uiStyles = {};
-    const prev = heLiveConfig.uiStyles[heActiveUiTarget]?.templateId || "default";
-    heLiveConfig.uiStyles[heActiveUiTarget] = { enabled: true, templateId: p.id };
-  if (typeof logHeActivity === "function") logHeActivity("Style", "UI Shape/Icon", `${heActiveUiTarget}: ${p.nameEn}`, `${prev} -> ${p.id}`, { uiTarget: heActiveUiTarget, prevStyleId: prev, newStyleId: p.id });
+    const curObj = heLiveConfig.uiStyles[heActiveUiTarget] || {};
+    const p = hePendingUiTplId ? list.find(x => x.id === hePendingUiTplId) : (list.find(x => x.id === curObj.templateId) || list[0]);
+    if (!p) return;
+    const prev = curObj.templateId || "default";
+    const nextCfg = { enabled: true, templateId: p.id };
+    if (heActiveUiTarget === "newBadge") {
+        nextCfg.position = hePendingNewBadgePos || curObj.position || "top-right";
+        nextCfg.colorId = hePendingNewBadgeColor || curObj.colorId || "classic_red";
+    }
+    heLiveConfig.uiStyles[heActiveUiTarget] = nextCfg;
+    if (typeof logHeActivity === "function") logHeActivity("Style", "UI Shape/Icon", `${heActiveUiTarget}: ${p.nameEn}`, `${prev} -> ${p.id}`, { uiTarget: heActiveUiTarget, prevStyleId: prev, newStyleId: p.id });
     hePendingUiTplId = "";
+    hePendingNewBadgePos = "";
+    hePendingNewBadgeColor = "";
     applyHeUiStylesToSite();
     renderHeUiStylesPanel();
     const ok = await saveHeLiveConfig();
     showHeAdminFeedback(ok ? (isBN ? "✅ স্টাইল গ্লোবালি সেভ ও সিঙ্ক হয়েছে!" : "✅ Style saved & synced globally!") : getHeAdminLang().syncFail, ok);
 }
-
 async function heResetUiTarget(resetAll) {
     const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
     if (!heLiveConfig.uiStyles || typeof heLiveConfig.uiStyles !== "object") heLiveConfig.uiStyles = {};
@@ -23653,6 +23852,43 @@ function renderHeAllDynamicCss() {
             }`;
         }
     }
+    if (ui.newBadge && ui.newBadge.enabled && ui.newBadge.templateId) {
+        const nb = HE_NEW_BADGE_TEMPLATES.find(x => x.id === ui.newBadge.templateId);
+        if (nb) {
+            const col = getHeNewBadgeColorObj(ui.newBadge.colorId || "classic_red");
+            const pos = ui.newBadge.position || "top-right";
+            const off = nb.inset ? "8px" : "0px";
+            const posRules = pos === "top-left" ? `top: ${off} !important; left: ${off} !important; right: auto !important; bottom: auto !important;`
+                : pos === "bottom-right" ? `bottom: ${off} !important; right: ${off} !important; top: auto !important; left: auto !important;`
+                : pos === "bottom-left" ? `bottom: ${off} !important; left: ${off} !important; top: auto !important; right: auto !important;`
+                : `top: ${off} !important; right: ${off} !important; bottom: auto !important; left: auto !important;`;
+            let rad = nb.radius;
+            if (rad === "flush") {
+                rad = (pos === "top-left" || pos === "bottom-right") ? "15px 0 15px 0" : "0 15px 0 15px";
+            }
+            const clipCss = nb.clip ? `clip-path: ${nb.clip} !important;` : "clip-path: none !important;";
+            const sizeCss = (nb.minW && nb.minW !== "0") ? `min-width: ${nb.minW} !important; min-height: ${nb.minH} !important;` : "min-width: 0 !important; min-height: 0 !important;";
+            css += `
+            body .new-badge, body .rock-song-new-badge {
+                ${posRules}
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                padding: ${nb.pad} !important;
+                ${sizeCss}
+                background: ${col.bg} !important;
+                background-size: 200% auto !important;
+                color: ${col.color} !important;
+                border: none !important;
+                border-radius: ${rad} !important;
+                ${clipCss}
+                box-shadow: none !important;
+                filter: drop-shadow(0 3px 10px ${col.glow}) !important;
+                line-height: 1 !important;
+                animation: ${nb.anim} !important;
+            }`;
+        }
+    }
     if (ui.photoMenuBtn && ui.photoMenuBtn.enabled && ui.photoMenuBtn.templateId) {
         const t = HE_PHOTO_MENU_TEMPLATES.find(x => x.id === ui.photoMenuBtn.templateId);
         if (t) {
@@ -23838,7 +24074,15 @@ function applyHeNewTabsLangUI() {
     setTxt("heUiTabPhotoMenu", "⋮ Photo Menu (60)", "⋮ ফটো মেনু (৬০)");
     setTxt("heUiTabPhotoCaption", "💬 Photo Caption (60)", "💬 ফটো ক্যাপশন (৬০)");
     setTxt("heUiTabSwipeAnim", "👆 Swipe Animation (60)", "👆 সোয়াইপ অ্যানিমেশন (৬০)");
-    setTxt("heUiTabHeadings", "▶ Heading Icon (60)", "▶ হেডিং আইকন (৬০)");
+  setTxt("heUiTabHeadings", "▶ Heading Icon (60)", "▶ হেডিং আইকন (৬০)");
+  setTxt("heUiTabNewBadge", "🏷️ NEW Badge (108)", "🏷️ NEW ব্যাজ (১০৮)");
+    setTxt("heNewBadgeColorLabel", "1. Select Badge Color (14 Colors):", "১. ব্যাজের রঙ নির্বাচন করুন (১৪টি রঙ):");
+    setTxt("heNewBadgePosLabel", "2. Badge Corner Position:", "২. ব্যাজের কোণা নির্বাচন করুন:");
+    const nbPosMap = { "top-right": ["↗ Top Right", "↗ ডান উপরে"], "top-left": ["↖ Top Left", "↖ বাম উপরে"], "bottom-right": ["↘ Bottom Right", "↘ ডান নিচে"], "bottom-left": ["↙ Bottom Left", "↙ বাম নিচে"] };
+    document.querySelectorAll("#heNewBadgePosTabs .he-wp-mode-tab").forEach(b => {
+        const pair = nbPosMap[b.dataset.pos];
+        if (pair) b.textContent = isBN ? pair[1] : pair[0];
+    });
     setTxt("admTitleDualBtn", "🔘 54 Home Triple-Switch Glass & Shape Templates", "🔘 ৫৪টি হোম ট্রিপল-সুইচ গ্লাস ও শেপ টেমপ্লেট");
     setTxt("admRockAddBtnText", "Add New Video", "নতুন ভিডিও যোগ");
     setTxt("admRockAddFormTitle", "➕ Add New Rock Song Video", "➕ নতুন রক সং ভিডিও যোগ করুন");
@@ -23957,8 +24201,13 @@ document.addEventListener("DOMContentLoaded", () => {
             applyHeDynamicFilterBar();
             applyHeDualButtonStyle();
             applyHeSearchBarEnhancements();
-            applyHeNewTabsLangUI();
+          applyHeNewTabsLangUI();
             if (typeof applyHeAdminLanguageUI === "function") applyHeAdminLanguageUI();
+            const _nbTxt = (typeof currentLang !== "undefined" && currentLang === "BN") ? "নতুন" : "NEW";
+            document.querySelectorAll(".new-badge").forEach(el => { el.textContent = _nbTxt; });
+            if (typeof renderRockSongSection === "function") renderRockSongSection();
+            if (typeof renderHeRockAdminLivePreview === "function") renderHeRockAdminLivePreview();
+            if (typeof renderHeUiLivePreview === "function") renderHeUiLivePreview();
             return res;
         };
     }
