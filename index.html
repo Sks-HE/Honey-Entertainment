@@ -10,7 +10,10 @@
 <script defer src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://i.pinimg.com">
+<link rel="preconnect" href="https://i.pinimg.com" crossorigin>
+<link rel="dns-prefetch" href="https://i.pinimg.com">
+<link rel="preconnect" href="https://i.ibb.co" crossorigin>
+<link rel="dns-prefetch" href="https://i.ibb.co">
 <link rel="preconnect" href="https://honey-65aad-default-rtdb.asia-southeast1.firebasedatabase.app">
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Inter:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Orbitron:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script src="https://www.youtube.com/iframe_api" defer></script>
@@ -4008,23 +4011,185 @@ body.light-mode .bh-full-ep-label {
     backdrop-filter: blur(10px);
 }
 .bh-full-center-btn:hover { transform: translate(-50%, -50%) scale(1.1); }
-body.honey-mode .bh-full-center-btn {
-    background: linear-gradient(135deg, rgba(245, 158, 11, 0.92), rgba(236, 72, 153, 0.9));
-    color: #fff;
-    box-shadow: 0 8px 28px rgba(245, 158, 11, 0.55);
+body.honey-mode .bh-full-center-btn,
+body.dark-mode .bh-full-center-btn,
+body.light-mode .bh-full-center-btn,
+.bh-full-center-btn {
+    background: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.55);
 }
-body.dark-mode .bh-full-center-btn {
-    background: rgba(15, 23, 42, 0.88);
-    color: #38bdf8;
-    border-color: rgba(56, 189, 248, 0.7);
-    box-shadow: 0 8px 28px rgba(56, 189, 248, 0.35);
+.bh-full-center-btn:hover {
+    background: rgba(255, 255, 255, 0.34);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.72);
 }
-body.light-mode .bh-full-center-btn {
-    background: rgba(255, 255, 255, 0.92);
-    color: #d97706;
-    border-color: rgba(217, 119, 6, 0.7);
-    box-shadow: 0 8px 28px rgba(15, 23, 42, 0.25);
+
+/* ===== HIGH-CONTRAST COLOR GRADING FOR FOLLOW, THANK YOU & FOOTER ===== */
+#followTxt {
+    opacity: 1 !important;
+    background: linear-gradient(180deg, #fffbeb 0%, #fde047 40%, #f59e0b 85%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 2px 8px rgba(245, 158, 11, 0.45));
 }
+body.honey-mode #followTxt {
+    background: linear-gradient(180deg, #78350f 0%, #b45309 50%, #451a03 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 1px 1px rgba(255, 255, 255, 0.75)) drop-shadow(0 3px 8px rgba(146, 64, 14, 0.28));
+}
+body.light-mode #followTxt {
+    background: linear-gradient(180deg, #92400e 0%, #d97706 50%, #78350f 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 2px 6px rgba(180, 83, 9, 0.22));
+}
+body.dark-mode #followTxt {
+    background: linear-gradient(180deg, #f8fafc 0%, #7dd3fc 52%, #38bdf8 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 2px 10px rgba(56, 189, 248, 0.4));
+}
+
+.thank-you-text {
+    background: linear-gradient(90deg, #fffbeb, #fde047, #f59e0b, #fffbeb);
+    background-size: 220% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 2px 10px rgba(245, 158, 11, 0.42));
+}
+body.honey-mode .thank-you-text {
+    background: linear-gradient(90deg, #78350f, #b45309, #d97706, #451a03, #78350f);
+    background-size: 220% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 1px 1px rgba(255, 255, 255, 0.72));
+}
+body.light-mode .thank-you-text {
+    background: linear-gradient(90deg, #92400e, #d97706, #b45309, #78350f, #92400e);
+    background-size: 220% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 2px 6px rgba(180, 83, 9, 0.2));
+}
+body.dark-mode .thank-you-text {
+    background: linear-gradient(90deg, #fffbeb, #fde047, #38bdf8, #fffbeb);
+    background-size: 220% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 2px 12px rgba(56, 189, 248, 0.38));
+}
+
+footer, .welcome-page footer {
+    opacity: 1 !important;
+    color: #fde68a !important;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+body.honey-mode footer, body.honey-mode .welcome-page footer {
+    color: #78350f !important;
+    text-shadow: 0 1px 1px rgba(255, 255, 255, 0.75);
+}
+body.light-mode footer, body.light-mode .welcome-page footer {
+    color: #475569 !important;
+    text-shadow: none;
+}
+body.dark-mode footer, body.dark-mode .welcome-page footer {
+    color: #bae6fd !important;
+    text-shadow: 0 2px 10px rgba(56, 189, 248, 0.35);
+}
+
+/* ===== ROCK SONG SPARKLING CORNER STAR NEW BADGE & MULTI-VIDEO STACK ===== */
+.rock-song-showcase {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 24px !important;
+}
+.rock-song-new-badge {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 12;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 14px 7px 16px;
+    border-bottom-left-radius: 16px;
+    background: linear-gradient(135deg, #f59e0b 0%, #ef4444 50%, #ec4899 100%);
+    background-size: 200% 200%;
+    color: #ffffff;
+    font-family: 'Inter', 'Hind Siliguri', sans-serif;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    box-shadow: -3px 4px 16px rgba(236, 72, 153, 0.55), inset 0 1px 0 rgba(255,255,255,0.5);
+    pointer-events: none;
+    overflow: hidden;
+    animation: heRockNewSparkle 2.4s ease-in-out infinite;
+}
+.rock-song-new-badge::after {
+    content: '';
+    position: absolute;
+    top: -40%;
+    left: -60%;
+    width: 45%;
+    height: 180%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.75), transparent);
+    transform: rotate(25deg);
+    animation: heRockNewShine 2.2s linear infinite;
+}
+.rock-song-new-star {
+    display: inline-block;
+    color: #fef08a;
+    filter: drop-shadow(0 0 6px #fde047);
+    animation: heRockStarTwinkle 1.4s ease-in-out infinite;
+}
+@keyframes heRockNewSparkle {
+    0%, 100% { background-position: 0% 50%; box-shadow: -3px 4px 16px rgba(236, 72, 153, 0.55); }
+    50% { background-position: 100% 50%; box-shadow: -3px 4px 22px rgba(245, 158, 11, 0.82); }
+}
+@keyframes heRockNewShine {
+    0% { left: -70%; }
+    100% { left: 140%; }
+}
+@keyframes heRockStarTwinkle {
+    0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    50% { transform: scale(1.28) rotate(22deg); opacity: 0.85; }
+}
+.he-rock-admin-preview-wrap {
+    margin-top: 12px;
+    padding: 14px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(15, 23, 42, 0.18);
+    backdrop-filter: blur(12px);
+}
+.he-rock-admin-card {
+    position: relative;
+    padding: 12px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.06);
+    margin-bottom: 12px;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.he-rock-admin-card.is-dragging { opacity: 0.45; }
+.he-rock-admin-card.drag-over { border-color: #f59e0b; box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.45); }
+.he-rock-drag-handle {
+    cursor: grab;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.12);
+    font-size: 13px;
+    user-select: none;
+    touch-action: none;
+}
+.he-rock-drag-handle:active { cursor: grabbing; }
 .bh-full-tap-shield {
     position: absolute;
     inset: 0;
@@ -8020,8 +8185,8 @@ function renderVideoFeed() {
         container.innerHTML = `<div class="he-shorts-empty-marquee"><span id="shortsEmptyComingSoon" class="he-empty-coming-soon he-marquee-text">${msg}</span></div>`;
         return;
     }
-    const totalOrig = originalFeedData.length || 1;
-    container.innerHTML = videoFeedData.map((item, idx) => `<div class="feed-item" data-orig-idx="${idx % totalOrig}" data-title="${(item.title || '').replace(/"/g, '&quot;')}"><img src="${item.thumb}" alt="${item.title || ''}" loading="lazy">${item.isNew ? '<div class="new-badge">NEW</div>' : ''}<div class="feed-item-title">${item.title || ''}</div></div>`).join('');
+ const totalOrig = originalFeedData.length || 1;
+    container.innerHTML = videoFeedData.map((item, idx) => `<div class="feed-item" data-orig-idx="${idx % totalOrig}" data-title="${(item.title || '').replace(/"/g, '&quot;')}"><img src="${item.thumb}" alt="${item.title || ''}" loading="${idx < 6 ? 'eager' : 'lazy'}" ${idx < 6 ? 'fetchpriority="high"' : ''} decoding="async">${item.isNew ? '<div class="new-badge">NEW</div>' : ''}<div class="feed-item-title">${item.title || ''}</div></div>`).join('');
     container.querySelectorAll('.feed-item').forEach(item => {
         item.addEventListener('click', () => {
             openVideoFeed(Number(item.dataset.origIdx) || 0);
@@ -8835,7 +9000,7 @@ const html = `
 ${datetimeHtml}
 <div class="collection-card" onclick="openFull(${index}); event.stopPropagation()">
 <div class="inner-img">
-<img src="${item.img}" alt="Coll" loading="lazy" onerror="this.src='https://i.pinimg.com/736x/96/5f/f8/965ff82713b7a1ef6e3ffb782fcdc412.jpg'">
+<img src="${item.img}" alt="Coll" loading="${index < 6 ? 'eager' : 'lazy'}" ${index < 6 ? 'fetchpriority="high"' : ''} decoding="async" onerror="this.src='https://i.pinimg.com/736x/96/5f/f8/965ff82713b7a1ef6e3ffb782fcdc412.jpg'">
 </div>
 </div>
 </div>
@@ -8947,6 +9112,7 @@ gallery.insertAdjacentHTML('beforeend', html);
     <div class="yt-mini-player-container" id="ytMiniPlayerContainer">
     <!-- YouTube iframe এখানে জাভাস্ক্রিপ্ট দিয়ে লোড হবে -->
 </div>
+<div id="fbGalleryAudioHost" style="position:fixed;left:-9999px;top:-9999px;width:320px;height:180px;opacity:0.01;pointer-events:none;overflow:hidden;"></div>
 <div class="detail-item play-pause-item" onclick="toggleYtPlayPause(); event.stopPropagation();">
     <span class="detail-label" id="playPauseLabel">Audio Control</span>
     <span class="play-pause-value" id="playPauseValue">⏸ Pause</span>
@@ -9026,9 +9192,93 @@ setInterval(() => {
         }
     }
 }, 500);
+let heGalleryFbController = null;
+let heGalleryFbPoll = null;
+let heGalleryFbBound = false;
+let heGalleryFbTargetRange = { start: 0, end: 0 };
+let heGalleryActiveSongType = 'yt';
+
+function stopGalleryFbSong() {
+    if (heGalleryFbPoll) { clearInterval(heGalleryFbPoll); heGalleryFbPoll = null; }
+    if (heGalleryFbController) {
+        try { heGalleryFbController.pause(); } catch (e) {}
+        heGalleryFbController = null;
+    }
+    const host = document.getElementById('fbGalleryAudioHost');
+    if (host) host.innerHTML = '';
+}
+
+function ensureGalleryFbBinding() {
+    if (heGalleryFbBound) return;
+    if (window.FB && window.FB.Event) {
+        heGalleryFbBound = true;
+        window.FB.Event.subscribe('xfbml.ready', function(msg) {
+            if (msg && msg.type === 'video' && msg.id === 'heGalleryFbAudioPlayer') {
+                heGalleryFbController = msg.instance;
+                const sSec = heGalleryFbTargetRange.start || 0;
+                const eSec = heGalleryFbTargetRange.end || 0;
+                if (typeof heBindFbAutoplayWithSound === 'function') {
+                    heBindFbAutoplayWithSound(msg.instance, sSec, () => heGalleryFbController === msg.instance);
+                } else {
+                    if (sSec > 0) { try { msg.instance.seek(sSec); } catch (e) {} }
+                    try { msg.instance.play(); msg.instance.unmute(); msg.instance.setVolume(1); } catch (e) {}
+                }
+                try {
+                    msg.instance.subscribe('finishedPlaying', function() {
+                        if (heGalleryFbController !== msg.instance) return;
+                        try { msg.instance.seek(sSec); msg.instance.play(); } catch (e) {}
+                    });
+                } catch (e) {}
+                if (heGalleryFbPoll) clearInterval(heGalleryFbPoll);
+                if (eSec > sSec) {
+                    heGalleryFbPoll = setInterval(() => {
+                        if (heGalleryFbController !== msg.instance || !isYtPlaying) return;
+                        try {
+                            const pos = msg.instance.getCurrentPosition();
+                            if (typeof pos === 'number' && pos >= eSec) {
+                                msg.instance.seek(sSec);
+                                msg.instance.play();
+                            }
+                        } catch (e) {}
+                    }, 350);
+                }
+            }
+        });
+    }
+}
 
 function loadAndPlayYt(index) {
     const item = window.galleryItems[index];
+    stopGalleryFbSong();
+    const useFb = !!(item && ((item.songSource === 'fb' && item.fbEmbed) || (!item.ytId && item.fbEmbed)));
+    if (useFb) {
+        if (ytPlayer && typeof ytPlayer.stopVideo === 'function') {
+            try { ytPlayer.stopVideo(); } catch (e) {}
+        }
+        heGalleryActiveSongType = 'fb';
+        const sSec = Math.max(0, parseInt(item.start, 10) || 0);
+        const eSec = Math.max(0, parseInt(item.end, 10) || 0);
+        heGalleryFbTargetRange = { start: sSec, end: eSec };
+        const videoHref = (typeof extractFbVideoHref === 'function') ? extractFbVideoHref(item.fbEmbed) : '';
+        const host = document.getElementById('fbGalleryAudioHost');
+        if (host && videoHref && window.FB && window.FB.XFBML) {
+            ensureGalleryFbBinding();
+            host.innerHTML = `<div class="fb-video" id="heGalleryFbAudioPlayer" data-href="${videoHref}" data-width="320" data-autoplay="true" data-allowfullscreen="false" data-show-text="false" data-lazy="false"></div>`;
+            try { window.FB.XFBML.parse(host); } catch (e) {
+                host.innerHTML = (typeof prepareFacebookEmbedHtml === 'function') ? prepareFacebookEmbedHtml(item.fbEmbed, sSec) : '';
+            }
+            isYtPlaying = true;
+        } else if (host && item.fbEmbed) {
+            host.innerHTML = (typeof prepareFacebookEmbedHtml === 'function') ? prepareFacebookEmbedHtml(item.fbEmbed, sSec) : '';
+            isYtPlaying = true;
+        } else {
+            isYtPlaying = false;
+        }
+        updatePlayPauseUI();
+        return;
+    }
+
+    heGalleryActiveSongType = 'yt';
     if (!item || !item.ytId) {
         if (ytPlayer && typeof ytPlayer.stopVideo === 'function') {
             ytPlayer.stopVideo();
@@ -9037,10 +9287,10 @@ function loadAndPlayYt(index) {
         updatePlayPauseUI();
         return;
     }
-   
+
     currentYtStart = item.start || 0;
     currentYtEnd = item.end || 10000;
-   
+
     if (ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
         ytPlayer.loadVideoById({
             videoId: item.ytId,
@@ -9053,8 +9303,24 @@ function loadAndPlayYt(index) {
 }
 
 function toggleYtPlayPause() {
+    if (heGalleryActiveSongType === 'fb') {
+        if (!heGalleryFbController) return;
+        try {
+            if (isYtPlaying) {
+                heGalleryFbController.pause();
+                isYtPlaying = false;
+            } else {
+                heGalleryFbController.play();
+                try { heGalleryFbController.unmute(); heGalleryFbController.setVolume(1); } catch (e) {}
+                isYtPlaying = true;
+            }
+        } catch (e) {}
+        updatePlayPauseUI();
+        if (typeof SOUNDS !== 'undefined') SOUNDS.click();
+        return;
+    }
     if (!ytPlayer || typeof ytPlayer.getPlayerState !== 'function') return;
-   
+
     if (isYtPlaying) {
         ytPlayer.pauseVideo();
         isYtPlaying = false;
@@ -9065,8 +9331,6 @@ function toggleYtPlayPause() {
     updatePlayPauseUI();
     if (typeof SOUNDS !== 'undefined') SOUNDS.click();
 }
-
-
 function updatePlayPauseUI() {
     const label = document.getElementById('playPauseValue');
     const t = translations[currentLang]; // এই লাইনটি ভাষা অনুযায়ী শব্দ ঠিক করবে
@@ -9796,26 +10060,43 @@ function updateWelcomeProCenterPlayUI() {
     if (!btn) return;
     btn.style.display = (!welcomeProIsPlaying && !welcomeProIsEnded) ? 'flex' : 'none';
 }
+let welcomeProIgnorePausedUntil = 0;
 function welcomeProTogglePlayPause() {
-    if (welcomeProIsEnded) {
+    const wasEnded = !!welcomeProIsEnded;
+    if (wasEnded) {
         welcomeProIsEnded = false;
         const rep = document.getElementById('welcomeProReplayBtn');
         if (rep) rep.style.display = 'none';
-        welcomeProSeekTo(0);
     }
-    const willPlay = !welcomeProIsPlaying;
+    const willPlay = !welcomeProIsPlaying || wasEnded;
     if (willPlay && typeof hePauseOtherPlayersFor === 'function') {
         hePauseOtherPlayersFor('welcomeModal', false);
     }
     if (welcomeFbController) {
         try {
-            if (welcomeProIsPlaying) {
+            if (welcomeProIsPlaying && !wasEnded) {
                 welcomeFbController.pause();
                 welcomeProIsPlaying = false;
             } else {
+                welcomeProIgnorePausedUntil = Date.now() + (wasEnded ? 1300 : 900);
+                if (wasEnded) {
+                    try { welcomeFbController.seek(0); } catch(e) {}
+                }
                 welcomeFbController.play();
                 try { welcomeFbController.unmute(); welcomeFbController.setVolume(1); } catch(e) {}
                 welcomeProIsPlaying = true;
+                if (wasEnded) {
+                    setTimeout(() => {
+                        try {
+                            if (welcomeProIsPlaying && welcomeFbController) {
+                                welcomeFbController.seek(0);
+                                welcomeFbController.play();
+                                welcomeFbController.unmute();
+                                welcomeFbController.setVolume(1);
+                            }
+                        } catch(e) {}
+                    }, 120);
+                }
             }
         } catch(e) {}
     } else if (welcomeYtPlayer) {
@@ -10039,8 +10320,9 @@ function ensureWelcomeFbBinding() {
                         updateWelcomeProBarUI();
                         wakeWelcomeProBar();
                     });
-                    msg.instance.subscribe('paused', function() {
+                   msg.instance.subscribe('paused', function() {
                         if (welcomeFbController !== msg.instance) return;
+                        if (Date.now() < welcomeProIgnorePausedUntil) return;
                         welcomeProIsPlaying = false;
                         updateWelcomeProCenterPlayUI();
                         updateWelcomeProBarUI();
@@ -10919,8 +11201,22 @@ fullImgElement.addEventListener('touchcancel', function(e) {
     zoomMovementStarted = false;
     fullImgElement.classList.remove('zoom-dragging');
 }, { passive: true, capture: true });
-
 /* ===== END ZOOM FEATURE ===== */
+const _hePreloadedImgCache = {};
+function hePreloadAdjacentGalleryImages(idx) {
+    const list = window.galleryItems || [];
+    if (!list.length) return;
+    [-1, 1, 2].forEach(offset => {
+        const targetIdx = (idx + offset + list.length) % list.length;
+        const url = list[targetIdx] && list[targetIdx].img;
+        if (url && !_hePreloadedImgCache[url]) {
+            const pre = new Image();
+            pre.decoding = 'async';
+            pre.src = url;
+            _hePreloadedImgCache[url] = pre;
+        }
+    });
+}
 function openFull(index) {
 if (typeof hePauseOtherPlayersFor === 'function') hePauseOtherPlayersFor('fullPhoto', true);
 currentGalleryIndex = index;
@@ -10946,6 +11242,7 @@ updateSwipeHintPosition();
 animateCaption(item.cap);
 updatePhotoDetails(item);
 document.getElementById('fullscreenOverlay').style.display = 'flex';
+hePreloadAdjacentGalleryImages(index);
 loadAndPlayYt(index);
 document.body.style.overflow = 'hidden';
 document.body.classList.add('fullscreen-active');
@@ -10962,10 +11259,10 @@ document.body.classList.remove('fullscreen-active');
 if (ytPlayer && typeof ytPlayer.stopVideo === 'function') {
     ytPlayer.stopVideo();
 }
+if (typeof stopGalleryFbSong === 'function') stopGalleryFbSong();
 isYtPlaying = false;
 updatePlayPauseUI();
 closePhotoMenu();
-
 // Reset zoom state
 resetZoomLevel();
 resetZoomHintCycle();
@@ -11006,6 +11303,7 @@ updateSwipeHintPosition();
 img.onerror = function() { document.getElementById('detailSize').textContent = t.loadFailed; };
 img.src = item.img;
 updateSwipeHintPosition();
+hePreloadAdjacentGalleryImages(currentGalleryIndex);
 loadAndPlayYt(currentGalleryIndex);
 animateCaption(item.cap);
 updatePhotoDetails(item);
@@ -12708,6 +13006,7 @@ function stopBhFullTimeTracking() {
     if (bhFullTimeTracker) { clearInterval(bhFullTimeTracker); bhFullTimeTracker = null; }
     heFlushAnalyticsToFirebase();
 }
+let bhFullIgnorePausedUntil = 0;
 function pauseBhFullVideo() {
     if (!bhFullPlayerMounted || bhFullIsEnded) return;
     if (bhFullFbController) {
@@ -12720,24 +13019,58 @@ function pauseBhFullVideo() {
     bhFullIsPlaying = false;
     startBhFullControlsCycle(false);
     updateBhFullCenterPauseUI();
+    updateBhFullScrubUI();
     heFlushAnalyticsToFirebase();
 }
 function resumeBhFullVideo() {
     if (!bhFullPlayerMounted) { playBaahubaliFullEpisode(false); return; }
     if (bhFullIsEnded) {
-        playBaahubaliFullEpisode(true);
+        replayBhFullVideoInPlace();
         return;
     }
     if (typeof hePauseOtherPlayersFor === 'function') hePauseOtherPlayersFor('bhFull', false);
+    bhFullIgnorePausedUntil = Date.now() + 950;
     bhFullIsPlaying = true;
     hideBhFullPosterOverlay();
     if (bhFullFbController) {
         try { bhFullFbController.play(); } catch (e) {}
         try { bhFullFbController.unmute(); bhFullFbController.setVolume(1); } catch (e) {}
+        setTimeout(() => {
+            try { if (bhFullIsPlaying && bhFullFbController) { bhFullFbController.play(); bhFullFbController.unmute(); } } catch(e) {}
+        }, 120);
     }
     updateBhFullCenterPauseUI();
     updateBhFullScrubUI();
     startBhFullControlsCycle(false);
+}
+function replayBhFullVideoInPlace() {
+    if (bhFullFbController && bhFullPlayerMounted && document.getElementById('bhFullPlayerStage')) {
+        if (typeof hePauseOtherPlayersFor === 'function') hePauseOtherPlayersFor('bhFull', false);
+        bhFullIsEnded = false;
+        bhFullSavedTime = 0;
+        bhFullIgnorePausedUntil = Date.now() + 1300;
+        bhFullIsPlaying = true;
+        const repBtn = document.getElementById('bhFullCenterReplayBtn');
+        if (repBtn) repBtn.style.display = 'none';
+        hideBhFullPosterOverlay();
+        try { bhFullFbController.seek(0); bhFullFbController.play(); bhFullFbController.unmute(); bhFullFbController.setVolume(1); } catch(e) {}
+        setTimeout(() => {
+            try {
+                if (bhFullIsPlaying && bhFullFbController) {
+                    bhFullFbController.seek(0);
+                    bhFullFbController.play();
+                    bhFullFbController.unmute();
+                    bhFullFbController.setVolume(1);
+                }
+            } catch(e) {}
+        }, 140);
+        startBhFullTimeTracking();
+        updateBhFullCenterPauseUI();
+        updateBhFullScrubUI();
+        startBhFullControlsCycle(false);
+        return;
+    }
+    playBaahubaliFullEpisode(true);
 }
 function toggleBhFullPlayPause() {
     if (!bhFullPlayerMounted) {
@@ -12942,6 +13275,7 @@ function ensureBhFullFbBinding() {
                     });
                     msg.instance.subscribe('paused', function() {
                         if (bhFullFbController !== msg.instance) return;
+                        if (Date.now() < bhFullIgnorePausedUntil) return;
                         try {
                             const pos = Number(msg.instance.getCurrentPosition());
                             if (!isNaN(pos) && pos >= 0) bhFullSavedTime = pos;
@@ -12980,8 +13314,8 @@ function onBhFullVideoEnded() {
             repBtn.id = 'bhFullCenterReplayBtn';
             repBtn.className = 'bh-full-center-btn';
             repBtn.style.zIndex = '10';
-            repBtn.innerHTML = '↻';
-            repBtn.onclick = function(ev) { ev.stopPropagation(); playBaahubaliFullEpisode(true); };
+           repBtn.innerHTML = '↻';
+            repBtn.onclick = function(ev) { ev.stopPropagation(); replayBhFullVideoInPlace(); };
             stage.appendChild(repBtn);
         }
         repBtn.title = isBN ? 'আবার দেখুন' : 'Replay Video';
@@ -13375,6 +13709,26 @@ function stopRockTimeTracking() {
     if (rockTimeTracker) { clearInterval(rockTimeTracker); rockTimeTracker = null; }
     heFlushAnalyticsToFirebase();
 }
+let rockIgnorePausedUntil = 0;
+let rockActiveIdx = 0;
+function getHeRockVideosList() {
+    if (typeof heLiveConfig !== 'undefined' && Array.isArray(heLiveConfig.rockVideos) && heLiveConfig.rockVideos.length) {
+        return heLiveConfig.rockVideos;
+    }
+    const emb = (typeof ROCK_SONG_EMBED_CODE === 'string' && ROCK_SONG_EMBED_CODE.trim()) ? ROCK_SONG_EMBED_CODE.trim() : ((typeof heLiveConfig !== 'undefined' && heLiveConfig.rockSongEmbed) ? heLiveConfig.rockSongEmbed.trim() : '');
+    if (!emb) return [];
+    const ct = (typeof heLiveConfig !== 'undefined' && heLiveConfig.customTitles) ? heLiveConfig.customTitles : {};
+    return [{
+        id: 'rock_0',
+        embed: emb,
+        thumb: (typeof ROCK_SONG_THUMB === 'string' && ROCK_SONG_THUMB.trim()) ? ROCK_SONG_THUMB.trim() : ((typeof heLiveConfig !== 'undefined' && heLiveConfig.rockSongThumb) ? heLiveConfig.rockSongThumb.trim() : ''),
+        labelEn: ct.rockLabelEn || 'Rock Song',
+        labelBn: ct.rockLabelBn || 'রক সং',
+        allowFs: !(typeof heLiveConfig !== 'undefined' && heLiveConfig.rockFullscreenEnabled === false),
+        allowPopup: !(typeof heLiveConfig !== 'undefined' && heLiveConfig.rockPopupEnabled === false),
+        isNew: Boolean(typeof heLiveConfig !== 'undefined' && heLiveConfig.rockIsNew)
+    }];
+}
 function pauseRockVideo() {
     if (!rockPlayerMounted || rockIsEnded) return;
     if (rockFbController) {
@@ -13387,18 +13741,23 @@ function pauseRockVideo() {
     rockIsPlaying = false;
     startRockControlsCycle(false);
     updateRockCenterPauseUI();
+    updateRockScrubUI();
     heFlushAnalyticsToFirebase();
 }
 function resumeRockVideo() {
-    if (!rockPlayerMounted) { playRockSongVideo(false); return; }
-    if (rockIsEnded) { playRockSongVideo(true); return; }
+    if (!rockPlayerMounted) { playRockSongVideo(false, rockActiveIdx); return; }
+    if (rockIsEnded) { playRockSongVideo(true, rockActiveIdx); return; }
     if (typeof hePauseOtherPlayersFor === 'function') hePauseOtherPlayersFor('rockSong', false);
+    rockIgnorePausedUntil = Date.now() + 950;
     rockIsPlaying = true;
     const ov = document.getElementById('rockPosterOverlay');
     if (ov) ov.classList.add('is-hidden');
     if (rockFbController) {
         try { rockFbController.play(); } catch (e) {}
         try { rockFbController.unmute(); rockFbController.setVolume(1); } catch (e) {}
+        setTimeout(() => {
+            try { if (rockIsPlaying && rockFbController) { rockFbController.play(); rockFbController.unmute(); } } catch(e) {}
+        }, 120);
     }
     updateRockCenterPauseUI();
     updateRockScrubUI();
@@ -13568,6 +13927,7 @@ function ensureRockFbBinding() {
                     });
                     msg.instance.subscribe('paused', function() {
                         if (rockFbController !== msg.instance) return;
+                        if (Date.now() < rockIgnorePausedUntil) return;
                         try {
                             const pos = Number(msg.instance.getCurrentPosition());
                             if (!isNaN(pos) && pos >= 0) rockSavedTime = pos;
@@ -13598,7 +13958,7 @@ function ensureRockFbBinding() {
                                 repBtn.className = 'bh-full-center-btn';
                                 repBtn.style.zIndex = '10';
                                 repBtn.innerHTML = '↻';
-                                repBtn.onclick = function(ev) { ev.stopPropagation(); playRockSongVideo(true); };
+                              repBtn.onclick = function(ev) { ev.stopPropagation(); playRockSongVideo(true, rockActiveIdx); };
                                 stage.appendChild(repBtn);
                             }
                             repBtn.title = isBN ? 'আবার দেখুন' : 'Replay Video';
@@ -13623,20 +13983,24 @@ function updateRockScrubUI() {
     if (timeEl) timeEl.textContent = `${heProFmtTime(cur)} / ${heProFmtTime(dur)}`;
     if (btn) btn.textContent = rockIsPlaying ? '❚❚' : '▶';
 }
-function mountRockStageIn(targetEl, startSec) {
-    if (!targetEl || !ROCK_SONG_EMBED_CODE || !ROCK_SONG_EMBED_CODE.trim()) return;
+function mountRockStageIn(targetEl, startSec, videoObj) {
+    const vList = getHeRockVideosList();
+    const item = videoObj || vList[rockActiveIdx] || vList[0] || { embed: ROCK_SONG_EMBED_CODE, thumb: ROCK_SONG_THUMB, allowFs: isRockFsEnabled(), allowPopup: isRockPopupEnabled() };
+    const embedCode = (item && item.embed) ? item.embed : ROCK_SONG_EMBED_CODE;
+    if (!targetEl || !embedCode || !embedCode.trim()) return;
     rockFbController = null;
     const isBN = (typeof currentLang !== 'undefined' && currentLang === 'BN');
-    const videoHref = (typeof extractFbVideoHref === 'function') ? extractFbVideoHref(ROCK_SONG_EMBED_CODE) : '';
-    const thumbUrl = (ROCK_SONG_THUMB || "").trim();
+    const videoHref = (typeof extractFbVideoHref === 'function') ? extractFbVideoHref(embedCode) : '';
+    const thumbUrl = ((item && item.thumb) || ROCK_SONG_THUMB || "").trim();
     const posterImgHtml = thumbUrl
         ? `<img class="bh-full-thumb-img" src="${thumbUrl.replace(/"/g, '&quot;')}" alt="Rock Song Thumbnail">`
         : `<div style="width:100%;height:100%;background:#000;"></div>`;
-    const fsBtnHtml = isRockFsEnabled()
+    const allowFs = (item && typeof item.allowFs === 'boolean') ? item.allowFs : isRockFsEnabled();
+    const allowPop = (item && typeof item.allowPopup === 'boolean') ? item.allowPopup : isRockPopupEnabled();
+    const fsBtnHtml = allowFs
         ? `<button type="button" class="bh-full-corner-btn" id="rockFsBtn" onclick="event.stopPropagation(); toggleRockSongFullscreen()" title="${isBN ? 'ফুলস্ক্রিন (F)' : 'Fullscreen (F)'}">⛶</button>` : '';
-    const popBtnHtml = (isRockPopupEnabled() && !rockPopupActive)
+    const popBtnHtml = (allowPop && !rockPopupActive)
         ? `<button type="button" class="bh-full-corner-btn" id="rockPopupBtn" onclick="event.stopPropagation(); openRockSongPopup()" title="${isBN ? 'পপআপ (P)' : 'Popup (P)'}">❐</button>` : '';
-
     targetEl.innerHTML = `
         <div class="bh-full-player-stage" id="rockPlayerStage">
             <div id="rockVideoSlot" style="width:100%;height:100%;"></div>
@@ -13703,9 +14067,23 @@ const slot = document.getElementById('rockVideoSlot');
         }
     }
 }
-function playRockSongVideo(isReplay) {
-    if (!ROCK_SONG_EMBED_CODE || !ROCK_SONG_EMBED_CODE.trim()) return;
-    const box = document.getElementById('rockSongPlayerContainer');
+function playRockSongVideo(isReplay, idx) {
+    const vList = getHeRockVideosList();
+    if (!vList.length) return;
+    const nextIdx = (typeof idx === 'number' && idx >= 0 && idx < vList.length) ? idx : (rockActiveIdx < vList.length ? rockActiveIdx : 0);
+    const switching = (nextIdx !== rockActiveIdx);
+    if (switching && rockPlayerMounted) {
+        rockPlayerMounted = false;
+        rockSavedTime = 0;
+        if (rockFbController) { try { rockFbController.pause(); } catch(e){} rockFbController = null; }
+        renderRockSongSection();
+    }
+    rockActiveIdx = nextIdx;
+    const item = vList[rockActiveIdx];
+    if (!item || !item.embed || !item.embed.trim()) return;
+    const newBadgeEl = document.getElementById('rockNewBadge_' + rockActiveIdx);
+    if (newBadgeEl) newBadgeEl.style.display = 'none';
+    const box = document.getElementById('rockSongPlayerContainer_' + rockActiveIdx) || document.getElementById('rockSongPlayerContainer');
     const target = rockPopupActive ? document.getElementById('rockPopupBody') : box;
     if (!target) return;
     if (typeof hePauseOtherPlayersFor === 'function') hePauseOtherPlayersFor('rockSong', false);
@@ -13713,17 +14091,21 @@ function playRockSongVideo(isReplay) {
     if (isReplay && rockPlayerMounted && rockFbController && document.getElementById('rockPlayerStage')) {
         const repBtn = document.getElementById('rockCenterReplayBtn');
         if (repBtn) repBtn.style.display = 'none';
+        rockIgnorePausedUntil = Date.now() + 1300;
         rockIsPlaying = true; rockIsEnded = false;
         rockPlaySessionStarted = true;
         heRecordPlayView("rockSong");
         try { rockFbController.seek(0); rockFbController.play(); rockFbController.unmute(); rockFbController.setVolume(1); } catch (e) {}
+        setTimeout(() => {
+            try { if (rockIsPlaying && rockFbController) { rockFbController.seek(0); rockFbController.play(); rockFbController.unmute(); rockFbController.setVolume(1); } } catch(e) {}
+        }, 140);
         startRockTimeTracking();
         updateRockCenterPauseUI();
         startRockControlsCycle(true);
         return;
     }
     rockPlayerMounted = true; rockHasStarted = false; rockIsPlaying = false; rockIsEnded = false;
-    mountRockStageIn(target, rockSavedTime);
+    mountRockStageIn(target, rockSavedTime, item);
     startRockControlsCycle(true);
     setTimeout(() => {
         if (rockPlayerMounted && rockIsPlaying && !rockPlaySessionStarted) {
@@ -13806,50 +14188,51 @@ function closeRockSongPopup() {
     if (modal) modal.classList.remove('active');
     renderRockSongSection();
 }
-
 function renderRockSongSection() {
-    const box = document.getElementById('rockSongPlayerContainer');
-    const lbl = document.getElementById('rockSongEpLabel');
-    if (!box) return;
+    const showcase = document.querySelector('#rockSongPage .rock-song-showcase');
+    if (!showcase) return;
     const isBN = (typeof currentLang !== 'undefined' && currentLang === 'BN');
-    const hasVideo = Boolean(ROCK_SONG_EMBED_CODE && ROCK_SONG_EMBED_CODE.trim() !== "");
-    if (lbl) {
-        const ct = (typeof heLiveConfig !== 'undefined' && heLiveConfig.customTitles) ? heLiveConfig.customTitles : {};
-        lbl.style.display = hasVideo ? 'inline-flex' : 'none';
-        lbl.textContent = isBN ? (ct.rockLabelBn || ct.rockLabelEn || 'রক সং') : (ct.rockLabelEn || ct.rockLabelBn || 'Rock Song');
-        lbl.title = isBN ? 'কমিক রক সং ভিডিও' : 'Comic Rock Song Video';
-    }
-    if (hasVideo) {
-        box.classList.add('has-video');
-        if (rockPopupActive) {
-            box.innerHTML = `
-                <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;color:#fff;font-family:'Hind Siliguri','Inter',sans-serif;">
-                    <div style="font-weight:800;font-size:15px;">${isBN ? 'পপআপ প্লেয়ারে চলছে...' : 'Playing in Popup...'}</div>
-                    <button type="button" class="he-btn-primary" onclick="dockRockSongPopup()" title="${isBN ? 'এখানে ফিরিয়ে আনুন' : 'Return video here'}">${isBN ? '↙ এখানে ফিরিয়ে আনুন' : '↙ Return Here'}</button>
+    const vList = getHeRockVideosList();
+    if (!vList.length) {
+        showcase.innerHTML = `
+            <div class="bh-full-ep-wrapper">
+                <div class="baahubali-full-ep-box" id="rockSongPlayerContainer">
+                    <div class="he-empty-coming-soon">${isBN ? 'কমিক রক সং খুব শীঘ্রই আসছে!' : 'Comic Rock Song Coming Soon!'}</div>
                 </div>
-            `;
-            return;
-        }
-        if (rockPlayerMounted && document.getElementById('rockPlayerStage') && box.contains(document.getElementById('rockPlayerStage'))) return;
-        const thumbUrl = (ROCK_SONG_THUMB || (typeof heLiveConfig !== "undefined" && heLiveConfig.rockSongThumb) || "").trim();
+            </div>
+        `;
+        return;
+    }
+    if (rockPlayerMounted && document.getElementById('rockPlayerStage') && showcase.contains(document.getElementById('rockPlayerStage')) && !rockPopupActive) {
+        return;
+    }
+    showcase.innerHTML = vList.map((item, i) => {
+        const pillTxt = isBN ? (item.labelBn || item.labelEn || 'রক সং') : (item.labelEn || item.labelBn || 'Rock Song');
+        const thumbUrl = (item.thumb || '').trim();
         const thumbHtml = thumbUrl
             ? `<img class="bh-full-thumb-img" src="${thumbUrl.replace(/"/g, '&quot;')}" alt="Rock Song Thumbnail" onerror="this.style.display='none'">`
             : `<div style="width:100%;height:100%;background:radial-gradient(circle at center, rgba(244,63,94,0.22), #050505 75%);"></div>`;
-        box.innerHTML = `
-            <div class="bh-full-thumb-stage">
-                ${thumbHtml}
-                <button type="button" class="bh-full-center-btn" id="rockCenterPlayBtn" onclick="event.stopPropagation(); playRockSongVideo(false)" title="${isBN ? 'রক সং প্লে করুন' : 'Play Rock Song'}">▶</button>
+        const newBadgeHtml = item.isNew
+            ? `<div class="rock-song-new-badge" id="rockNewBadge_${i}"><span class="rock-song-new-star">✦</span><span>${isBN ? 'নতুন' : 'NEW'}</span></div>`
+            : '';
+        const boxContent = (rockPopupActive && i === rockActiveIdx)
+            ? `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;color:#fff;font-family:'Hind Siliguri','Inter',sans-serif;">
+                    <div style="font-weight:800;font-size:15px;">${isBN ? 'পপআপ প্লেয়ারে চলছে...' : 'Playing in Popup...'}</div>
+                    <button type="button" class="he-btn-primary" onclick="dockRockSongPopup()" title="${isBN ? 'এখানে ফিরিয়ে আনুন' : 'Return video here'}">${isBN ? '↙ এখানে ফিরিয়ে আনুন' : '↙ Return Here'}</button>
+               </div>`
+            : `<div class="bh-full-thumb-stage">
+                    ${thumbHtml}
+                    ${newBadgeHtml}
+                    <button type="button" class="bh-full-center-btn" id="rockCenterPlayBtn_${i}" onclick="event.stopPropagation(); playRockSongVideo(false, ${i})" title="${isBN ? 'রক সং প্লে করুন' : 'Play Rock Song'}">▶</button>
+               </div>`;
+        return `
+            <div class="bh-full-ep-wrapper">
+                <div class="bh-full-ep-label">${String(pillTxt).replace(/</g, '&lt;')}</div>
+                <div class="baahubali-full-ep-box has-video" id="rockSongPlayerContainer_${i}">${boxContent}</div>
             </div>
         `;
-    } else {
-        box.classList.remove('has-video');
-        const msgHtml = isBN
-            ? `<span>রক সং খুব শীঘ্রই আসছে</span><span class="bh-blinking-dots"><span>.</span><span>.</span><span>.</span><span>.</span></span>`
-            : `<span>Rock Song is Coming Soon</span><span class="bh-blinking-dots"><span>.</span><span>.</span><span>.</span><span>.</span></span>`;
-        box.innerHTML = `<div style="font-family:'Hind Siliguri','Inter',sans-serif;font-size:20px;font-weight:800;color:var(--text-color);letter-spacing:0.5px;line-height:1.5;">${msgHtml}</div>`;
-    }
+    }).join('');
 }
-
 function openRockSongPage() {
     rockSourceScrollY = window.scrollY || window.pageYOffset || 0;
     const mainContent = document.getElementById('mainContent');
@@ -14572,6 +14955,10 @@ document.addEventListener('DOMContentLoaded', function() {
             <label class="he-label" id="heEditTitleLabel">ক্যাপশন / টাইটেল</label>
             <input type="text" id="heEditTitleInput" class="he-input" placeholder="Title or Caption">
         </div>
+        <div id="heEditGallerySongSourceTabs" class="he-wp-mode-tabs" style="display:none;margin-bottom:8px;">
+            <button type="button" class="he-wp-mode-tab active" id="heEditGalSrcYtBtn" onclick="selectHeEditGallerySongSource('yt')" title="Use YouTube song link or ID">▶️ YouTube</button>
+            <button type="button" class="he-wp-mode-tab" id="heEditGalSrcFbBtn" onclick="selectHeEditGallerySongSource('fb')" title="Use Facebook embed code">📘 Facebook</button>
+        </div>
         <div id="heEditCodeWrap">
             <label class="he-label" id="heEditCodeLabel">Facebook Embed কোড / গানের YouTube ID</label>
             <textarea id="heEditCodeInput" class="he-textarea" rows="3" placeholder="Embed code or YouTube link/ID"></textarea>
@@ -15107,14 +15494,14 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="he-preview-drawer" id="hePreviewBaahubali"></div>
                 </div>
             </div>
-
-            <!-- TAB 3.5: ROCK SONG -->
+<!-- TAB 3.5: ROCK SONG -->
             <div class="he-tab-pane" id="hePaneRockSong">
                 <div class="he-admin-card">
                     <div class="he-admin-card-title">
                         <span id="admTitleRock">🎸 Rock Song Manager</span>
                         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                            <button type="button" class="he-logo-toggle-btn" id="admRockDrawerBtn" onclick="document.getElementById('heRockSongDrawer').classList.toggle('open')" title="Open Rock Song Form">🎸 <span id="admRockDrawerBtnText">Manage Rock Song</span></button>
+                            <button type="button" class="he-logo-toggle-btn" id="admRockAddBtn" onclick="document.getElementById('heRockAddVideoDrawer').classList.toggle('open')" title="Add a new Rock Song video">➕ <span id="admRockAddBtnText">Add New Video</span></button>
+                            <button type="button" class="he-logo-toggle-btn" id="admRockDrawerBtn" onclick="document.getElementById('heRockSongDrawer').classList.toggle('open')" title="Edit main Rock Song">🎸 <span id="admRockDrawerBtnText">Manage Main</span></button>
                             <button type="button" class="he-logo-toggle-btn" id="admRockTitlesDrawerBtn" onclick="document.getElementById('heRockTitlesDrawer').classList.toggle('open')" title="Edit Rock Song Titles & Labels">✏️ <span id="admRockTitlesBtnText">Titles &amp; Labels</span></button>
                         </div>
                     </div>
@@ -15122,23 +15509,59 @@ document.addEventListener('DOMContentLoaded', function() {
                         <div class="he-field-grid two-col">
                             <div>
                                 <label class="he-label" id="admLblTitleRockHeadingEn">Rock Song Page Heading (EN)</label>
-                                <input type="text" id="admTitleRockHeadingEn" class="he-input" placeholder="COMIC ROCK SONG">
+                                <input type="text" id="admTitleRockHeadingEn" class="he-input" placeholder="COMIC ROCK SONG" oninput="renderHeRockAdminLivePreview()">
                             </div>
                             <div>
                                 <label class="he-label" id="admLblTitleRockHeadingBn">Rock Song Page Heading (BN)</label>
-                                <input type="text" id="admTitleRockHeadingBn" class="he-input" placeholder="কমিক রক সং">
+                                <input type="text" id="admTitleRockHeadingBn" class="he-input" placeholder="কমিক রক সং" oninput="renderHeRockAdminLivePreview()">
                             </div>
                             <div>
                                 <label class="he-label" id="admLblTitleRockLabelEn">Rock Song Pill Label (EN)</label>
-                                <input type="text" id="admTitleRockLabelEn" class="he-input" placeholder="Rock Song">
+                                <input type="text" id="admTitleRockLabelEn" class="he-input" placeholder="Rock Song" oninput="renderHeRockAdminLivePreview()">
                             </div>
                             <div>
                                 <label class="he-label" id="admLblTitleRockLabelBn">Rock Song Pill Label (BN)</label>
-                                <input type="text" id="admTitleRockLabelBn" class="he-input" placeholder="রক সং">
+                                <input type="text" id="admTitleRockLabelBn" class="he-input" placeholder="রক সং" oninput="renderHeRockAdminLivePreview()">
                             </div>
                         </div>
                         <div class="he-action-btn-row" style="margin-top:12px;">
                             <button type="button" class="he-btn-primary" id="admBtnSaveRockTitles" onclick="admSaveCustomTitles()">Save Titles &amp; Labels</button>
+                        </div>
+                    </div>
+                    <div class="he-logo-drawer" id="heRockAddVideoDrawer">
+                        <div class="he-admin-card-title" style="margin-bottom:8px;">
+                            <span id="admRockAddFormTitle">➕ Add New Rock Song Video</span>
+                        </div>
+                        <div class="he-field-grid two-col">
+                            <div>
+                                <label class="he-label" id="admLblRockNewLabelEn">Top-Left Pill Title (EN)</label>
+                                <input type="text" id="admRockNewLabelEn" class="he-input" placeholder="Rock Song Part 2">
+                            </div>
+                            <div>
+                                <label class="he-label" id="admLblRockNewLabelBn">Top-Left Pill Title (BN)</label>
+                                <input type="text" id="admRockNewLabelBn" class="he-input" placeholder="রক সং পার্ট ২">
+                            </div>
+                        </div>
+                        <label class="he-label" id="admLblRockNewEmbed" style="margin-top:8px;">Facebook Embed Code (&lt;iframe ...&gt;)</label>
+                        <textarea id="admRockNewEmbed" class="he-textarea" rows="2" placeholder="Paste 16:9 Facebook <iframe ...></iframe> code"></textarea>
+                        <label class="he-label" id="admLblRockNewThumb" style="margin-top:8px;">Thumbnail URL</label>
+                        <input type="url" id="admRockNewThumb" class="he-input" placeholder="https://... (Paste thumbnail image link)">
+                        <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;">
+                            <label class="he-check-row" style="margin:0;cursor:pointer;">
+                                <input type="checkbox" id="admRockNewFsToggle" checked>
+                                <span id="admLblRockNewFs">Allow Fullscreen</span>
+                            </label>
+                            <label class="he-check-row" style="margin:0;cursor:pointer;">
+                                <input type="checkbox" id="admRockNewPopupToggle" checked>
+                                <span id="admLblRockNewPopup">Allow Popup</span>
+                            </label>
+                            <label class="he-check-row" style="margin:0;cursor:pointer;">
+                                <input type="checkbox" id="admRockNewBadgeToggle" checked>
+                                <span id="admLblRockNewBadge">Show NEW Badge</span>
+                            </label>
+                        </div>
+                        <div class="he-action-btn-row" style="margin-top:12px;">
+                            <button type="button" class="he-btn-primary" id="admBtnAddRockVideo" onclick="admAddNewRockVideo()">Publish Rock Song Video</button>
                         </div>
                     </div>
                     <div class="he-logo-drawer" id="heRockSongDrawer">
@@ -15155,13 +15578,16 @@ document.addEventListener('DOMContentLoaded', function() {
                                 <input type="checkbox" id="admRockPopupToggle">
                                 <span id="admLblRockPopup">Allow Popup</span>
                             </label>
+                            <label class="he-check-row" style="margin:0;cursor:pointer;" title="Show sparkling corner NEW badge">
+                                <input type="checkbox" id="admRockIsNewToggle">
+                                <span id="admLblRockIsNew">Show NEW Badge</span>
+                            </label>
                         </div>
                         <div class="he-action-btn-row" style="margin-top:12px;">
                             <button type="button" class="he-btn-primary" id="admBtnSaveRock" onclick="admSaveRockSong()" title="Save Rock Song">Save Rock Song</button>
                         </div>
-                        <div id="admRockAnalyticsBox" class="he-analytics-bar"></div>
-                        <div id="admRockSavedPreview"></div>
                     </div>
+                    <div id="heRockAdminLivePreview" class="he-rock-admin-preview-wrap"></div>
                 </div>
             </div>
             <!-- TAB 4: GALLERY -->
@@ -15189,8 +15615,19 @@ document.addEventListener('DOMContentLoaded', function() {
                             <input type="text" id="admPhotoTime" class="he-input" placeholder="6:30 PM" oninput="updateHeGalleryLiveCardPreview()">
                         </div>
                         <div>
-                            <label class="he-label" id="admLblPhotoYt">Song YouTube ID or Link</label>
-                            <input type="text" id="admPhotoYt" class="he-input" placeholder="e.g. ebZj_nrmH-c">
+                            <label class="he-label" id="admLblPhotoSongSource">Photo Song Source (YouTube or Facebook)</label>
+                            <div class="he-wp-mode-tabs" style="margin-bottom:8px;">
+                                <button type="button" class="he-wp-mode-tab active" id="heGallerySongSrcYtBtn" onclick="selectHeGallerySongSource('yt')" title="Use YouTube song link or ID">▶️ YouTube</button>
+                                <button type="button" class="he-wp-mode-tab" id="heGallerySongSrcFbBtn" onclick="selectHeGallerySongSource('fb')" title="Use Facebook embed code">📘 Facebook</button>
+                            </div>
+                            <div id="heGallerySongYtWrap">
+                                <label class="he-label" id="admLblPhotoYt">Song YouTube ID or Link</label>
+                                <input type="text" id="admPhotoYt" class="he-input" placeholder="e.g. ebZj_nrmH-c">
+                            </div>
+                            <div id="heGallerySongFbWrap" style="display:none;">
+                                <label class="he-label" id="admLblPhotoFb">Facebook Song Embed Code (&lt;iframe ...&gt;)</label>
+                                <textarea id="admPhotoFbEmbed" class="he-textarea" rows="2" placeholder="Paste Facebook <iframe ...></iframe> code"></textarea>
+                            </div>
                         </div>
                         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                             <div>
@@ -15346,8 +15783,8 @@ document.addEventListener('DOMContentLoaded', function() {
                         </div>
                         <div class="he-live-preview-stage" id="heDualLivePreviewStage"></div>
                     </div>
-                    <div class="he-admin-card-title">
-                        <span id="admTitleDualBtn">🔘 24 Dual Button Glass &amp; Shape Templates</span>
+                   <div class="he-admin-card-title">
+                        <span id="admTitleDualBtn">🔘 54 Home Triple-Switch Glass &amp; Shape Templates</span>
                         <button type="button" class="he-font-reset-btn" id="heBtnResetDual" onclick="heResetDualBtnStyle()" title="Reset Dual Button to default">Reset Default</button>
                     </div>
                     <div class="he-tpl-grid" id="heDualBtnTemplatesGrid"></div>
@@ -15381,10 +15818,17 @@ document.addEventListener('DOMContentLoaded', function() {
                         <button type="button" class="he-wp-mode-tab active" id="heUiTabSearch" onclick="selectHeUiTarget('searchBar', this)" title="Customize Search Bar">🔍 Search Bar (30)</button>
                         <button type="button" class="he-wp-mode-tab" id="heUiTabBtt" onclick="selectHeUiTarget('backToTop', this)" title="Customize Back-to-Top Button">⬆️ Back-to-Top (50)</button>
                         <button type="button" class="he-wp-mode-tab" id="heUiTabMenu" onclick="selectHeUiTarget('topMenu', this)" title="Customize Top Menu Icon &amp; Bar">☰ Top Menu Bar (50)</button>
-
                         <button type="button" class="he-wp-mode-tab" id="heUiTabThank" onclick="selectHeUiTarget('thankYouBar', this)" title="Customize Thank You Bar">💖 Thank You Bar (24)</button>
+                        <button type="button" class="he-wp-mode-tab" id="heUiTabPlayBtn" onclick="selectHeUiTarget('playBtn', this)" title="Customize Video Play Buttons (60 Unique Designs)">▶️ Play Buttons (60)</button>
+                        <button type="button" class="he-wp-mode-tab" id="heUiTabPopup" onclick="selectHeUiTarget('popupPlayer', this)" title="Customize Popup Player Frame (60 Designs)">❐ Popup Player (60)</button>
+                        <button type="button" class="he-wp-mode-tab" id="heUiTabBackBtn" onclick="selectHeUiTarget('backBtn', this)" title="Customize Back Button SVG &amp; Style (60 Designs)">⬅️ Back Button (60)</button>
+                        <button type="button" class="he-wp-mode-tab" id="heUiTabCloseBtn" onclick="selectHeUiTarget('closeBtn', this)" title="Customize All Close (×) Buttons (60 Designs)">✕ Close (×) Buttons (60)</button>
+                        <button type="button" class="he-wp-mode-tab" id="heUiTabNavArrow" onclick="selectHeUiTarget('navArrow', this)" title="Customize Photo Prev/Next Arrows (60 Designs)">❮❯ Photo Arrows (60)</button>
+                        <button type="button" class="he-wp-mode-tab" id="heUiTabPhotoMenu" onclick="selectHeUiTarget('photoMenuBtn', this)" title="Customize Photo Three-Dot Menu &amp; Box (60 Designs)">⋮ Photo Menu (60)</button>
+                        <button type="button" class="he-wp-mode-tab" id="heUiTabPhotoCaption" onclick="selectHeUiTarget('photoCaption', this)" title="Customize Photo Fullscreen Caption (60 Styles)">💬 Photo Caption (60)</button>
+                        <button type="button" class="he-wp-mode-tab" id="heUiTabSwipeAnim" onclick="selectHeUiTarget('swipeAnim', this)" title="Customize Swipe Hint Animation (60 Animations)">👆 Swipe Animation (60)</button>
+                        <button type="button" class="he-wp-mode-tab" id="heUiTabHeadings" onclick="selectHeUiTarget('homeHeadingIcon', this)" title="Customize Home Heading Animated Indicator Icon (60 Designs)">▶ Heading Icon (60)</button>
                     </div>
-
                     <div class="he-live-preview-box" style="margin-top:10px;">
                         <div class="he-live-preview-head">
                             <span class="he-live-preview-title" id="heUiLivePreviewTitle">👁️ Live Preview on Website</span>
@@ -16900,9 +17344,9 @@ function rerenderMainGalleryDom() {
             <div class="flex flex-col gap-2 scroll-reveal gallery-item-wrapper" data-year="${year}" data-emoji-only="${emojiOnly}" data-fifa="${fifa}" data-honey-sticker="${hasHoneySticker}" data-keywords="${hiddenKw}" data-custom-filters="${customFilts}">
                 <p class="post-caption" onclick="toggleCaption(this, event)">${item.cap}</p>
                 ${datetimeHtml}
-                <div class="collection-card" onclick="openFull(${index}); event.stopPropagation()">
+               <div class="collection-card" onclick="openFull(${index}); event.stopPropagation()">
                     <div class="inner-img">
-                        <img src="${item.img}" alt="Coll" loading="lazy" onerror="this.src='https://i.pinimg.com/736x/96/5f/f8/965ff82713b7a1ef6e3ffb782fcdc412.jpg'">
+                        <img src="${item.img}" alt="Coll" loading="${index < 6 ? 'eager' : 'lazy'}" ${index < 6 ? 'fetchpriority="high"' : ''} decoding="async" onerror="this.src='https://i.pinimg.com/736x/96/5f/f8/965ff82713b7a1ef6e3ffb782fcdc412.jpg'">
                     </div>
                 </div>
             </div>
@@ -17057,10 +17501,13 @@ function openHeEditModal(type, idx) {
         if (subEl) subEl.textContent = isBN ? "ছবি, ক্যাপশন, গানের লিংক ও সময় পরিবর্তন করুন" : "Update photo, caption, song link & time range";
         if (thumbLbl) thumbLbl.textContent = isBN ? "ছবির লিংক" : "Photo URL";
         if (titleLbl) titleLbl.textContent = isBN ? "ক্যাপশন" : "Caption";
-        if (codeLbl) codeLbl.textContent = isBN ? "গানের YouTube লিংক / ID" : "Song YouTube Link / ID";
+        const galTabs = document.getElementById("heEditGallerySongSourceTabs");
+        if (galTabs) galTabs.style.display = "flex";
+        const isGalFb = (it.songSource === "fb" && it.fbEmbed) || (!it.ytId && !!it.fbEmbed);
+        selectHeEditGallerySongSource(isGalFb ? "fb" : "yt");
         if (thumbInp) thumbInp.value = it.img || "";
         if (titleInp) titleInp.value = it.cap || "";
-        if (codeInp) codeInp.value = it.ytId || "";
+        if (codeInp) codeInp.value = isGalFb ? (it.fbEmbed || "") : (it.ytId || "");
         if (songWrap && startInp && endInp) {
             songWrap.style.display = "grid";
             startInp.value = Number(it.start) || 0;
@@ -17092,20 +17539,31 @@ function openHeEditModal(type, idx) {
             if (popInp) popInp.checked = heLiveConfig.bhFullPopupEnabled !== false;
         }
     } else if (type === "rockSong") {
+        const vList = getHeRockVideosList();
+        const rIdx = (typeof idx === "number" && idx >= 0 && idx < vList.length) ? idx : 0;
+        const rItem = vList[rIdx] || { thumb: ROCK_SONG_THUMB, embed: ROCK_SONG_EMBED_CODE, labelEn: "Rock Song", labelBn: "রক সং", allowFs: Boolean(heLiveConfig.rockFullscreenEnabled), allowPopup: Boolean(heLiveConfig.rockPopupEnabled), isNew: Boolean(heLiveConfig.rockIsNew) };
         if (titleEl) titleEl.textContent = isBN ? "কমিক রক সং এডিট" : "Edit Comic Rock Song";
-        if (subEl) subEl.textContent = isBN ? "থাম্বনেল, Embed কোড এবং ফুলস্ক্রিন/পপআপ পরিবর্তন করুন" : "Update thumbnail, Facebook embed code & player toggles";
-        if (titleWrap) titleWrap.style.display = "none";
+        if (subEl) subEl.textContent = isBN ? "টাইটেল, থাম্বনেল, Embed কোড ও ব্যাজ পরিবর্তন করুন" : "Update label, thumbnail, Facebook embed & badges";
+        if (titleWrap) titleWrap.style.display = "block";
+        if (titleLbl) titleLbl.textContent = isBN ? "পিল লেবেল (উপরের বাম কোণা)" : "Top-Left Pill Label";
         if (thumbLbl) thumbLbl.textContent = isBN ? "থাম্বনেল ছবি লিংক" : "Thumbnail URL";
         if (codeLbl) codeLbl.textContent = isBN ? "Facebook Embed কোড (<iframe ...>)" : "Facebook Embed Code (<iframe ...>)";
-        if (thumbInp) thumbInp.value = ROCK_SONG_THUMB || "";
-        if (codeInp) codeInp.value = ROCK_SONG_EMBED_CODE || "";
+        if (titleInp) titleInp.value = isBN ? (rItem.labelBn || rItem.labelEn || "রক সং") : (rItem.labelEn || rItem.labelBn || "Rock Song");
+        if (thumbInp) thumbInp.value = rItem.thumb || "";
+        if (codeInp) codeInp.value = rItem.embed || "";
         if (singleTogglesWrap) {
             singleTogglesWrap.style.display = "flex";
-            if (fsInp) fsInp.checked = Boolean(heLiveConfig.rockFullscreenEnabled);
-            if (popInp) popInp.checked = Boolean(heLiveConfig.rockPopupEnabled);
+            if (fsInp) fsInp.checked = Boolean(rItem.allowFs);
+            if (popInp) popInp.checked = Boolean(rItem.allowPopup);
+        }
+        if (newWrap && newInp) {
+            newWrap.style.display = "flex";
+            newInp.checked = Boolean(rItem.isNew);
         }
     }
     if (type !== "gallery") {
+        const galTabs = document.getElementById("heEditGallerySongSourceTabs");
+        if (galTabs) galTabs.style.display = "none";
         const kwWrap = document.getElementById("heEditKeywordsWrap");
         if (kwWrap) kwWrap.style.display = "none";
     }
@@ -17282,12 +17740,16 @@ function submitHeEditModal() {
         } else if (type === "gallery") {
             const item = window.galleryItems[idx];
             if (!item) return;
-            const parsedYt = (typeof extractYtIdSmart === "function" && codeVal) ? (extractYtIdSmart(codeVal) || codeVal) : codeVal;
+            const isGalFbEdit = (heEditGallerySongSource === "fb");
+            const parsedYt = (!isGalFbEdit && codeVal) ? ((typeof extractYtIdSmart === "function") ? (extractYtIdSmart(codeVal) || codeVal) : codeVal) : "";
+            const parsedFb = (isGalFbEdit && codeVal) ? codeVal : "";
             const kwVal = (document.getElementById("heEditKeywordsInput")?.value || "").trim();
             const patch = {
                 img: thumbVal || item.img,
                 cap: titleVal,
+                songSource: isGalFbEdit ? "fb" : "yt",
                 ytId: parsedYt,
+                fbEmbed: parsedFb,
                 start: startVal,
                 end: endVal,
                 keywords: kwVal,
@@ -17346,16 +17808,34 @@ function submitHeEditModal() {
             logPreviewImg = nextThumb;
             logExtra = { previewImg: nextThumb, videoEmbed: nextEmbed, videoType: "facebook" };
         } else if (type === "rockSong") {
-            const nextThumb = thumbVal || ROCK_SONG_THUMB;
-            const nextEmbed = codeVal || ROCK_SONG_EMBED_CODE;
-            heLiveConfig.rockSongThumb = nextThumb;
-            heLiveConfig.rockSongEmbed = nextEmbed;
-            heLiveConfig.rockFullscreenEnabled = fsToggleVal;
-            heLiveConfig.rockPopupEnabled = popToggleVal;
-            ROCK_SONG_THUMB = nextThumb;
-            ROCK_SONG_EMBED_CODE = nextEmbed;
+            const vList = getHeRockVideosList().map(x => Object.assign({}, x));
+            const rIdx = (typeof idx === "number" && idx >= 0 && idx < vList.length) ? idx : 0;
+            const cur = vList[rIdx] || { id: 'rock_' + Date.now() };
+            const nextThumb = thumbVal || cur.thumb || ROCK_SONG_THUMB;
+            const nextEmbed = codeVal || cur.embed || ROCK_SONG_EMBED_CODE;
+            const nextLblEn = !isBN ? (titleVal || cur.labelEn || "Rock Song") : (cur.labelEn || titleVal || "Rock Song");
+            const nextLblBn = isBN ? (titleVal || cur.labelBn || "রক সং") : (cur.labelBn || titleVal || "রক সং");
+            vList[rIdx] = Object.assign({}, cur, {
+                thumb: nextThumb,
+                embed: nextEmbed,
+                labelEn: nextLblEn,
+                labelBn: nextLblBn,
+                allowFs: fsToggleVal,
+                allowPopup: popToggleVal,
+                isNew: isNewVal
+            });
+            heLiveConfig.rockVideos = vList;
+            if (rIdx === 0) {
+                heLiveConfig.rockSongThumb = nextThumb;
+                heLiveConfig.rockSongEmbed = nextEmbed;
+                heLiveConfig.rockFullscreenEnabled = fsToggleVal;
+                heLiveConfig.rockPopupEnabled = popToggleVal;
+                heLiveConfig.rockIsNew = isNewVal;
+                ROCK_SONG_THUMB = nextThumb;
+                ROCK_SONG_EMBED_CODE = nextEmbed;
+            }
             logCat = "Rock Song";
-            logTitle = "Comic Rock Song";
+            logTitle = nextLblEn || "Comic Rock Song";
             logDetails = "Updated Rock Song via Edit modal";
             logPreviewImg = nextThumb;
             logExtra = { previewImg: nextThumb, videoEmbed: nextEmbed, videoType: "facebook" };
@@ -17959,7 +18439,10 @@ if (typeof originalFeedData !== "undefined") {
     if (rkFsEl) rkFsEl.checked = Boolean(cfg.rockFullscreenEnabled);
     const rkPopEl = document.getElementById("admRockPopupToggle");
     if (rkPopEl) rkPopEl.checked = Boolean(cfg.rockPopupEnabled);
+    const rkNewEl = document.getElementById("admRockIsNewToggle");
+    if (rkNewEl) rkNewEl.checked = Boolean(cfg.rockIsNew);
     if (typeof renderRockSongSection === "function") renderRockSongSection();
+    if (typeof renderHeRockAdminLivePreview === "function") renderHeRockAdminLivePreview();
     if (typeof renderHeSingleVideoAdminPreviews === "function") renderHeSingleVideoAdminPreviews();
     if (window.galleryItems) {
         const delPhotos = new Set(cfg.deletedPhotos || []);
@@ -18501,7 +18984,6 @@ function renderHeAdminAnalyticsBoxes() {
         `;
     };
     draw("admBhFullAnalyticsBox", "bhFull");
-    draw("admRockAnalyticsBox", "rockSong");
 }
 window._heAdmInlineControllers = window._heAdmInlineControllers || {};
 window._heAdmInlinePlaying = window._heAdmInlinePlaying || {};
@@ -18729,6 +19211,7 @@ async function admSaveRockSong() {
     const thumb = (document.getElementById("admRockThumb")?.value || "").trim();
     const allowFs = Boolean(document.getElementById("admRockFsToggle")?.checked);
     const allowPop = Boolean(document.getElementById("admRockPopupToggle")?.checked);
+    const isNew = Boolean(document.getElementById("admRockIsNewToggle")?.checked);
     if (!embed) return showHeAdminFeedback(isBN ? "⚠️ রক সং ভিডিওর Facebook Embed কোড দিন!" : "⚠️ Please paste the Rock Song Facebook Embed code!", false);
     if (typeof window.hasHePendingImgbbFile === "function" && window.hasHePendingImgbbFile("admRockThumb")) {
         return showHeAdminFeedback(isBN ? "⚠️ আগে রক সং থাম্বনেইলের ✓ বাটনে চাপ দিয়ে আপলোড কনফার্ম করুন!" : "⚠️ Please click the ✓ button next to the Rock Song Thumbnail first!", false);
@@ -18739,6 +19222,15 @@ async function admSaveRockSong() {
     heLiveConfig.rockSongThumb = thumb;
     heLiveConfig.rockFullscreenEnabled = allowFs;
     heLiveConfig.rockPopupEnabled = allowPop;
+    heLiveConfig.rockIsNew = isNew;
+    const vList = getHeRockVideosList().map(x => Object.assign({}, x));
+    const ct = heLiveConfig.customTitles || {};
+    if (vList.length) {
+        vList[0] = Object.assign({}, vList[0], { embed, thumb, allowFs, allowPopup, isNew });
+    } else {
+        vList.push({ id: "rock_0", embed, thumb, labelEn: ct.rockLabelEn || "Rock Song", labelBn: ct.rockLabelBn || "রক সং", allowFs, allowPopup, isNew });
+    }
+    heLiveConfig.rockVideos = vList;
     if (typeof logHeActivity === "function") {
         logHeActivity("Save", "Rock Song", "Comic Rock Song", "Updated Rock Song video & settings", { videoEmbed: embed, videoType: "facebook", previewImg: thumb });
     }
@@ -18747,6 +19239,178 @@ async function admSaveRockSong() {
     showHeAdminFeedback(ok ? (isBN ? "✅ রক সং সেভ ও পাবলিশ হয়েছে!" : "✅ Rock Song saved & published!") : t.syncFail, ok);
 }
 
+async function admAddNewRockVideo() {
+    const t = getHeAdminLang();
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    const labelEn = (document.getElementById("admRockNewLabelEn")?.value || "").trim() || "Rock Song";
+    const labelBn = (document.getElementById("admRockNewLabelBn")?.value || "").trim() || "রক সং";
+    const embed = (document.getElementById("admRockNewEmbed")?.value || "").trim();
+    const thumb = (document.getElementById("admRockNewThumb")?.value || "").trim();
+    const allowFs = Boolean(document.getElementById("admRockNewFsToggle")?.checked);
+    const allowPop = Boolean(document.getElementById("admRockNewPopupToggle")?.checked);
+    const isNew = Boolean(document.getElementById("admRockNewBadgeToggle")?.checked);
+    if (!embed) return showHeAdminFeedback(isBN ? "⚠️ নতুন ভিডিওর Facebook Embed কোড দিন!" : "⚠️ Please paste the Facebook Embed code!", false);
+    if (!thumb) return showHeAdminFeedback(isBN ? "⚠️ নতুন ভিডিওর থাম্বনেইল লিংক দিন!" : "⚠️ Please enter a Thumbnail URL!", false);
+
+    const vList = getHeRockVideosList().map(x => Object.assign({}, x));
+    vList.push({ id: "rock_" + Date.now(), embed, thumb, labelEn, labelBn, allowFs, allowPopup, isNew });
+    heLiveConfig.rockVideos = vList;
+    if (vList.length === 1) {
+        heLiveConfig.rockSongEmbed = embed;
+        heLiveConfig.rockSongThumb = thumb;
+        heLiveConfig.rockFullscreenEnabled = allowFs;
+        heLiveConfig.rockPopupEnabled = allowPop;
+        heLiveConfig.rockIsNew = isNew;
+    }
+    ["admRockNewLabelEn", "admRockNewLabelBn", "admRockNewEmbed", "admRockNewThumb"].forEach(id => {
+        const el = document.getElementById(id); if (el) el.value = "";
+    });
+    const drawer = document.getElementById("heRockAddVideoDrawer");
+    if (drawer) drawer.classList.remove("open");
+    if (typeof logHeActivity === "function") {
+        logHeActivity("Add", "Rock Song", labelEn, "Added new Rock Song video", { videoEmbed: embed, videoType: "facebook", previewImg: thumb });
+    }
+    applyHeLiveConfigToSite(heLiveConfig);
+    const ok = await saveHeLiveConfig();
+    showHeAdminFeedback(ok ? (isBN ? "✅ নতুন রক সং ভিডিও যোগ হয়েছে!" : "✅ New Rock Song video published!") : t.syncFail, ok);
+}
+
+function admDeleteRockVideoAt(idx) {
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    const vList = getHeRockVideosList().map(x => Object.assign({}, x));
+    if (idx < 0 || idx >= vList.length) return;
+    requestHeDeleteWithConfirm(async () => {
+        const removed = vList.splice(idx, 1)[0];
+        heLiveConfig.rockVideos = vList;
+        if (vList.length) {
+            heLiveConfig.rockSongEmbed = vList[0].embed || "";
+            heLiveConfig.rockSongThumb = vList[0].thumb || "";
+            heLiveConfig.rockFullscreenEnabled = Boolean(vList[0].allowFs);
+            heLiveConfig.rockPopupEnabled = Boolean(vList[0].allowPopup);
+            heLiveConfig.rockIsNew = Boolean(vList[0].isNew);
+        } else {
+            heLiveConfig.rockSongEmbed = "";
+            heLiveConfig.rockSongThumb = "";
+        }
+        ROCK_SONG_EMBED_CODE = heLiveConfig.rockSongEmbed;
+        ROCK_SONG_THUMB = heLiveConfig.rockSongThumb;
+        if (typeof logHeActivity === "function") {
+            logHeActivity("Delete", "Rock Song", (removed && removed.labelEn) || "Rock Song", "Removed Rock Song video", { previewImg: removed && removed.thumb });
+        }
+        applyHeLiveConfigToSite(heLiveConfig);
+        const ok = await saveHeLiveConfig();
+        showHeAdminFeedback(ok ? (isBN ? "✅ রক সং ভিডিও মুছে ফেলা হয়েছে!" : "✅ Rock Song video removed!") : getHeAdminLang().syncFail, ok);
+    });
+}
+
+function renderHeRockAdminLivePreview() {
+    const box = document.getElementById("heRockAdminLivePreview");
+    if (!box) return;
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    const ct = (typeof heLiveConfig !== "undefined" && heLiveConfig.customTitles) ? heLiveConfig.customTitles : {};
+    const liveH = isBN
+        ? ((document.getElementById("admTitleRockHeadingBn")?.value || "").trim() || ct.rockHeadingBn || ct.rockHeadingEn || "কমিক রক সং")
+        : ((document.getElementById("admTitleRockHeadingEn")?.value || "").trim() || ct.rockHeadingEn || ct.rockHeadingBn || "COMIC ROCK SONG");
+    const vList = getHeRockVideosList();
+    const cardsHtml = vList.length ? vList.map((item, i) => {
+        const pill = isBN ? (item.labelBn || item.labelEn || "রক সং") : (item.labelEn || item.labelBn || "Rock Song");
+        const safeThumb = (item.thumb || "").replace(/"/g, "&quot;");
+        const newBadge = item.isNew ? `<div class="rock-song-new-badge" style="transform:scale(0.85);transform-origin:top right;"><span class="rock-song-new-star">✦</span><span>${isBN ? "নতুন" : "NEW"}</span></div>` : "";
+        return `
+            <div class="he-rock-admin-card" data-rock-idx="${i}">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <span class="he-rock-drag-handle" title="${isBN ? "উপরে-নিচে টেনে ক্রম পরিবর্তন করুন" : "Drag up/down to reorder"}">⠿</span>
+                        <div class="bh-full-ep-label" style="margin:0;">${String(pill).replace(/</g, "&lt;")}</div>
+                        <button type="button" class="he-icon-action-btn" onclick="openHeEditModal('rockSong', ${i})" title="${isBN ? "এই ভিডিও এডিট করুন" : "Edit this video"}">✏️</button>
+                    </div>
+                    <button type="button" class="he-mini-btn danger" onclick="admDeleteRockVideoAt(${i})" title="${isBN ? "মুছে ফেলুন" : "Delete"}">🗑️</button>
+                </div>
+                <div style="position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#050505;">
+                    ${safeThumb ? `<img src="${safeThumb}" style="width:100%;height:100%;object-fit:cover;display:block;">` : ""}
+                    ${newBadge}
+                    <div class="bh-full-center-btn" style="width:46px;height:46px;font-size:18px;pointer-events:none;">▶</div>
+                </div>
+            </div>
+        `;
+    }).join("") : `<div style="text-align:center;padding:18px;opacity:0.75;font-size:13px;">${isBN ? "এখনো কোনো রক সং ভিডিও যোগ করা হয়নি" : "No Rock Song videos added yet"}</div>`;
+
+    box.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+            <span style="font-size:11px;font-weight:800;opacity:0.8;text-transform:uppercase;letter-spacing:0.8px;">👁️ ${isBN ? "ওয়েবসাইট লাইভ প্রিভিউ (টেনে ক্রম সাজান)" : "Website Live Preview (Drag to Reorder)"}</span>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px;">
+            <div class="rock-comic-title" style="font-size:20px;margin:0;width:auto;">${String(liveH).replace(/</g, "&lt;")}</div>
+            <button type="button" class="he-icon-action-btn" onclick="document.getElementById('heRockTitlesDrawer').classList.add('open');document.getElementById('${isBN ? "admTitleRockHeadingBn" : "admTitleRockHeadingEn"}')?.focus();" title="${isBN ? "হেডিং এডিট করুন" : "Edit heading"}">✏️</button>
+        </div>
+        <div id="heRockPreviewList">${cardsHtml}</div>
+    `;
+    bindHeRockDragDrop();
+}
+
+function bindHeRockDragDrop() {
+    const listEl = document.getElementById("heRockPreviewList");
+    if (!listEl || listEl.dataset.heRockDragBound === "1") return;
+    listEl.dataset.heRockDragBound = "1";
+    let dragState = null;
+
+    const cleanup = () => {
+        if (!dragState) return;
+        if (dragState.src) dragState.src.classList.remove("is-dragging");
+        if (dragState.over) dragState.over.classList.remove("drag-over");
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onUp);
+        dragState = null;
+    };
+    const onMove = (e) => {
+        if (!dragState || e.pointerId !== dragState.pid) return;
+        const el = document.elementFromPoint(e.clientX, e.clientY);
+        const card = el ? el.closest(".he-rock-admin-card") : null;
+        if (dragState.over && dragState.over !== card) dragState.over.classList.remove("drag-over");
+        if (card && card !== dragState.src) {
+            dragState.over = card;
+            card.classList.add("drag-over");
+        } else {
+            dragState.over = null;
+        }
+    };
+    const onUp = async () => {
+        if (!dragState) return;
+        const fromIdx = Number(dragState.src?.dataset?.rockIdx);
+        const toIdx = dragState.over ? Number(dragState.over.dataset.rockIdx) : -1;
+        cleanup();
+        if (!isNaN(fromIdx) && !isNaN(toIdx) && toIdx >= 0 && fromIdx !== toIdx) {
+            const vList = getHeRockVideosList().map(x => Object.assign({}, x));
+            const [moved] = vList.splice(fromIdx, 1);
+            vList.splice(toIdx, 0, moved);
+            heLiveConfig.rockVideos = vList;
+            if (vList[0]) {
+                heLiveConfig.rockSongEmbed = vList[0].embed || "";
+                heLiveConfig.rockSongThumb = vList[0].thumb || "";
+                heLiveConfig.rockFullscreenEnabled = Boolean(vList[0].allowFs);
+                heLiveConfig.rockPopupEnabled = Boolean(vList[0].allowPopup);
+                heLiveConfig.rockIsNew = Boolean(vList[0].isNew);
+                ROCK_SONG_EMBED_CODE = heLiveConfig.rockSongEmbed;
+                ROCK_SONG_THUMB = heLiveConfig.rockSongThumb;
+            }
+            applyHeLiveConfigToSite(heLiveConfig);
+            await saveHeLiveConfig();
+        }
+    };
+    listEl.addEventListener("pointerdown", (e) => {
+        const handle = e.target.closest(".he-rock-drag-handle");
+        if (!handle) return;
+        const card = handle.closest(".he-rock-admin-card");
+        if (!card) return;
+        e.preventDefault();
+        dragState = { pid: e.pointerId, src: card, over: null };
+        card.classList.add("is-dragging");
+        window.addEventListener("pointermove", onMove, { passive: false });
+        window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onUp);
+    });
+}
 function admDeleteRockSong() {
     const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
     const currentEmbed = (heLiveConfig && heLiveConfig.rockSongEmbed) ? heLiveConfig.rockSongEmbed.trim() : ROCK_SONG_EMBED_CODE.trim();
@@ -18812,6 +19476,41 @@ function closeHeGalleryStep2() {
     if (modal) modal.classList.remove("active");
 }
 
+let heGallerySongSource = "yt";
+function selectHeGallerySongSource(src) {
+    heGallerySongSource = (src === "fb") ? "fb" : "yt";
+    const ytBtn = document.getElementById("heGallerySongSrcYtBtn");
+    const fbBtn = document.getElementById("heGallerySongSrcFbBtn");
+    const ytWrap = document.getElementById("heGallerySongYtWrap");
+    const fbWrap = document.getElementById("heGallerySongFbWrap");
+    if (ytBtn) ytBtn.classList.toggle("active", heGallerySongSource === "yt");
+    if (fbBtn) fbBtn.classList.toggle("active", heGallerySongSource === "fb");
+    if (ytWrap) ytWrap.style.display = (heGallerySongSource === "yt") ? "block" : "none";
+    if (fbWrap) fbWrap.style.display = (heGallerySongSource === "fb") ? "block" : "none";
+}
+
+let heEditGallerySongSource = "yt";
+function selectHeEditGallerySongSource(src) {
+    heEditGallerySongSource = (src === "fb") ? "fb" : "yt";
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    const ytBtn = document.getElementById("heEditGalSrcYtBtn");
+    const fbBtn = document.getElementById("heEditGalSrcFbBtn");
+    const codeLbl = document.getElementById("heEditCodeLabel");
+    const codeInp = document.getElementById("heEditCodeInput");
+    if (ytBtn) ytBtn.classList.toggle("active", heEditGallerySongSource === "yt");
+    if (fbBtn) fbBtn.classList.toggle("active", heEditGallerySongSource === "fb");
+    if (codeLbl) {
+        codeLbl.textContent = (heEditGallerySongSource === "fb")
+            ? (isBN ? "Facebook গানের Embed কোড (<iframe ...>)" : "Facebook Song Embed Code (<iframe ...>)")
+            : (isBN ? "গানের YouTube ID / লিংক" : "Song YouTube ID or Link");
+    }
+    if (codeInp) {
+        codeInp.placeholder = (heEditGallerySongSource === "fb")
+            ? "Paste Facebook <iframe ...></iframe> code"
+            : "e.g. ebZj_nrmH-c";
+    }
+}
+
 async function admAddNewPhoto() {
     const t = getHeAdminLang();
     const img = document.getElementById("admPhotoImg").value.trim();
@@ -18821,11 +19520,12 @@ async function admAddNewPhoto() {
     const keywords = (document.getElementById("admPhotoKeywords")?.value || "").trim();
     const contentBtn = (document.getElementById("admPhotoContentBtn")?.value || "").trim();
     const assignedFilters = Array.from(document.querySelectorAll(".he-gstep2-filt-cb:checked")).map(cb => cb.value);
-    const ytId = extractYtIdSmart(document.getElementById("admPhotoYt").value);
+    const isFbSong = (heGallerySongSource === "fb");
+    const ytId = !isFbSong ? extractYtIdSmart(document.getElementById("admPhotoYt").value) : "";
+    const fbEmbed = isFbSong ? (document.getElementById("admPhotoFbEmbed")?.value || "").trim() : "";
     const start = Number(document.getElementById("admPhotoStart").value) || 0;
     const end = Number(document.getElementById("admPhotoEnd").value) || 30;
     if (!img || !cap) return showHeAdminFeedback(t.errPhoto, false);
-
     const now = new Date();
     if (!date) {
         const y = now.getFullYear();
@@ -18840,7 +19540,7 @@ async function admAddNewPhoto() {
         h = h % 12 || 12;
         time = `${h}:${min} ${ampm}`;
     }
-heLiveConfig.addedPhotos.unshift({ img, cap, date, time, ytId, start, end, keywords, contentBtn, assignedFilters });
+    heLiveConfig.addedPhotos.unshift({ img, cap, date, time, songSource: isFbSong ? "fb" : "yt", ytId, fbEmbed, start, end, keywords, contentBtn, assignedFilters });
     closeHeGalleryStep2();
   logHeActivity("Add", "Gallery", cap, `Added photo (${date} ${time}) | Filters: [${assignedFilters.join(", ") || "All"}]`, { previewImg: img, keywords: keywords });
     applyHeLiveConfigToSite(heLiveConfig);
@@ -21298,6 +21998,27 @@ const HE_BTT_TEMPLATES = (function() {
     return out;
 })();
 const HE_DUAL_TEMPLATES = HE_FILTER_SHAPE_TEMPLATES.slice(0, 24);
+(function expandHeDualTemplates() {
+    const radii = ["4px", "10px", "16px", "22px", "999px", "24px 6px 24px 6px", "6px 24px 6px 24px", "18px 18px 4px 4px", "4px 4px 18px 18px", "30px"];
+    const borders = ["1px solid", "2px solid", "1.5px dashed", "2px double", "1.5px dotted"];
+    const blurs = [8, 14, 18, 22, 26];
+    const accents = ["rgba(245,158,11,0.34)", "rgba(56,189,248,0.34)", "rgba(236,72,153,0.34)", "rgba(16,185,129,0.32)", "rgba(168,85,247,0.34)", "rgba(255,255,255,0.24)"];
+    let n = HE_DUAL_TEMPLATES.length + 1;
+    while (HE_DUAL_TEMPLATES.length < 54) {
+        const i = HE_DUAL_TEMPLATES.length;
+        HE_DUAL_TEMPLATES.push({
+            id: "dual_pro_" + n,
+            nameEn: "Pro Glass #" + n,
+            nameBn: "প্রো গ্লাস #" + n,
+            radius: radii[i % radii.length],
+            blur: blurs[i % blurs.length],
+            borderStyle: borders[i % borders.length],
+            shadow: `0 10px 28px ${accents[i % accents.length]}, inset 0 1px 0 rgba(255,255,255,0.35)`,
+            extra: i % 3 === 0 ? "letter-spacing:0.6px;" : ""
+        });
+        n++;
+    }
+})();
 const HE_MENU_THANK_TEMPLATES = HE_FILTER_SHAPE_TEMPLATES.slice(0, 24);
 const HE_TOP_MENU_TEMPLATES = (function() {
     const shapes = [
@@ -21939,10 +22660,345 @@ async function saveHeSearchPlaceholderDone() {
     const ok = await saveHeLiveConfig();
     showHeAdminFeedback(ok ? (isBN ? "✅ সার্চ প্লেসহোল্ডার লেখা গ্লোবালি সেভ হয়েছে!" : "✅ Search placeholder saved globally!") : getHeAdminLang().syncFail, ok);
 }
+function buildHe60Templates(prefix, enBase, bnBase, configFn) {
+    const out = [];
+    for (let i = 0; i < 60; i++) {
+        out.push(Object.assign({ id: `${prefix}_${i + 1}`, nameEn: `${enBase} #${i + 1}`, nameBn: `${bnBase} #${i + 1}` }, configFn(i)));
+    }
+    return out;
+}
+
+// ===== 1. PLAY BUTTONS: 20 DISTINCT SVG ICONS x 3 GLASS FRAMES = 60 UNIQUE DESIGNS (FROSTED WHITE GLASS) =====
+const HE_PLAY_BTN_SVGS = [
+    { label: "Classic Play", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>' },
+    { label: "Rounded Soft", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M7.5 5.65c0-1.15 1.26-1.86 2.25-1.26l9.65 5.85c.94.57.94 1.95 0 2.52L9.75 18.61c-.99.6-2.25-.11-2.25-1.26V5.65z"/></svg>' },
+    { label: "Hollow Stroke", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><polygon points="7,4 20,12 7,20"/></svg>' },
+    { label: "Double Ring", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><polygon points="10,8 17,12 10,16" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Cinema Bevel", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M6 4.5l14 7.5-14 7.5V4.5zm2 3.3v8.4l7.8-4.2L8 7.8z"/></svg>' },
+    { label: "Split Beam", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5v14"/><polygon points="10,6 20,12 10,18" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Fast Chevron", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 5 15 12 7 19"/><polyline points="13 7 19 12 13 17"/></svg>' },
+    { label: "Sparkle Core", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5l11 7-11 7V5z"/><circle cx="5" cy="6" r="1.4"/><circle cx="5" cy="18" r="1.4"/></svg>' },
+    { label: "Diamond Play", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="12,2 22,12 12,22 2,12"/><polygon points="10,8.5 16,12 10,15.5" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Hexagon Play", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="12,2.5 20.5,7.2 20.5,16.8 12,21.5 3.5,16.8 3.5,7.2"/><polygon points="10,8.5 16.5,12 10,15.5" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Shield Play", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3l8 3v6c0 5-3.4 8.5-8 9.8C7.4 20.5 4 17 4 12V6l8-3z"/><polygon points="10,8.5 16,12 10,15.5" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Film Reel", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><polygon points="10,8.5 16.5,12 10,15.5" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Waveform Play", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="9" x2="4" y2="15"/><line x1="7" y1="6" x2="7" y2="18"/><polygon points="11,6.5 20,12 11,17.5" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Capsule Play", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="6"/><polygon points="10,9 16,12 10,15" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Star Halo", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><polygon points="9,6 18,12 9,18"/><path d="M5 4l.8 1.8L7.5 6.5l-1.7.7L5 9l-.8-1.8L2.5 6.5l1.7-.7z"/></svg>' },
+    { label: "Pulse Arcs", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="7,7.5 15,12 7,16.5" fill="currentColor" stroke="none"/><path d="M17.5 8.5a5 5 0 0 1 0 7"/><path d="M20 6a8.5 8.5 0 0 1 0 12"/></svg>' },
+    { label: "Glass Prism", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="6,4 19,12 6,20"/><line x1="6" y1="4" x2="12" y2="12"/><line x1="6" y1="20" x2="12" y2="12"/><line x1="12" y1="12" x2="19" y2="12"/></svg>' },
+    { label: "Thin Sleek", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><polygon points="8,5 19,12 8,19"/></svg>' },
+    { label: "Orbit Play", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="4 2.5"><circle cx="12" cy="12" r="9.5"/><polygon points="9.5,8 16.5,12 9.5,16" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Twin Arrow", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><polygon points="5,6 13,12 5,18"/><polygon points="12,6 20,12 12,18"/></svg>' }
+];
+const HE_PLAY_BTN_TEMPLATES = buildHe60Templates("play_tpl", "Play Glass", "প্লে গ্লাস", (i) => {
+    const svgObj = HE_PLAY_BTN_SVGS[i % HE_PLAY_BTN_SVGS.length];
+    const mode = Math.floor(i / HE_PLAY_BTN_SVGS.length);
+    const radii = ["50%", "20px", "28% 72% 70% 30% / 30% 30% 70% 70%"];
+    const borders = [
+        "2px solid rgba(255,255,255,0.88)",
+        "2.5px double rgba(255,255,255,0.92)",
+        "2px solid rgba(255,255,255,0.78)"
+    ];
+    const anims = ["none", "none", "heSoftFloatPulse 2.8s ease-in-out infinite"];
+    return {
+        nameEn: `${svgObj.label} #${i + 1}`,
+        nameBn: `${svgObj.label} #${i + 1}`,
+        svg: svgObj.svg,
+        radius: radii[mode % radii.length],
+        borderFull: borders[mode % borders.length],
+        borderStyle: "2px solid",
+        blur: 10 + (mode * 4),
+        shadow: "0 8px 28px rgba(255,255,255,0.34), inset 0 1px 0 rgba(255,255,255,0.65)",
+        anim: anims[mode % anims.length]
+    };
+});
+
+// ===== 2. POPUP PLAYER FRAMES (60 DESIGNS) =====
+const HE_POPUP_TEMPLATES = buildHe60Templates("pop_tpl", "Popup Frame", "পপআপ ফ্রেম", (i) => {
+    const radii = ["18px", "24px", "10px", "28px", "24px 6px 24px 6px", "14px"];
+    const borders = ["1.5px solid", "2px solid", "1.5px dashed", "3px double", "2px dotted"];
+    const glows = ["rgba(245,158,11,0.38)", "rgba(56,189,248,0.38)", "rgba(236,72,153,0.38)", "rgba(16,185,129,0.36)", "rgba(255,255,255,0.28)"];
+    return {
+        radius: radii[i % radii.length],
+        borderStyle: borders[i % borders.length],
+        blur: 14 + (i % 4) * 3,
+        shadow: `0 18px 46px ${glows[i % glows.length]}, inset 0 1px 0 rgba(255,255,255,0.28)`
+    };
+});
+
+// ===== 3. BACK BUTTON: 20 DISTINCT SVG ARROWS x 3 FRAMES = 60 UNIQUE DESIGNS =====
+const HE_BACK_BTN_SVGS = [
+    { label: "Classic Stem", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>' },
+    { label: "Sleek Chevron", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>' },
+    { label: "Double Chevron", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="12 17 7 12 12 7"/><polyline points="18 17 13 12 18 7"/></svg>' },
+    { label: "Curved Return", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>' },
+    { label: "Circle Arrow", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 8 8 12 12 16"/><line x1="16" y1="12" x2="8" y2="12"/></svg>' },
+    { label: "Triangle Back", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><polygon points="16,5 6,12 16,19"/></svg>' },
+    { label: "Long Tail", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" y1="12" x2="3" y2="12"/><polyline points="8 7 3 12 8 17"/></svg>' },
+    { label: "Step Back", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="6" x2="5" y2="18"/><polygon points="18,6 9,12 18,18" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Bracket Arrow", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5v16h5"/><polyline points="14 8 10 12 14 16"/><line x1="10" y1="12" x2="20" y2="12"/></svg>' },
+    { label: "Dotted Tail", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="11 7 6 12 11 17"/><line x1="6" y1="12" x2="14" y2="12"/><circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Split Wing", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6l-6 6 6 6"/><path d="M12 6l-6 6 6 6"/></svg>' },
+    { label: "Boxed Back", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><polyline points="14 8 9 12 14 16"/></svg>' },
+    { label: "Loop U-Turn", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 10L4 15l5 5"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg>' },
+    { label: "Spear Back", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l7-6v4h9v4h-9v4z"/></svg>' },
+    { label: "Thin Minimal", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4M10 18l-6-6 6-6"/></svg>' },
+    { label: "Corner Exit", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="12 16 7 12 12 8"/><line x1="7" y1="12" x2="21" y2="12"/></svg>' },
+    { label: "Hollow Arrow", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="19,9 11,9 11,5 4,12 11,19 11,15 19,15"/></svg>' },
+    { label: "Ribbon Back", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M20 11H8.83l4.58-4.59L12 5l-7 7 7 7 1.41-1.41L8.83 13H20v-2z"/></svg>' },
+    { label: "Capsule Chevron", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="7"/><polyline points="13.5 8.5 9.5 12 13.5 15.5"/></svg>' },
+    { label: "Arc Glide", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 18C18 12 14 9 6 9"/><polyline points="10 5 6 9 10 13"/></svg>' }
+];
+const HE_BACK_BTN_TEMPLATES = buildHe60Templates("back_tpl", "Back Button", "ব্যাক বাটন", (i) => {
+    const svgObj = HE_BACK_BTN_SVGS[i % HE_BACK_BTN_SVGS.length];
+    const mode = Math.floor(i / HE_BACK_BTN_SVGS.length);
+    const radii = ["50%", "14px", "20px 6px 20px 6px"];
+    const borders = ["2px solid", "2px solid", "2.5px double"];
+    return {
+        nameEn: `${svgObj.label} #${i + 1}`,
+        nameBn: `${svgObj.label} #${i + 1}`,
+        svg: svgObj.svg,
+        radius: radii[mode % radii.length],
+        borderStyle: borders[mode % borders.length],
+        blur: 12 + mode * 3,
+        shadow: mode === 2 ? "0 8px 24px var(--glow-color)" : "0 4px 20px rgba(0,0,0,0.22)"
+    };
+});
+
+// ===== 4. CLOSE (×) BUTTONS: 20 DISTINCT CROSS SVGs x 3 FRAMES = 60 UNIQUE DESIGNS =====
+const HE_CLOSE_BTN_SVGS = [
+    { label: "Thin Cross", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' },
+    { label: "Bold Rounded", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="17" y1="7" x2="7" y2="17"/><line x1="7" y1="7" x2="17" y2="17"/></svg>' },
+    { label: "Circle X", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>' },
+    { label: "Square X", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>' },
+    { label: "Diamond X", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><polygon points="12,2 22,12 12,22 2,12"/><line x1="14.5" y1="9.5" x2="9.5" y2="14.5"/><line x1="9.5" y1="9.5" x2="14.5" y2="14.5"/></svg>' },
+    { label: "Double X", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Broken Cross", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="5" y1="5" x2="9.5" y2="9.5"/><line x1="14.5" y1="14.5" x2="19" y2="19"/><line x1="19" y1="5" x2="14.5" y2="9.5"/><line x1="9.5" y1="14.5" x2="5" y2="19"/></svg>' },
+    { label: "Bracket X", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M7 4H4v16h3M17 4h3v16h-3"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg>' },
+    { label: "Hexagon X", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><polygon points="12,2.5 20.5,7.2 20.5,16.8 12,21.5 3.5,16.8 3.5,7.2"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>' },
+    { label: "Sparkle X", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/><circle cx="12" cy="4" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="20" r="1.2" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Pinwheel X", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l6 6-6 6"/><path d="M18 6l-6 6 6 6"/></svg>' },
+    { label: "Orbit X", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5" stroke-dasharray="4 3"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>' },
+    { label: "Shield X", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6l7-3z"/><line x1="14.5" y1="9.5" x2="9.5" y2="14.5"/><line x1="9.5" y1="9.5" x2="14.5" y2="14.5"/></svg>' },
+    { label: "Slash Cross", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="5" y1="19" x2="19" y2="5"/><line x1="7" y1="7" x2="17" y2="17"/></svg>' },
+    { label: "4-Dot X", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="7" y1="7" x2="17" y2="17"/><line x1="17" y1="7" x2="7" y2="17"/><circle cx="12" cy="5" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.1" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.1" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Corner X", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg>' },
+    { label: "Petal X", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M18.3 5.71a1 1 0 0 0-1.41 0L12 10.59 7.11 5.7A1 1 0 0 0 5.7 7.11L10.59 12 5.7 16.89a1 1 0 1 0 1.41 1.41L12 13.41l4.89 4.89a1 1 0 0 0 1.41-1.41L13.41 12l4.89-4.89a1 1 0 0 0 0-1.4z"/></svg>' },
+    { label: "Minimal Hairline", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="19" y1="5" x2="5" y2="19"/><line x1="5" y1="5" x2="19" y2="19"/></svg>' },
+    { label: "Octagon X", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><polygon points="8,3 16,3 21,8 21,16 16,21 8,21 3,16 3,8"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>' },
+    { label: "Twin Blade", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/><circle cx="12" cy="12" r="4"/></svg>' }
+];
+const HE_CLOSE_BTN_TEMPLATES = buildHe60Templates("close_tpl", "Close Button", "ক্লোজ বাটন", (i) => {
+    const svgObj = HE_CLOSE_BTN_SVGS[i % HE_CLOSE_BTN_SVGS.length];
+    const mode = Math.floor(i / HE_CLOSE_BTN_SVGS.length);
+    const radii = ["50%", "14px", "18px 4px 18px 4px"];
+    const borders = ["2px solid", "2px solid", "2.5px double"];
+    return {
+        nameEn: `${svgObj.label} #${i + 1}`,
+        nameBn: `${svgObj.label} #${i + 1}`,
+        svg: svgObj.svg,
+        radius: radii[mode % radii.length],
+        borderStyle: borders[mode % borders.length],
+        blur: 12 + mode * 3,
+        shadow: mode === 2 ? "0 0 24px var(--accent)" : "0 4px 18px rgba(0,0,0,0.28)"
+    };
+});
+
+// ===== 5. PHOTO NAV ARROWS: 20 DISTINCT PREV/NEXT SVG PAIRS x 3 FRAMES = 60 UNIQUE DESIGNS =====
+const HE_NAV_ARROW_SVGS = [
+    { label: "Sleek Chevron", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>' },
+    { label: "Thin Hairline", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 20 8 12 16 4"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 20 16 12 8 4"/></svg>' },
+    { label: "Double Chevron", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="12 17 7 12 12 7"/><polyline points="18 17 13 12 18 7"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 17 11 12 6 7"/><polyline points="12 17 17 12 12 7"/></svg>' },
+    { label: "Classic Stem", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>' },
+    { label: "Circle Arrow", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="14 8 10 12 14 16"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="10 8 14 12 10 16"/></svg>' },
+    { label: "Solid Triangle", prev: '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><polygon points="16,5 6,12 16,19"/></svg>', next: '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><polygon points="8,5 18,12 8,19"/></svg>' },
+    { label: "Hollow Triangle", prev: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><polygon points="16,5 6,12 16,19"/></svg>', next: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><polygon points="8,5 18,12 8,19"/></svg>' },
+    { label: "Bracket Arrow", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 5H5v14h4"/><polyline points="15 8 10 12 15 16"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5h4v14h-4"/><polyline points="9 8 14 12 9 16"/></svg>' },
+    { label: "Long Glide", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" y1="12" x2="3" y2="12"/><polyline points="8 7 3 12 8 17"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><polyline points="16 7 21 12 16 17"/></svg>' },
+    { label: "Dotted Trail", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="11 7 6 12 11 17"/><line x1="6" y1="12" x2="14" y2="12"/><circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="13 7 18 12 13 17"/><line x1="18" y1="12" x2="10" y2="12"/><circle cx="6" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Capsule Nav", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="7"/><polyline points="14 8.5 10 12 14 15.5"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="7"/><polyline points="10 8.5 14 12 10 15.5"/></svg>' },
+    { label: "Diamond Nav", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><polygon points="12,2 22,12 12,22 2,12"/><polyline points="14 8.5 10 12 14 15.5"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><polygon points="12,2 22,12 12,22 2,12"/><polyline points="10 8.5 14 12 10 15.5"/></svg>' },
+    { label: "Spear Head", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="4,12 12,6 10,12 12,18"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="20,12 12,6 14,12 12,18"/></svg>' },
+    { label: "Step Skip", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="6" y2="18"/><polygon points="18,6 10,12 18,18" fill="currentColor" stroke="none"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="18" y2="18"/><polygon points="6,6 14,12 6,18" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Arc Wing", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M16 4C11 7 8 9.5 8 12s3 5 8 8"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M8 4c5 3 8 5.5 8 8s-3 5-8 8"/></svg>' },
+    { label: "Hexagon Nav", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><polygon points="12,2.5 20.5,7.2 20.5,16.8 12,21.5 3.5,16.8 3.5,7.2"/><polyline points="14 8.5 10 12 14 15.5"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><polygon points="12,2.5 20.5,7.2 20.5,16.8 12,21.5 3.5,16.8 3.5,7.2"/><polyline points="10 8.5 14 12 10 15.5"/></svg>' },
+    { label: "Feather Tip", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M17 4L7 12l10 8M17 9l-5 3 5 3"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 4l10 8-10 8M7 9l5 3-5 3"/></svg>' },
+    { label: "Boxed Chevron", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><polyline points="14 8 9 12 14 16"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><polyline points="10 8 15 12 10 16"/></svg>' },
+    { label: "Twin Bar", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="18" y1="7" x2="18" y2="17"/><polyline points="13 7 7 12 13 17"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="6" y1="7" x2="6" y2="17"/><polyline points="11 7 17 12 11 17"/></svg>' },
+    { label: "Bold Block", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8.59 16.59L10 18l6-6-6-6-1.41 1.41L13.17 12z"/></svg>' }
+];
+const HE_NAV_ARROW_TEMPLATES = buildHe60Templates("nav_tpl", "Nav Arrow", "নেভ অ্যারো", (i) => {
+    const svgObj = HE_NAV_ARROW_SVGS[i % HE_NAV_ARROW_SVGS.length];
+    const mode = Math.floor(i / HE_NAV_ARROW_SVGS.length);
+    const finishes = ["floating", "glass-circle", "glass-pill"];
+    return {
+        nameEn: `${svgObj.label} #${i + 1}`,
+        nameBn: `${svgObj.label} #${i + 1}`,
+        prevSvg: svgObj.prev,
+        nextSvg: svgObj.next,
+        finish: finishes[mode % finishes.length],
+        radius: mode === 1 ? "50%" : (mode === 2 ? "14px" : "10px")
+    };
+});
+
+// ===== 6. PHOTO THREE-DOT MENU & BOX: 20 TRIGGER SVGs x 3 MENU BOX STYLES = 60 UNIQUE DESIGNS =====
+const HE_PHOTO_MENU_SVGS = [
+    { label: "3-Dot Vertical", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="5" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="12" cy="19" r="2.1"/></svg>' },
+    { label: "3-Dot Horizontal", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/></svg>' },
+    { label: "Info Circle", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="11"/><circle cx="12" cy="8" r="1" fill="currentColor" stroke="none"/></svg>' },
+    { label: "3-Bar Menu", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>' },
+    { label: "Bento 4-Grid", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>' },
+    { label: "Diamond Dots", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="4.5" r="2"/><circle cx="19.5" cy="12" r="2"/><circle cx="12" cy="19.5" r="2"/><circle cx="4.5" cy="12" r="2"/></svg>' },
+    { label: "Vertical Pills", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="10" y="3.5" width="4" height="4.5" rx="2"/><rect x="10" y="9.8" width="4" height="4.5" rx="2"/><rect x="10" y="16" width="4" height="4.5" rx="2"/></svg>' },
+    { label: "Sliders", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2" fill="currentColor"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2" fill="currentColor"/></svg>' },
+    { label: "Ring 3-Dots", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9.5"/><circle cx="8" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="16" cy="12" r="1.4" fill="currentColor"/></svg>' },
+    { label: "Sparkle Dots", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg>' },
+    { label: "9-Dot Matrix", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5.5" cy="5.5" r="1.7"/><circle cx="12" cy="5.5" r="1.7"/><circle cx="18.5" cy="5.5" r="1.7"/><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/><circle cx="5.5" cy="18.5" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/><circle cx="18.5" cy="18.5" r="1.7"/></svg>' },
+    { label: "Square 3-Dots", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="8" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="16" r="1.4" fill="currentColor"/></svg>' },
+    { label: "Eye Details", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>' },
+    { label: "Layers", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12,3 21,8 12,13 3,8"/><polyline points="3 12 12 17 21 12"/><polyline points="3 16 12 21 21 16"/></svg>' },
+    { label: "Music Info", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>' },
+    { label: "Hexa Dots", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="4.5" r="1.8"/><circle cx="18.5" cy="8.2" r="1.8"/><circle cx="18.5" cy="15.8" r="1.8"/><circle cx="12" cy="19.5" r="1.8"/><circle cx="5.5" cy="15.8" r="1.8"/><circle cx="5.5" cy="8.2" r="1.8"/></svg>' },
+    { label: "Wave Dots", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5" cy="14" r="2.1"/><circle cx="12" cy="9.5" r="2.1"/><circle cx="19" cy="14" r="2.1"/></svg>' },
+    { label: "Plus Details", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>' },
+    { label: "Bookmark", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 4h12v16l-6-4-6 4V4z"/></svg>' },
+    { label: "Crown Dots", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5" cy="10" r="1.8"/><circle cx="12" cy="6" r="2.2"/><circle cx="19" cy="10" r="1.8"/><rect x="5" y="15" width="14" height="3" rx="1.5"/></svg>' }
+];
+const HE_PHOTO_MENU_TEMPLATES = buildHe60Templates("pmenu_tpl", "Photo Menu", "ফটো মেনু", (i) => {
+    const svgObj = HE_PHOTO_MENU_SVGS[i % HE_PHOTO_MENU_SVGS.length];
+    const mode = Math.floor(i / HE_PHOTO_MENU_SVGS.length);
+    const btnRadii = ["50%", "14px", "18px 4px 18px 4px"];
+    const boxRadii = ["0 16px 0 0", "18px", "22px 22px 0 0"];
+    return {
+        nameEn: `${svgObj.label} #${i + 1}`,
+        nameBn: `${svgObj.label} #${i + 1}`,
+        svg: svgObj.svg,
+        radius: btnRadii[mode % btnRadii.length],
+        boxRadius: boxRadii[mode % boxRadii.length],
+        blur: 14 + mode * 4,
+        borderStyle: mode === 2 ? "2px double" : "2px solid"
+    };
+});
+
+// ===== 7. PHOTO CAPTION: 60 DISTINCT CAPTION DISPLAY STYLES =====
+const HE_CAPTION_STYLE_VARIANTS = [
+    { label: "Frosted Pill", bg: "rgba(255,255,255,0.14)", border: "1.5px solid rgba(255,255,255,0.45)", radius: "999px", shadow: "0 6px 20px rgba(0,0,0,0.35)" },
+    { label: "Neon Edge", bg: "rgba(15,23,42,0.55)", border: "1.5px solid var(--accent)", radius: "14px", shadow: "0 0 18px var(--accent)" },
+    { label: "Quote Accent", bg: "rgba(255,255,255,0.1)", border: "none", borderLeft: "4px solid var(--accent)", radius: "6px 16px 16px 6px", shadow: "0 4px 16px rgba(0,0,0,0.3)" },
+    { label: "Crystal Glass", bg: "rgba(255,255,255,0.2)", border: "1px solid rgba(255,255,255,0.65)", radius: "18px 4px 18px 4px", shadow: "0 8px 26px rgba(255,255,255,0.18)" },
+    { label: "Minimal Shadow", bg: "transparent", border: "none", radius: "0px", shadow: "none", textShadow: "0 2px 12px rgba(0,0,0,0.9)" },
+    { label: "Double Rim", bg: "rgba(15,23,42,0.48)", border: "3px double rgba(255,255,255,0.6)", radius: "16px", shadow: "0 6px 22px rgba(0,0,0,0.4)" },
+    { label: "Gradient Badge", bg: "linear-gradient(135deg, rgba(244,114,182,0.28), rgba(251,146,60,0.28))", border: "1.5px solid rgba(255,255,255,0.5)", radius: "22px", shadow: "0 6px 20px rgba(244,114,182,0.3)" },
+    { label: "Underline Glow", bg: "rgba(0,0,0,0.35)", border: "none", borderBottom: "2.5px solid var(--accent)", radius: "10px 10px 4px 4px", shadow: "0 4px 14px rgba(0,0,0,0.35)" },
+    { label: "Dashed Frame", bg: "rgba(255,255,255,0.12)", border: "1.5px dashed rgba(255,255,255,0.65)", radius: "12px", shadow: "0 4px 16px rgba(0,0,0,0.28)" },
+    { label: "Royal Halo", bg: "rgba(15,23,42,0.62)", border: "1.5px solid #fde047", radius: "999px", shadow: "0 0 20px rgba(253,224,71,0.35)" }
+];
+const HE_PHOTO_CAPTION_TEMPLATES = buildHe60Templates("pcap_tpl", "Photo Caption", "ফটো ক্যাপশন", (i) => {
+    const v = HE_CAPTION_STYLE_VARIANTS[i % HE_CAPTION_STYLE_VARIANTS.length];
+    const tier = Math.floor(i / HE_CAPTION_STYLE_VARIANTS.length);
+    const letterSpacings = ["0px", "0.5px", "1px", "0.3px", "0.8px", "1.2px"];
+    const blurs = [8, 12, 16, 20, 10, 14];
+    return {
+        nameEn: `${v.label} #${i + 1}`,
+        nameBn: `${v.label} #${i + 1}`,
+        bg: v.bg,
+        border: v.border,
+        borderLeft: v.borderLeft || "",
+        borderBottom: v.borderBottom || "",
+        radius: v.radius,
+        shadow: v.shadow,
+        textShadow: v.textShadow || "0 1px 4px rgba(0,0,0,0.5)",
+        letterSpacing: letterSpacings[tier % letterSpacings.length],
+        blur: blurs[tier % blurs.length]
+    };
+});
+
+// ===== 8. SWIPE ANIMATION: 15 DISTINCT ANIMATED HINT DESIGNS x 4 SPEEDS/STYLES = 60 UNIQUE ANIMATIONS =====
+const HE_SWIPE_ANIM_VARIANTS = [
+    { label: "Hand Slide", animName: "heSwipeGlide", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8l-1.5-1.5a2 2 0 0 0-2.8 2.8l4.8 4.8A4 4 0 0 0 9.3 21H15a4 4 0 0 0 4-4v-4a2 2 0 0 0-2-2h-1z"/></svg>' },
+    { label: "Arrow Glide", animName: "heSwipeGlide", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>' },
+    { label: "Twin Chevron", animName: "heSwipeFlow", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 7 11 12 6 17"/><polyline points="13 7 18 12 13 17"/></svg>' },
+    { label: "Bidirectional", animName: "heSwipeBounce", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 8 3 12 7 16"/><line x1="3" y1="12" x2="21" y2="12"/><polyline points="17 8 21 12 17 16"/></svg>' },
+    { label: "Wave Trail", animName: "heSwipeWave", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M3 12c2.5-3 4.5 3 7 0s4.5-3 7 0"/><polyline points="15 8 20 12 15 16"/></svg>' },
+    { label: "Pulse Ripple", animName: "heSwipePulse", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8.5" stroke-dasharray="3 3"/></svg>' },
+    { label: "Dot Trail", animName: "heSwipeGlide", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="10" cy="12" r="1.5" fill="currentColor"/><polyline points="14 7 19 12 14 17"/></svg>' },
+    { label: "Elastic Pull", animName: "heSwipeElastic", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12h12"/><polygon points="15,7 21,12 15,17" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Sparkle Sweep", animName: "heSwipeFloat", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>' },
+    { label: "Pendulum", animName: "heSwipePendulum", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 16a8 8 0 0 1 12 0"/><polyline points="15 13 18 16 14 18"/></svg>' },
+    { label: "Capsule Glide", animName: "heSwipeFlow", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="12" rx="6"/><polyline points="10 9 14 12 10 15"/></svg>' },
+    { label: "Zigzag Slide", animName: "heSwipeBounce", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 8 10 12 14 16 10 20 14"/></svg>' },
+    { label: "Infinity Glide", animName: "heSwipeWave", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M18.18 8c5.1 0 5.1 8 0 8-5.1 0-7.13-8-12.74-8-4.58 0-4.58 8 0 8 5.61 0 7.64-8 12.74-8z"/></svg>' },
+    { label: "Orbit Slide", animName: "heSwipePulse", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M9 12h6M13 9l3 3-3 3"/></svg>' },
+    { label: "Neon Streak", animName: "heSwipeElastic", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="3" y1="9" x2="15" y2="9"/><line x1="6" y1="15" x2="19" y2="15"/><polyline points="15 11 19 15 15 19"/></svg>' }
+];
+const HE_SWIPE_ANIM_TEMPLATES = buildHe60Templates("swipe_tpl", "Swipe Anim", "সোয়াইপ অ্যানিমেশন", (i) => {
+    const v = HE_SWIPE_ANIM_VARIANTS[i % HE_SWIPE_ANIM_VARIANTS.length];
+    const tier = Math.floor(i / HE_SWIPE_ANIM_VARIANTS.length);
+    const durations = ["1.2s", "1.6s", "2.1s", "0.95s"];
+    const pillRadii = ["999px", "14px", "18px 4px 18px 4px", "10px"];
+    return {
+        nameEn: `${v.label} #${i + 1}`,
+        nameBn: `${v.label} #${i + 1}`,
+        svg: v.svg,
+        animName: v.animName,
+        duration: durations[tier % durations.length],
+        radius: pillRadii[tier % pillRadii.length]
+    };
+});
+
+// ===== 9. HOME HEADING INDICATOR ICON: 20 DISTINCT SVGs x 3 ANIMATIONS = 60 UNIQUE DESIGNS (ONLY THE INDICATOR SPAN!) =====
+const HE_HEADING_ICON_SVGS = [
+    { label: "Classic Play", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>' },
+    { label: "Sleek Chevron", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 16 12 9 18"/></svg>' },
+    { label: "Double Chevron", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 7 11 12 6 17"/><polyline points="13 7 18 12 13 17"/></svg>' },
+    { label: "Lightning Bolt", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><polygon points="13,2 4,14 11,14 10,22 20,10 13,10"/></svg>' },
+    { label: "4-Pt Sparkle", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg>' },
+    { label: "Diamond Gem", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><polygon points="12,2 21,12 12,22 3,12"/></svg>' },
+    { label: "Star Pulse", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><polygon points="12,2 15.1,8.5 22,9.3 17,14.1 18.2,21 12,17.7 5.8,21 7,14.1 2,9.3 8.9,8.5"/></svg>' },
+    { label: "Flame Tip", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 2c1.5 4 5 6 5 10.5A5.5 5.5 0 0 1 6.5 18C6.5 13 10 9.5 12 2z"/></svg>' },
+    { label: "Arrow Pointer", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg>' },
+    { label: "Orbit Dot", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>' },
+    { label: "Hexagon Play", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12,2.5 20.5,7.2 20.5,16.8 12,21.5 3.5,16.8 3.5,7.2"/><polygon points="10,8.5 16,12 10,15.5" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Rocket Tip", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M4 12l16-7-4 7 4 7-16-7z"/></svg>' },
+    { label: "Prism Triangle", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><polygon points="6,4 20,12 6,20"/></svg>' },
+    { label: "Wave Arrow", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M3 12c2.5-3 4.5 3 7 0s4.5-3 7 0"/><polyline points="15 8 20 12 15 16"/></svg>' },
+    { label: "Target Ring", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>' },
+    { label: "Crown Tip", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 18h18v2H3v-2zm0-2l2-9 5 4 2-6 2 6 5-4 2 9H3z"/></svg>' },
+    { label: "Infinity", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M18.18 8c5.1 0 5.1 8 0 8-5.1 0-7.13-8-12.74-8-4.58 0-4.58 8 0 8 5.61 0 7.64-8 12.74-8z"/></svg>' },
+    { label: "Equalizer", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="6" y1="19" x2="6" y2="10"/><line x1="12" y1="19" x2="12" y2="4"/><line x1="18" y1="19" x2="18" y2="13"/></svg>' },
+    { label: "Ring Play", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9.5"/><polygon points="10,8 16.5,12 10,16" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Ribbon Pointer", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M4 6h10l6 6-6 6H4l5-6-5-6z"/></svg>' }
+];
+const HE_HOME_HEADING_ICON_TEMPLATES = buildHe60Templates("hicon_tpl", "Heading Icon", "হেডিং আইকন", (i) => {
+    const svgObj = HE_HEADING_ICON_SVGS[i % HE_HEADING_ICON_SVGS.length];
+    const mode = Math.floor(i / HE_HEADING_ICON_SVGS.length);
+    const anims = [
+        "heSwipeGlide 1.6s ease-in-out infinite",
+        "heSoftFloatPulse 1.8s ease-in-out infinite",
+        "heSwipeBounce 1.4s ease-in-out infinite"
+    ];
+    return {
+        nameEn: `${svgObj.label} #${i + 1}`,
+        nameBn: `${svgObj.label} #${i + 1}`,
+        svg: svgObj.svg,
+        anim: anims[mode % anims.length]
+    };
+});
+
 function getHeUiTemplateListForTarget(target) {
     if (target === "searchBar") return HE_SEARCH_TEMPLATES;
     if (target === "backToTop") return HE_BTT_TEMPLATES;
     if (target === "topMenu") return HE_TOP_MENU_TEMPLATES;
+    if (target === "playBtn") return HE_PLAY_BTN_TEMPLATES;
+    if (target === "popupPlayer") return HE_POPUP_TEMPLATES;
+    if (target === "backBtn") return HE_BACK_BTN_TEMPLATES;
+    if (target === "closeBtn") return HE_CLOSE_BTN_TEMPLATES;
+    if (target === "navArrow") return HE_NAV_ARROW_TEMPLATES;
+    if (target === "photoMenuBtn") return HE_PHOTO_MENU_TEMPLATES;
+    if (target === "photoCaption") return HE_PHOTO_CAPTION_TEMPLATES;
+    if (target === "swipeAnim") return HE_SWIPE_ANIM_TEMPLATES;
+    if (target === "homeHeadingIcon" || target === "homeHeadings") return HE_HOME_HEADING_ICON_TEMPLATES;
     return HE_MENU_THANK_TEMPLATES;
 }
 const HE_MENU_ICON_SVGS = [
@@ -22072,6 +23128,89 @@ function renderHeUiLivePreview() {
             </div>
             ${statusBadge}
         `;
+    } else if (heActiveUiTarget === "playBtn") {
+        const tpl = HE_PLAY_BTN_TEMPLATES.find(x => x.id === activeId) || HE_PLAY_BTN_TEMPLATES[0];
+        stage.innerHTML = `
+            <div style="position:relative;width:190px;height:106px;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,#0f172a,#7c2d12,#be185d);display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.22);">
+                <div style="width:54px;height:54px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.22);border:${tpl.borderFull || "2px solid rgba(255,255,255,0.85)"};border-radius:${tpl.radius};backdrop-filter:blur(${tpl.blur}px);color:#fff;box-shadow:${tpl.shadow};animation:${tpl.anim || "none"};">${tpl.svg}</div>
+            </div>
+            ${statusBadge}
+        `;
+    } else if (heActiveUiTarget === "popupPlayer") {
+        const tpl = HE_POPUP_TEMPLATES.find(x => x.id === activeId) || HE_POPUP_TEMPLATES[0];
+        stage.innerHTML = `
+            <div style="width:220px;padding:8px;background:rgba(15,23,42,0.55);border:${tpl.borderStyle} rgba(255,255,255,0.45);border-radius:${tpl.radius};backdrop-filter:blur(${tpl.blur}px);box-shadow:${tpl.shadow};">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:800;margin-bottom:6px;padding:0 4px;">
+                    <span>❐ ${isBN ? "পপআপ প্লেয়ার" : "Popup Player"}</span>
+                    <span>✕</span>
+                </div>
+                <div style="width:100%;height:68px;border-radius:8px;background:linear-gradient(135deg,#1e293b,#f59e0b);display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;">▶</div>
+            </div>
+            ${statusBadge}
+        `;
+    } else if (heActiveUiTarget === "backBtn") {
+        const tpl = HE_BACK_BTN_TEMPLATES.find(x => x.id === activeId) || HE_BACK_BTN_TEMPLATES[0];
+        stage.innerHTML = `
+            <div style="width:50px;height:50px;display:inline-flex;align-items:center;justify-content:center;background:var(--card-bg, rgba(255,255,255,0.16));border:${tpl.borderStyle} var(--accent, currentColor);color:var(--accent, #f59e0b);border-radius:${tpl.radius};backdrop-filter:blur(${tpl.blur}px);box-shadow:${tpl.shadow};">${tpl.svg}</div>
+            ${statusBadge}
+        `;
+    } else if (heActiveUiTarget === "closeBtn") {
+        const tpl = HE_CLOSE_BTN_TEMPLATES.find(x => x.id === activeId) || HE_CLOSE_BTN_TEMPLATES[0];
+        stage.innerHTML = `
+            <div style="width:50px;height:50px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg, rgba(244,114,182,0.3), rgba(251,146,60,0.3));border:${tpl.borderStyle} var(--accent, #fff);color:#fff;border-radius:${tpl.radius};backdrop-filter:blur(${tpl.blur}px);box-shadow:${tpl.shadow};">${tpl.svg}</div>
+            ${statusBadge}
+        `;
+    } else if (heActiveUiTarget === "navArrow") {
+        const tpl = HE_NAV_ARROW_TEMPLATES.find(x => x.id === activeId) || HE_NAV_ARROW_TEMPLATES[0];
+        const boxCss = tpl.finish === "floating"
+            ? "padding:8px;color:#fff;"
+            : `width:44px;height:44px;background:rgba(255,255,255,0.16);border:1.5px solid rgba(255,255,255,0.55);border-radius:${tpl.radius};backdrop-filter:blur(10px);color:#fff;`;
+        stage.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;width:220px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#0f172a,#312e81);">
+                <span style="display:inline-flex;align-items:center;justify-content:center;${boxCss}">${tpl.prevSvg}</span>
+                <span style="font-size:11px;opacity:0.75;color:#fff;">${isBN ? "ছবি প্রিভিউ" : "Photo"}</span>
+                <span style="display:inline-flex;align-items:center;justify-content:center;${boxCss}">${tpl.nextSvg}</span>
+            </div>
+            ${statusBadge}
+        `;
+    } else if (heActiveUiTarget === "photoMenuBtn") {
+        const tpl = HE_PHOTO_MENU_TEMPLATES.find(x => x.id === activeId) || HE_PHOTO_MENU_TEMPLATES[0];
+        stage.innerHTML = `
+            <div style="display:flex;align-items:center;gap:14px;">
+                <div style="width:46px;height:46px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg, rgba(244,114,182,0.3), rgba(251,146,60,0.3));border:${tpl.borderStyle} var(--accent, #fff);color:#fff;border-radius:${tpl.radius};backdrop-filter:blur(${tpl.blur}px);">${tpl.svg}</div>
+                <div style="width:130px;padding:8px 10px;background:var(--bg-color, rgba(15,23,42,0.8));border:2px solid var(--accent, #f59e0b);border-radius:${tpl.boxRadius};backdrop-filter:blur(${tpl.blur}px);font-size:11px;font-weight:700;">
+                    <div>${isBN ? "মেনু বক্স" : "Menu Box"}</div>
+                    <div style="font-size:9px;opacity:0.7;margin-top:2px;">Date · Audio · Save</div>
+                </div>
+            </div>
+            ${statusBadge}
+        `;
+    } else if (heActiveUiTarget === "photoCaption") {
+        const tpl = HE_PHOTO_CAPTION_TEMPLATES.find(x => x.id === activeId) || HE_PHOTO_CAPTION_TEMPLATES[0];
+        stage.innerHTML = `
+            <div style="padding:7px 16px;font-size:12px;font-weight:700;color:#fff;background:${tpl.bg};border:${tpl.border};${tpl.borderLeft ? "border-left:" + tpl.borderLeft + ";" : ""}${tpl.borderBottom ? "border-bottom:" + tpl.borderBottom + ";" : ""}border-radius:${tpl.radius};backdrop-filter:blur(${tpl.blur}px);box-shadow:${tpl.shadow};text-shadow:${tpl.textShadow};letter-spacing:${tpl.letterSpacing};">
+                ${isBN ? "হানি এন্টারটেইনমেন্ট — ক্যাপশন" : "Honey Entertainment — Caption"}
+            </div>
+            ${statusBadge}
+        `;
+    } else if (heActiveUiTarget === "swipeAnim") {
+        const tpl = HE_SWIPE_ANIM_TEMPLATES.find(x => x.id === activeId) || HE_SWIPE_ANIM_TEMPLATES[0];
+        stage.innerHTML = `
+            <div style="display:inline-flex;align-items:center;gap:8px;padding:7px 16px;border-radius:${tpl.radius};background:rgba(15,23,42,0.55);border:1.5px solid rgba(255,255,255,0.45);color:#fff;font-size:12px;font-weight:700;">
+                <span>${isBN ? "সোয়াইপ" : "Swipe"}</span>
+                <span style="display:inline-flex;align-items:center;animation:${tpl.animName} ${tpl.duration} ease-in-out infinite;">${tpl.svg}</span>
+            </div>
+            ${statusBadge}
+        `;
+    } else if (heActiveUiTarget === "homeHeadingIcon" || heActiveUiTarget === "homeHeadings") {
+        const tpl = HE_HOME_HEADING_ICON_TEMPLATES.find(x => x.id === activeId) || HE_HOME_HEADING_ICON_TEMPLATES[0];
+        stage.innerHTML = `
+            <div style="display:inline-flex;align-items:center;gap:10px;font-size:15px;font-weight:900;">
+                <span style="display:inline-flex;align-items:center;color:var(--accent, #f59e0b);animation:${tpl.anim};">${tpl.svg}</span>
+                <span>${isBN ? "রিলস ভিডিও :-" : "Reels Video :-"}</span>
+            </div>
+            ${statusBadge}
+        `;
     } else {
         const tpl = HE_MENU_THANK_TEMPLATES.find(x => x.id === activeId) || HE_MENU_THANK_TEMPLATES[0];
         stage.innerHTML = `
@@ -22097,10 +23236,20 @@ function renderHeUiStylesPanel() {
             const isApp = cur.templateId === p.id;
             let iconHtml = `<span class="he-tpl-shape-mini" style="border-radius:${p.radius || "16px"};border:${p.borderStyle || "1px solid"} currentColor;${p.clip ? "clip-path:" + p.clip + ";" : ""}"></span>`;
             if (heActiveUiTarget === "searchBar" && p.icon) iconHtml = `<span class="he-tpl-mini-icon">${HE_SEARCH_ICON_SVGS[p.icon] || ""}</span>`;
-            if (heActiveUiTarget === "backToTop" && p.icon) iconHtml = `<span class="he-tpl-mini-icon" style="animation:${p.anim || "none"};">${HE_BTT_ICON_SVGS[p.icon] || ""}</span>`;
-            if (heActiveUiTarget === "topMenu") {
+            else if (heActiveUiTarget === "backToTop" && p.icon) iconHtml = `<span class="he-tpl-mini-icon" style="animation:${p.anim || "none"};">${HE_BTT_ICON_SVGS[p.icon] || ""}</span>`;
+            else if (heActiveUiTarget === "topMenu") {
                 const mIcon = getHeMenuIconForTplIdx(idx);
                 iconHtml = `<span class="he-tpl-mini-icon">${mIcon.svg}</span>`;
+            } else if (heActiveUiTarget === "playBtn" || heActiveUiTarget === "backBtn" || heActiveUiTarget === "closeBtn" || heActiveUiTarget === "photoMenuBtn") {
+                iconHtml = `<span class="he-tpl-mini-icon">${p.svg || ""}</span>`;
+            } else if (heActiveUiTarget === "navArrow") {
+                iconHtml = `<span class="he-tpl-mini-icon" style="gap:2px;">${p.prevSvg || ""}${p.nextSvg || ""}</span>`;
+            } else if (heActiveUiTarget === "swipeAnim") {
+                iconHtml = `<span class="he-tpl-mini-icon" style="animation:${p.animName} ${p.duration} ease-in-out infinite;">${p.svg || ""}</span>`;
+            } else if (heActiveUiTarget === "homeHeadingIcon" || heActiveUiTarget === "homeHeadings") {
+                iconHtml = `<span class="he-tpl-mini-icon" style="animation:${p.anim};">${p.svg || ""}</span>`;
+            } else if (heActiveUiTarget === "photoCaption") {
+                iconHtml = `<span style="display:inline-block;padding:2px 8px;font-size:10px;background:${p.bg};border:${p.border};border-radius:${p.radius};">Aa</span>`;
             }
             return `
                 <button type="button" class="he-tpl-chip ${isSel ? "selected" : ""} ${isApp ? "applied" : ""}" onclick="selectHeUiTemplate('${p.id}')" style="border-radius:${p.radius || "16px"};${p.clip ? "clip-path:" + p.clip + ";" : ""}" title="${isBN ? p.nameBn : p.nameEn}">
@@ -22318,7 +23467,16 @@ function ensureHeCustomStyleTag() {
 
 function renderHeAllDynamicCss() {
     const tag = ensureHeCustomStyleTag();
-    let css = "";
+    let css = `
+    @keyframes heSwipeGlide { 0%,100%{transform:translateX(0);opacity:0.75} 50%{transform:translateX(10px);opacity:1} }
+    @keyframes heSwipeFlow { 0%{transform:translateX(-6px);opacity:0.4} 50%{transform:translateX(6px);opacity:1} 100%{transform:translateX(12px);opacity:0.4} }
+    @keyframes heSwipeBounce { 0%,100%{transform:translateX(-5px)} 50%{transform:translateX(7px)} }
+    @keyframes heSwipeWave { 0%,100%{transform:translate(0,0)} 25%{transform:translate(5px,-3px)} 75%{transform:translate(-4px,3px)} }
+    @keyframes heSwipePulse { 0%,100%{transform:scale(0.92);opacity:0.7} 50%{transform:scale(1.14);opacity:1} }
+    @keyframes heSwipeElastic { 0%,100%{transform:translateX(0) scaleX(1)} 45%{transform:translateX(10px) scaleX(1.12)} }
+    @keyframes heSwipeFloat { 0%,100%{transform:translateY(0) rotate(0deg)} 50%{transform:translateY(-4px) rotate(10deg)} }
+    @keyframes heSwipePendulum { 0%,100%{transform:rotate(-10deg)} 50%{transform:rotate(10deg)} }
+    `;
     const dual = (typeof heLiveConfig !== "undefined" && heLiveConfig.dualBtnStyle) ? heLiveConfig.dualBtnStyle : null;
     if (dual && dual.enabled && dual.templateId) {
         const t = HE_DUAL_TEMPLATES.find(x => x.id === dual.templateId);
@@ -22417,8 +23575,230 @@ function renderHeAllDynamicCss() {
             }`;
         }
     }
+    if (ui.playBtn && ui.playBtn.enabled && ui.playBtn.templateId) {
+        const t = HE_PLAY_BTN_TEMPLATES.find(x => x.id === ui.playBtn.templateId);
+        if (t) {
+            css += `
+            body .bh-full-center-btn {
+                border-radius: ${t.radius} !important;
+                border: ${t.borderFull || "2px solid rgba(255,255,255,0.85)"} !important;
+                backdrop-filter: blur(${t.blur}px) !important;
+                -webkit-backdrop-filter: blur(${t.blur}px) !important;
+                box-shadow: ${t.shadow} !important;
+                animation: ${t.anim || "none"} !important;
+            }`;
+        }
+    }
+    if (ui.popupPlayer && ui.popupPlayer.enabled && ui.popupPlayer.templateId) {
+        const t = HE_POPUP_TEMPLATES.find(x => x.id === ui.popupPlayer.templateId);
+        if (t) {
+            css += `
+            body .bh-popup-card, body #welcomeVideoModal.popup-mode .welcome-video-content, body #bhFullPopupModal, body #rockPopupModal {
+                border-radius: ${t.radius} !important;
+                border-style: ${t.borderStyle.replace(/^[0-9.]+px\s*/, "")} !important;
+                backdrop-filter: blur(${t.blur}px) saturate(160%) !important;
+                -webkit-backdrop-filter: blur(${t.blur}px) saturate(160%) !important;
+                box-shadow: ${t.shadow} !important;
+            }`;
+        }
+    }
+    if (ui.backBtn && ui.backBtn.enabled && ui.backBtn.templateId) {
+        const t = HE_BACK_BTN_TEMPLATES.find(x => x.id === ui.backBtn.templateId);
+        if (t) {
+            css += `
+            body .back-button {
+                border-radius: ${t.radius} !important;
+                border-style: ${t.borderStyle.replace(/^[0-9.]+px\s*/, "")} !important;
+                backdrop-filter: blur(${t.blur}px) !important;
+                -webkit-backdrop-filter: blur(${t.blur}px) !important;
+                box-shadow: ${t.shadow} !important;
+            }`;
+        }
+    }
+    if (ui.closeBtn && ui.closeBtn.enabled && ui.closeBtn.templateId) {
+        const t = HE_CLOSE_BTN_TEMPLATES.find(x => x.id === ui.closeBtn.templateId);
+        if (t) {
+            css += `
+            body #fullscreenOverlay .close-btn,
+            body .close-video-btn,
+            body .welcome-video-modal-close,
+            body #bhFullPopupCloseBtn,
+            body #rockPopupCloseBtn,
+            body #popupMiniCloseBtn {
+                border-radius: ${t.radius} !important;
+                border-style: ${t.borderStyle.replace(/^[0-9.]+px\s*/, "")} !important;
+                backdrop-filter: blur(${t.blur}px) !important;
+                -webkit-backdrop-filter: blur(${t.blur}px) !important;
+                box-shadow: ${t.shadow} !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+            }`;
+        }
+    }
+    if (ui.navArrow && ui.navArrow.enabled && ui.navArrow.templateId) {
+        const t = HE_NAV_ARROW_TEMPLATES.find(x => x.id === ui.navArrow.templateId);
+        if (t) {
+            css += `
+            body #fullscreenOverlay .nav-btn {
+                transform: translateY(-50%) scaleX(1) !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                border-radius: ${t.radius} !important;
+                ${t.finish !== "floating" ? "width:46px !important;height:46px !important;padding:0 !important;background:rgba(255,255,255,0.16) !important;border:1.5px solid rgba(255,255,255,0.5) !important;backdrop-filter:blur(10px) !important;-webkit-backdrop-filter:blur(10px) !important;" : ""}
+            }
+            body #fullscreenOverlay .nav-btn:hover {
+                transform: translateY(-50%) scale(1.12) !important;
+            }`;
+        }
+    }
+    if (ui.photoMenuBtn && ui.photoMenuBtn.enabled && ui.photoMenuBtn.templateId) {
+        const t = HE_PHOTO_MENU_TEMPLATES.find(x => x.id === ui.photoMenuBtn.templateId);
+        if (t) {
+            css += `
+            body #fullscreenOverlay .three-dot-btn {
+                border-radius: ${t.radius} !important;
+                border-style: ${t.borderStyle.replace(/^[0-9.]+px\s*/, "")} !important;
+                backdrop-filter: blur(${t.blur}px) !important;
+                -webkit-backdrop-filter: blur(${t.blur}px) !important;
+                color: var(--text-color) !important;
+            }
+            body #photoDetailsMenu {
+                border-top-right-radius: ${t.boxRadius.split(" ")[1] || "16px"} !important;
+                border-radius: ${t.boxRadius} !important;
+                backdrop-filter: blur(${t.blur}px) !important;
+                -webkit-backdrop-filter: blur(${t.blur}px) !important;
+            }`;
+        }
+    }
+    if (ui.photoCaption && ui.photoCaption.enabled && ui.photoCaption.templateId) {
+        const t = HE_PHOTO_CAPTION_TEMPLATES.find(x => x.id === ui.photoCaption.templateId);
+        if (t) {
+            css += `
+            body #fullscreenOverlay #fullscreenCaption {
+                background: ${t.bg} !important;
+                border: ${t.border} !important;
+                ${t.borderLeft ? "border-left: " + t.borderLeft + " !important;" : ""}
+                ${t.borderBottom ? "border-bottom: " + t.borderBottom + " !important;" : ""}
+                border-radius: ${t.radius} !important;
+                backdrop-filter: blur(${t.blur}px) !important;
+                -webkit-backdrop-filter: blur(${t.blur}px) !important;
+                box-shadow: ${t.shadow} !important;
+                text-shadow: ${t.textShadow} !important;
+                letter-spacing: ${t.letterSpacing} !important;
+            }`;
+        }
+    }
+    if (ui.swipeAnim && ui.swipeAnim.enabled && ui.swipeAnim.templateId) {
+        const t = HE_SWIPE_ANIM_TEMPLATES.find(x => x.id === ui.swipeAnim.templateId);
+        if (t) {
+            css += `
+            body #swipeHint {
+                border-radius: ${t.radius} !important;
+            }
+            body #swipeHint .arrow-wrapper {
+                animation: ${t.animName} ${t.duration} ease-in-out infinite !important;
+                display: inline-flex !important;
+                align-items: center !important;
+            }`;
+        }
+    }
+    const hCfg = ui.homeHeadingIcon || ui.homeHeadings;
+    if (hCfg && hCfg.enabled && hCfg.templateId) {
+        const t = HE_HOME_HEADING_ICON_TEMPLATES.find(x => x.id === hCfg.templateId);
+        if (t) {
+            css += `
+            body .animated-title > span:first-child {
+                animation: ${t.anim} !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+            }`;
+        }
+    }
     tag.textContent = css;
 }
+
+function applyHeSvgIconsToSite() {
+    const ui = (typeof heLiveConfig !== "undefined" && heLiveConfig.uiStyles) ? heLiveConfig.uiStyles : {};
+
+    // 1. Back buttons
+    const bCfg = ui.backBtn || {};
+    const bTpl = (bCfg.enabled && bCfg.templateId) ? HE_BACK_BTN_TEMPLATES.find(x => x.id === bCfg.templateId) : null;
+    const defaultBackSvg = '<svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>';
+    document.querySelectorAll(".back-button").forEach(btn => {
+        btn.innerHTML = bTpl ? bTpl.svg : defaultBackSvg;
+    });
+
+    // 2. Close (×) buttons across the site
+    const cCfg = ui.closeBtn || {};
+    const cTpl = (cCfg.enabled && cCfg.templateId) ? HE_CLOSE_BTN_TEMPLATES.find(x => x.id === cCfg.templateId) : null;
+    const closeSel = "#fullscreenOverlay .close-btn, .close-video-btn, .welcome-video-modal-close, #bhFullPopupCloseBtn, #rockPopupCloseBtn, #popupMiniCloseBtn";
+    document.querySelectorAll(closeSel).forEach(btn => {
+        if (cTpl) {
+            btn.innerHTML = cTpl.svg;
+        } else {
+            btn.textContent = (btn.id === "popupMiniCloseBtn") ? "✕" : "×";
+        }
+    });
+
+    // 3. Photo Nav Arrows
+    const nCfg = ui.navArrow || {};
+    const nTpl = (nCfg.enabled && nCfg.templateId) ? HE_NAV_ARROW_TEMPLATES.find(x => x.id === nCfg.templateId) : null;
+    document.querySelectorAll("#fullscreenOverlay .nav-btn.prev").forEach(btn => {
+        btn.innerHTML = nTpl ? nTpl.prevSvg : "❮";
+    });
+    document.querySelectorAll("#fullscreenOverlay .nav-btn.next").forEach(btn => {
+        btn.innerHTML = nTpl ? nTpl.nextSvg : "❯";
+    });
+
+    // 4. Photo Three-Dot Menu button
+    const pmCfg = ui.photoMenuBtn || {};
+    const pmTpl = (pmCfg.enabled && pmCfg.templateId) ? HE_PHOTO_MENU_TEMPLATES.find(x => x.id === pmCfg.templateId) : null;
+    document.querySelectorAll("#fullscreenOverlay .three-dot-btn").forEach(btn => {
+        btn.innerHTML = pmTpl ? pmTpl.svg : '<span class="dot"></span><span class="dot"></span><span class="dot"></span>';
+    });
+
+    // 5. Swipe Hint SVG
+    const swCfg = ui.swipeAnim || {};
+    const swTpl = (swCfg.enabled && swCfg.templateId) ? HE_SWIPE_ANIM_TEMPLATES.find(x => x.id === swCfg.templateId) : null;
+    const swWrap = document.querySelector("#swipeHint .arrow-wrapper");
+    if (swWrap) {
+        swWrap.innerHTML = swTpl ? swTpl.svg : '<svg class="arrow-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    }
+
+    // 6. Home Heading Indicator Span ONLY (.animated-title > span:first-child)
+    const hCfg = ui.homeHeadingIcon || ui.homeHeadings || {};
+    const hTpl = (hCfg.enabled && hCfg.templateId) ? HE_HOME_HEADING_ICON_TEMPLATES.find(x => x.id === hCfg.templateId) : null;
+    document.querySelectorAll(".animated-title > span:first-child").forEach(sp => {
+        sp.innerHTML = hTpl ? hTpl.svg : "▶";
+    });
+
+    // 7. Play Buttons (.bh-full-center-btn excluding replay/pause)
+    const pCfg = ui.playBtn || {};
+    const pTpl = (pCfg.enabled && pCfg.templateId) ? HE_PLAY_BTN_TEMPLATES.find(x => x.id === pCfg.templateId) : null;
+    document.querySelectorAll(".bh-full-center-btn").forEach(btn => {
+        if (btn.id === "welcomeProReplayBtn" || btn.textContent.indexOf("↻") !== -1) return;
+        if (btn.textContent.indexOf("❚") !== -1 || btn.textContent.indexOf("⏸") !== -1) return;
+        btn.innerHTML = pTpl ? pTpl.svg : "▶";
+    });
+    if (!window._hePlayBtnObs && document.body && typeof MutationObserver !== "undefined") {
+        window._hePlayBtnObs = new MutationObserver(() => {
+            const curP = (heLiveConfig && heLiveConfig.uiStyles && heLiveConfig.uiStyles.playBtn) || {};
+            if (!curP.enabled || !curP.templateId) return;
+            const curTpl = HE_PLAY_BTN_TEMPLATES.find(x => x.id === curP.templateId);
+            if (!curTpl) return;
+            document.querySelectorAll(".bh-full-center-btn").forEach(btn => {
+                if (btn.id === "welcomeProReplayBtn" || btn.textContent.indexOf("↻") !== -1) return;
+                if (btn.textContent.indexOf("❚") !== -1 || btn.textContent.indexOf("⏸") !== -1) return;
+                if (!btn.querySelector("svg")) btn.innerHTML = curTpl.svg;
+            });
+        });
+        window._hePlayBtnObs.observe(document.body, { childList: true, subtree: true });
+    }
+}
+
 function applyHeTopMenuIconEnhancement() {
     const btn = document.getElementById("menuBtn");
     if (!btn) return;
@@ -22442,6 +23822,7 @@ function applyHeUiStylesToSite() {
     applyHeSearchBarEnhancements();
     applyHeBackToTopEnhancements();
     applyHeTopMenuIconEnhancement();
+    applyHeSvgIconsToSite();
 }
 function applyHeNewTabsLangUI() {
     const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
@@ -22449,6 +23830,29 @@ function applyHeNewTabsLangUI() {
     setTxt("heTabFilters", "🎛️ Filter Bar", "🎛️ ফিল্টার বার");
     setTxt("heTabDualBtn", "🔘 Button Style", "🔘 বাটন স্টাইল");
     setTxt("heTabUiStyles", "✨ UI Styles", "✨ ইউআই স্টাইল");
+    setTxt("heUiTabPlayBtn", "▶️ Play Buttons (60)", "▶️ প্লে বাটন (৬০)");
+    setTxt("heUiTabPopup", "❐ Popup Player (60)", "❐ পপআপ প্লেয়ার (৬০)");
+    setTxt("heUiTabBackBtn", "⬅️ Back Button (60)", "⬅️ ব্যাক বাটন (৬০)");
+    setTxt("heUiTabCloseBtn", "✕ Close (×) Buttons (60)", "✕ ক্লোজ (×) বাটন (৬০)");
+    setTxt("heUiTabNavArrow", "❮❯ Photo Arrows (60)", "❮❯ ফটো অ্যারো (৬০)");
+    setTxt("heUiTabPhotoMenu", "⋮ Photo Menu (60)", "⋮ ফটো মেনু (৬০)");
+    setTxt("heUiTabPhotoCaption", "💬 Photo Caption (60)", "💬 ফটো ক্যাপশন (৬০)");
+    setTxt("heUiTabSwipeAnim", "👆 Swipe Animation (60)", "👆 সোয়াইপ অ্যানিমেশন (৬০)");
+    setTxt("heUiTabHeadings", "▶ Heading Icon (60)", "▶ হেডিং আইকন (৬০)");
+    setTxt("admTitleDualBtn", "🔘 54 Home Triple-Switch Glass & Shape Templates", "🔘 ৫৪টি হোম ট্রিপল-সুইচ গ্লাস ও শেপ টেমপ্লেট");
+    setTxt("admRockAddBtnText", "Add New Video", "নতুন ভিডিও যোগ");
+    setTxt("admRockAddFormTitle", "➕ Add New Rock Song Video", "➕ নতুন রক সং ভিডিও যোগ করুন");
+    setTxt("admLblRockNewLabelEn", "Top-Left Pill Title (EN)", "উপরের বাম পিল টাইটেল (EN)");
+    setTxt("admLblRockNewLabelBn", "Top-Left Pill Title (BN)", "উপরের বাম পিল টাইটেল (BN)");
+    setTxt("admLblRockNewEmbed", "Facebook Embed Code (<iframe ...>)", "Facebook Embed কোড (<iframe ...>)");
+    setTxt("admLblRockNewThumb", "Thumbnail URL", "থাম্বনেইল লিংক");
+    setTxt("admLblRockNewFs", "Allow Fullscreen", "ফুলস্ক্রিন অনুমতি দিন");
+    setTxt("admLblRockNewPopup", "Allow Popup", "পপআপ অনুমতি দিন");
+    setTxt("admLblRockNewBadge", "Show NEW Badge", "NEW ব্যাজ দেখান");
+    setTxt("admLblRockIsNew", "Show NEW Badge", "NEW ব্যাজ দেখান");
+    setTxt("admBtnAddRockVideo", "Publish Rock Song Video", "রক সং ভিডিও পাবলিশ করুন");
+    setTxt("admLblPhotoSongSource", "Photo Song Source (YouTube or Facebook)", "ছবির গানের সোর্স (YouTube বা Facebook)");
+    setTxt("admLblPhotoFb", "Facebook Song Embed Code (<iframe ...>)", "Facebook গানের Embed কোড (<iframe ...>)");
     setTxt("admWpBtnText", "Wallpaper", "ওয়ালপেপার");
     setTxt("admShortBtnText", "Add Reels", "রিলস যোগ");
     setTxt("admFullEpBtnText", "Add Episode", "পর্ব যোগ");
