@@ -19344,7 +19344,7 @@ async function admAddNewRockVideo() {
     const allowPop = Boolean(document.getElementById("admRockNewPopupToggle")?.checked);
     const isNew = Boolean(document.getElementById("admRockNewBadgeToggle")?.checked);
     const vList = getHeRockVideosList().map(x => Object.assign({}, x));
-    vList.unshift({ id: "rock_" + Date.now(), embed, thumb, labelEn, labelBn, allowFs, allowPopup, isNew });
+    vList.unshift({ id: "rock_" + Date.now(), embed, thumb, labelEn, labelBn, allowFs, allowPopup: allowPop, isNew });
     heLiveConfig.rockVideos = vList;
     heLiveConfig.rockSongEmbed = embed;
     heLiveConfig.rockSongThumb = thumb;
@@ -24191,6 +24191,7 @@ function applyHeUiStylesToSite() {
 function applyHeNewTabsLangUI() {
     const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
     const setTxt = (id, en, bn) => { const el = document.getElementById(id); if (el) el.textContent = isBN ? bn : en; };
+    const setTip = (id, txt) => { const el = document.getElementById(id); if (el) el.setAttribute("title", txt); };
     setTxt("heTabFilters", "🎛️ Filter Bar", "🎛️ ফিল্টার বার");
     setTxt("heTabDualBtn", "🔘 Button Style", "🔘 বাটন স্টাইল");
     setTxt("heTabUiStyles", "✨ UI Styles", "✨ ইউআই স্টাইল");
