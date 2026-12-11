@@ -3667,6 +3667,7 @@ body.light-mode .rock-comic-title {
     display: flex;
     flex-direction: column;
     align-items: center;
+    gap: 28px;
     padding: 0 12px;
 }
 .rock-song-showcase .bh-full-ep-wrapper {
@@ -3989,6 +3990,35 @@ body.light-mode .bh-full-ep-label {
     background: rgba(255, 255, 255, 0.96);
     border: 1.5px solid rgba(217, 119, 6, 0.72);
     box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
+}
+.rock-song-showcase .bh-full-ep-label,
+.he-rock-admin-card .bh-full-ep-label {
+    display: inline-flex;
+    align-self: flex-start;
+    position: relative;
+    padding: 6px 15px;
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 0.9px;
+    border-radius: 999px;
+    color: #fde047;
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 59, 0.94));
+    border: 2px solid #fb7185;
+    box-shadow: 0 0 0 2px rgba(251, 113, 133, 0.22), 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+body.honey-mode .rock-song-showcase .bh-full-ep-label,
+body.honey-mode .he-rock-admin-card .bh-full-ep-label {
+    color: #fef08a;
+    background: linear-gradient(135deg, #451a03, #7c2d12);
+    border: 2px solid #9f1239;
+    box-shadow: 0 0 0 2px rgba(194, 65, 12, 0.22), 0 4px 12px rgba(69, 26, 3, 0.28);
+}
+body.light-mode .rock-song-showcase .bh-full-ep-label,
+body.light-mode .he-rock-admin-card .bh-full-ep-label {
+    color: #1e1b4b;
+    background: linear-gradient(135deg, #fffbeb, #fff1f2);
+    border: 2px solid #be123c;
+    box-shadow: 0 0 0 2px rgba(180, 83, 9, 0.18), 0 4px 12px rgba(15, 23, 42, 0.14);
 }
 .bh-full-thumb-stage, .bh-full-player-stage {
     position: relative;
@@ -14221,8 +14251,11 @@ function renderRockSongSection() {
     if (rockPlayerMounted && document.getElementById('rockPlayerStage') && showcase.contains(document.getElementById('rockPlayerStage')) && !rockPopupActive) {
         return;
     }
+    const ct = (typeof heLiveConfig !== 'undefined' && heLiveConfig.customTitles) ? heLiveConfig.customTitles : {};
     showcase.innerHTML = vList.map((item, i) => {
-        const pillTxt = isBN ? (item.labelBn || item.labelEn || 'রক সং') : (item.labelEn || item.labelBn || 'Rock Song');
+        const pillTxt = isBN
+            ? ((i === 0 && ct.rockLabelBn && (!item.labelBn || item.labelBn === 'রক সং')) ? ct.rockLabelBn : (item.labelBn || item.labelEn || ct.rockLabelBn || 'রক সং'))
+            : ((i === 0 && ct.rockLabelEn && (!item.labelEn || item.labelEn === 'Rock Song')) ? ct.rockLabelEn : (item.labelEn || item.labelBn || ct.rockLabelEn || 'Rock Song'));
         const thumbUrl = (item.thumb || '').trim();
         const thumbHtml = thumbUrl
             ? `<img class="bh-full-thumb-img" src="${thumbUrl.replace(/"/g, '&quot;')}" alt="Rock Song Thumbnail" onerror="this.style.display='none'">`
@@ -14240,9 +14273,9 @@ function renderRockSongSection() {
                     ${newBadgeHtml}
                     <button type="button" class="bh-full-center-btn" id="rockCenterPlayBtn_${i}" onclick="event.stopPropagation(); playRockSongVideo(false, ${i})" title="${isBN ? 'রক সং প্লে করুন' : 'Play Rock Song'}">▶</button>
                </div>`;
-        return `
+             return `
             <div class="bh-full-ep-wrapper">
-                <div class="bh-full-ep-label">${String(pillTxt).replace(/</g, '&lt;')}</div>
+                <div class="bh-full-ep-label" style="display:inline-flex;" title="${String(pillTxt).replace(/"/g, '&quot;')}">${String(pillTxt).replace(/</g, '&lt;')}</div>
                 <div class="baahubali-full-ep-box has-video" id="rockSongPlayerContainer_${i}">${boxContent}</div>
             </div>
         `;
@@ -19226,6 +19259,8 @@ async function admSaveBaahubaliFullEp() {
 async function admSaveCustomTitles() {
     const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
     const gv = id => (document.getElementById(id)?.value || "").trim();
+    const rockLabelEn = gv("admTitleRockLabelEn");
+    const rockLabelBn = gv("admTitleRockLabelBn");
     heLiveConfig.customTitles = {
         bhHeadingEn: gv("admTitleBhHeadingEn"),
         bhHeadingBn: gv("admTitleBhHeadingBn"),
@@ -19233,11 +19268,25 @@ async function admSaveCustomTitles() {
         bhLabelBn: gv("admTitleBhLabelBn"),
         rockHeadingEn: gv("admTitleRockHeadingEn"),
         rockHeadingBn: gv("admTitleRockHeadingBn"),
-        rockLabelEn: gv("admTitleRockLabelEn"),
-        rockLabelBn: gv("admTitleRockLabelBn"),
+        rockLabelEn: rockLabelEn,
+        rockLabelBn: rockLabelBn,
         welHeadingEn: gv("admTitleWelHeadingEn"),
         welHeadingBn: gv("admTitleWelHeadingBn")
     };
+    if (Array.isArray(heLiveConfig.rockVideos) && heLiveConfig.rockVideos.length > 0 && (rockLabelEn || rockLabelBn)) {
+        heLiveConfig.rockVideos = heLiveConfig.rockVideos.map((v, i) => {
+            if (i !== 0) return v;
+            return Object.assign({}, v, {
+                labelEn: rockLabelEn || v.labelEn || "Rock Song",
+                labelBn: rockLabelBn || v.labelBn || "রক সং"
+            });
+        });
+    }
+    if (typeof rockPlayerMounted !== "undefined" && rockPlayerMounted && typeof rockPopupActive !== "undefined" && !rockPopupActive) {
+        rockPlayerMounted = false;
+    }
+    const rockDrawer = document.getElementById("heRockTitlesDrawer");
+    if (rockDrawer) rockDrawer.classList.remove("open");
     if (typeof logHeActivity === "function") {
         logHeActivity("Save", "Titles & Labels", "Global Page Titles", "Updated custom page titles & pill labels");
     }
@@ -19279,35 +19328,41 @@ async function admSaveRockSong() {
     const ok = await saveHeLiveConfig();
     showHeAdminFeedback(ok ? (isBN ? "✅ রক সং সেভ ও পাবলিশ হয়েছে!" : "✅ Rock Song saved & published!") : t.syncFail, ok);
 }
-
 async function admAddNewRockVideo() {
     const t = getHeAdminLang();
     const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
     const labelEn = (document.getElementById("admRockNewLabelEn")?.value || "").trim() || "Rock Song";
     const labelBn = (document.getElementById("admRockNewLabelBn")?.value || "").trim() || "রক সং";
     const embed = (document.getElementById("admRockNewEmbed")?.value || "").trim();
+    if (!embed) return showHeAdminFeedback(isBN ? "⚠️ নতুন ভিডিওর Facebook Embed কোড দিন!" : "⚠️ Please paste the Facebook Embed code!", false);
+    if (typeof window.hasHePendingImgbbFile === "function" && window.hasHePendingImgbbFile("admRockNewThumb") && typeof window.uploadHePendingImgbbFile === "function") {
+        const uploadedUrl = await window.uploadHePendingImgbbFile("admRockNewThumb");
+        if (!uploadedUrl) return showHeAdminFeedback(isBN ? "⚠️ থাম্বনেইল আপলোড ব্যর্থ হয়েছে, আবার চেষ্টা করুন!" : "⚠️ Thumbnail upload failed, please try again!", false);
+    }
     const thumb = (document.getElementById("admRockNewThumb")?.value || "").trim();
     const allowFs = Boolean(document.getElementById("admRockNewFsToggle")?.checked);
     const allowPop = Boolean(document.getElementById("admRockNewPopupToggle")?.checked);
     const isNew = Boolean(document.getElementById("admRockNewBadgeToggle")?.checked);
-    if (!embed) return showHeAdminFeedback(isBN ? "⚠️ নতুন ভিডিওর Facebook Embed কোড দিন!" : "⚠️ Please paste the Facebook Embed code!", false);
-    if (typeof window.hasHePendingImgbbFile === "function" && window.hasHePendingImgbbFile("admRockNewThumb")) {
-        return showHeAdminFeedback(isBN ? "⚠️ আগে নতুন ভিডিওর থাম্বনেইলের ✓ বাটনে চাপ দিয়ে আপলোড কনফার্ম করুন!" : "⚠️ Please click the ✓ button next to the new video Thumbnail first!", false);
-    }
-    if (!thumb) return showHeAdminFeedback(isBN ? "⚠️ নতুন ভিডিওর থাম্বনেইল ছবি আপলোড বা লিংক দিন!" : "⚠️ Please upload or enter a Thumbnail URL!", false);
     const vList = getHeRockVideosList().map(x => Object.assign({}, x));
-    vList.push({ id: "rock_" + Date.now(), embed, thumb, labelEn, labelBn, allowFs, allowPopup, isNew });
+    vList.unshift({ id: "rock_" + Date.now(), embed, thumb, labelEn, labelBn, allowFs, allowPopup, isNew });
     heLiveConfig.rockVideos = vList;
-    if (vList.length === 1) {
-        heLiveConfig.rockSongEmbed = embed;
-        heLiveConfig.rockSongThumb = thumb;
-        heLiveConfig.rockFullscreenEnabled = allowFs;
-        heLiveConfig.rockPopupEnabled = allowPop;
-        heLiveConfig.rockIsNew = isNew;
+    heLiveConfig.rockSongEmbed = embed;
+    heLiveConfig.rockSongThumb = thumb;
+    heLiveConfig.rockFullscreenEnabled = allowFs;
+    heLiveConfig.rockPopupEnabled = allowPop;
+    heLiveConfig.rockIsNew = isNew;
+    ROCK_SONG_EMBED_CODE = embed;
+    ROCK_SONG_THUMB = thumb;
+    if (typeof rockPlayerMounted !== "undefined" && rockPlayerMounted) {
+        if (typeof rockFbController !== "undefined" && rockFbController) { try { rockFbController.pause(); } catch(e){} rockFbController = null; }
+        rockPlayerMounted = false;
+        rockSavedTime = 0;
+        rockActiveIdx = 0;
     }
     ["admRockNewLabelEn", "admRockNewLabelBn", "admRockNewEmbed", "admRockNewThumb"].forEach(id => {
         const el = document.getElementById(id); if (el) el.value = "";
     });
+    if (typeof window.clearHeImgbbPreview === "function") window.clearHeImgbbPreview("admRockNewThumb");
     const drawer = document.getElementById("heRockAddVideoDrawer");
     if (drawer) drawer.classList.remove("open");
     if (typeof logHeActivity === "function") {
@@ -19315,9 +19370,8 @@ async function admAddNewRockVideo() {
     }
     applyHeLiveConfigToSite(heLiveConfig);
     const ok = await saveHeLiveConfig();
-    showHeAdminFeedback(ok ? (isBN ? "✅ নতুন রক সং ভিডিও যোগ হয়েছে!" : "✅ New Rock Song video published!") : t.syncFail, ok);
+    showHeAdminFeedback(ok ? (isBN ? "✅ নতুন রক সং ভিডিও উপরে যোগ ও পাবলিশ হয়েছে!" : "✅ New Rock Song video published at the top!") : t.syncFail, ok);
 }
-
 function admDeleteRockVideoAt(idx) {
     const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
     const vList = getHeRockVideosList().map(x => Object.assign({}, x));
@@ -19355,8 +19409,12 @@ function renderHeRockAdminLivePreview() {
         ? ((document.getElementById("admTitleRockHeadingBn")?.value || "").trim() || ct.rockHeadingBn || ct.rockHeadingEn || "কমিক রক সং")
         : ((document.getElementById("admTitleRockHeadingEn")?.value || "").trim() || ct.rockHeadingEn || ct.rockHeadingBn || "COMIC ROCK SONG");
     const vList = getHeRockVideosList();
+    const livePillEn = (document.getElementById("admTitleRockLabelEn")?.value || "").trim();
+    const livePillBn = (document.getElementById("admTitleRockLabelBn")?.value || "").trim();
     const cardsHtml = vList.length ? vList.map((item, i) => {
-        const pill = isBN ? (item.labelBn || item.labelEn || "রক সং") : (item.labelEn || item.labelBn || "Rock Song");
+        const pill = isBN
+            ? ((i === 0 && livePillBn) ? livePillBn : (item.labelBn || item.labelEn || ct.rockLabelBn || "রক সং"))
+            : ((i === 0 && livePillEn) ? livePillEn : (item.labelEn || item.labelBn || ct.rockLabelEn || "Rock Song"));
         const safeThumb = (item.thumb || "").replace(/"/g, "&quot;");
         const newBadge = item.isNew ? `<div class="rock-song-new-badge" style="transform:scale(0.85);transform-origin:top right;"><span class="rock-song-new-star">✦</span><span>${isBN ? "নতুন" : "NEW"}</span></div>` : "";
         return `
@@ -19364,7 +19422,7 @@ function renderHeRockAdminLivePreview() {
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
                     <div style="display:flex;align-items:center;gap:8px;">
                         <span class="he-rock-drag-handle" title="${isBN ? "উপরে-নিচে টেনে ক্রম পরিবর্তন করুন" : "Drag up/down to reorder"}">⠿</span>
-                        <div class="bh-full-ep-label" style="margin:0;">${String(pill).replace(/</g, "&lt;")}</div>
+                       <div class="bh-full-ep-label" style="margin:0;display:inline-flex;">${String(pill).replace(/</g, "&lt;")}</div>
                         <button type="button" class="he-icon-action-btn" onclick="openHeEditModal('rockSong', ${i})" title="${isBN ? "এই ভিডিও এডিট করুন" : "Edit this video"}">✏️</button>
                     </div>
                     <button type="button" class="he-mini-btn danger" onclick="admDeleteRockVideoAt(${i})" title="${isBN ? "মুছে ফেলুন" : "Delete"}">🗑️</button>
@@ -21741,9 +21799,79 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
             progText.className = "he-imgbb-progress-text is-err";
             progText.textContent = getHeImgbbTexts().errFail;
         };
-
-        xhr.send(formData);
+xhr.send(formData);
     }
+
+    window.uploadHePendingImgbbFile = function(id) {
+        return new Promise((resolve) => {
+            const inp = document.getElementById(id);
+            const staged = pendingStagedFiles[id];
+            if (!inp || !staged || !staged.file) {
+                resolve((inp?.value || "").trim());
+                return;
+            }
+            const t = getHeImgbbTexts();
+            const box = inp.closest(".he-imgbb-field-box");
+            const pickBtn = box?.querySelector(".he-imgbb-upload-btn");
+            const tickBtn = box?.querySelector(".he-imgbb-tick-btn");
+            const progWrap = box?.querySelector(".he-imgbb-progress-wrap");
+            const progFill = box?.querySelector(".he-imgbb-progress-fill");
+            const progText = box?.querySelector(".he-imgbb-progress-text");
+            if (pickBtn) pickBtn.disabled = true;
+            if (tickBtn) { tickBtn.disabled = true; tickBtn.classList.remove("is-pending"); }
+            if (progWrap) progWrap.style.display = "flex";
+            if (progFill) progFill.style.width = "0%";
+            if (progText) { progText.className = "he-imgbb-progress-text"; progText.textContent = t.uploading + "... 0%"; }
+            const formData = new FormData();
+            formData.append("image", staged.file);
+            const xhr = new XMLHttpRequest();
+            xhr.open("POST", "https://api.imgbb.com/1/upload?key=" + encodeURIComponent(HE_IMGBB_API_KEY), true);
+            xhr.upload.onprogress = function(ev) {
+                if (ev.lengthComputable && progFill && progText) {
+                    const pct = Math.min(99, Math.round((ev.loaded / ev.total) * 100));
+                    progFill.style.width = pct + "%";
+                    progText.textContent = t.uploading + "... " + pct + "%";
+                }
+            };
+            xhr.onload = function() {
+                if (pickBtn) pickBtn.disabled = false;
+                try {
+                    const res = JSON.parse(xhr.responseText || "{}");
+                    if (xhr.status >= 200 && xhr.status < 300 && res.success && res.data && (res.data.url || res.data.display_url)) {
+                        const imgUrl = res.data.url || res.data.display_url;
+                        try { URL.revokeObjectURL(staged.previewUrl); } catch (e) {}
+                        delete pendingStagedFiles[id];
+                        if (progFill) progFill.style.width = "100%";
+                        if (progText) { progText.className = "he-imgbb-progress-text is-done"; progText.textContent = "100% — " + getHeImgbbTexts().done; }
+                        inp.value = imgUrl;
+                        inp.dispatchEvent(new Event("input", { bubbles: true }));
+                        inp.dispatchEvent(new Event("change", { bubbles: true }));
+                        updateHeImgbbPreview(id);
+                        resolve(imgUrl);
+                        return;
+                    }
+                } catch (err) {}
+                if (tickBtn) { tickBtn.disabled = false; tickBtn.classList.add("is-pending"); }
+                if (progText) { progText.className = "he-imgbb-progress-text is-err"; progText.textContent = getHeImgbbTexts().errFail; }
+                resolve("");
+            };
+            xhr.onerror = function() {
+                if (pickBtn) pickBtn.disabled = false;
+                if (tickBtn) { tickBtn.disabled = false; tickBtn.classList.add("is-pending"); }
+                if (progText) { progText.className = "he-imgbb-progress-text is-err"; progText.textContent = getHeImgbbTexts().errFail; }
+                resolve("");
+            };
+            xhr.send(formData);
+        });
+    };
+
+    window.clearHeImgbbPreview = function(id) {
+        if (pendingStagedFiles[id] && pendingStagedFiles[id].previewUrl) {
+            try { URL.revokeObjectURL(pendingStagedFiles[id].previewUrl); } catch (e) {}
+        }
+        delete pendingStagedFiles[id];
+        updateHeImgbbPreview(id);
+    };
 
     function initHeImgbbUploadFields() {
         const t = getHeImgbbTexts();
@@ -24124,7 +24252,13 @@ function applyHeNewTabsLangUI() {
     setTxt("admLblRockThumb", "Rock Song Thumbnail URL", "রক সং থাম্বনেইল লিংক (URL)");
     setTxt("admLblRockFs", "Allow Fullscreen", "ফুলস্ক্রিন অনুমতি দিন");
     setTxt("admLblRockPopup", "Allow Popup", "পপআপ অনুমতি দিন");
-    setTxt("admBtnSaveRock", "Save Rock Song", "রক সং সেভ করুন");
+setTxt("admBtnSaveRock", "Save Rock Song", "রক সং সেভ করুন");
+    setTip("admRockAddBtn", isBN ? "নতুন রক সং ভিডিও যোগ করুন" : "Add a new Rock Song video");
+    setTip("admRockDrawerBtn", isBN ? "মূল রক সং এডিট করুন" : "Edit main Rock Song");
+    setTip("admRockTitlesDrawerBtn", isBN ? "রক সং টাইটেল ও লেবেল এডিট করুন" : "Edit Rock Song Titles & Labels");
+    setTip("admBtnAddRockVideo", isBN ? "নতুন রক সং ভিডিও পাবলিশ করুন" : "Publish Rock Song Video");
+    setTip("admBtnSaveRockTitles", isBN ? "রক সং টাইটেল ও লেবেল সেভ করুন" : "Save Titles & Labels");
+    setTip("admBtnSaveRock", isBN ? "রক সং সেভ করুন" : "Save Rock Song");
     setTxt("admLblBhFullFs", "Allow Fullscreen", "ফুলস্ক্রিন অনুমতি দিন");
     setTxt("admLblBhFullPopup", "Allow Popup", "পপআপ অনুমতি দিন");
     setTxt("admLblPhotoContentBtn", "Content Button on Photo (Optional)", "ছবিতে কনটেন্ট বাটন (ঐচ্ছিক)");
