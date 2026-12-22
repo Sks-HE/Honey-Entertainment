@@ -6799,9 +6799,100 @@ body.honey-mode .he-act-dustbin-btn {
     font-size: 13px;
     font-weight: 700;
     color: #f8fafc;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    line-height: 1.4;
+}
+.he-act-kw-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+}
+.he-act-kw-chip {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(244, 114, 182, 0.16);
+    border: 1px solid rgba(244, 114, 182, 0.42);
+    word-break: break-word;
+}
+.he-act-kw-chip.is-added {
+    background: rgba(34, 197, 94, 0.18);
+    border-color: rgba(34, 197, 94, 0.55);
+    color: #4ade80;
+}
+.he-act-kw-chip.is-removed {
+    background: rgba(239, 68, 68, 0.16);
+    border-color: rgba(239, 68, 68, 0.5);
+    color: #f87171;
+    text-decoration: line-through;
+}
+body.light-mode .he-act-kw-chip.is-added,
+body.honey-mode .he-act-kw-chip.is-added {
+    color: #15803d;
+}
+body.light-mode .he-act-kw-chip.is-removed,
+body.honey-mode .he-act-kw-chip.is-removed {
+    color: #b91c1c;
+}
+.he-act-season-box {
+    margin-top: 7px;
+    padding: 9px 10px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 11.5px;
+}
+body.light-mode .he-act-season-box,
+body.honey-mode .he-act-season-box {
+    background: rgba(255, 255, 255, 0.72);
+    border-color: rgba(217, 119, 6, 0.45);
+}
+.he-act-season-tpl-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 4px;
+    max-height: 165px;
+    overflow-y: auto;
+}
+.he-act-season-tpl-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.08);
+}
+.he-act-season-tpl-chip.is-added {
+    border-color: rgba(34, 197, 94, 0.6);
+    background: rgba(34, 197, 94, 0.16);
+}
+.he-act-season-tpl-chip.is-removed {
+    border-color: rgba(239, 68, 68, 0.55);
+    background: rgba(239, 68, 68, 0.14);
+    text-decoration: line-through;
+    opacity: 0.85;
+}
+.he-act-season-preview-banner {
+    padding: 8px 14px;
+    border-radius: 14px;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    text-align: center;
+    font-weight: 800;
+    font-size: 12px;
 }
 .he-act-item-meta {
     font-size: 11px;
@@ -7830,6 +7921,404 @@ body.light-mode .he-wizard-photo-card {
     font-size: 10px;
     opacity: 0.72;
     margin-top: 3px;
+}
+/* ===== SEASONAL MODES (WALLPAPER LAYER WINTER & NEW YEAR + 84 CUSTOM TEMPLATES) ===== */
+#heSeasonalModesCard .he-season-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+    margin-top: 10px;
+}
+#heSeasonalModesCard .he-season-box {
+    background: var(--card-bg, rgba(255, 255, 255, 0.08));
+    border: 1px solid rgba(128, 128, 128, 0.28);
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    color: var(--text-color, inherit);
+}
+#heSeasonalModesCard .he-season-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+#heSeasonalModesCard .he-season-name {
+    font-weight: 800;
+    font-size: 14.5px;
+    color: var(--text-color, inherit);
+}
+#heSeasonalModesCard .he-season-pill {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(128, 128, 128, 0.35);
+    color: var(--text-color, inherit);
+    opacity: 0.85;
+    letter-spacing: 0.4px;
+}
+#heSeasonalModesCard .he-season-pill.is-on {
+    background: var(--accent, #f5a623);
+    border-color: var(--accent, #f5a623);
+    color: #fff;
+    opacity: 1;
+    box-shadow: 0 0 12px var(--glow-color, rgba(245, 166, 35, 0.55));
+}
+#heSeasonalModesCard .he-season-btn,
+#heSeasonalModesCard .he-ny-save-btn,
+#heSeasonalModesCard .he-ny-test-btn,
+#heSeasonalModesCard .he-ny-mini-btn {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    cursor: pointer;
+    border-radius: 11px;
+    padding: 9px 14px;
+    font-weight: 700;
+    font-size: 13px;
+    border: 1px solid rgba(128, 128, 128, 0.35);
+    background: rgba(255, 255, 255, 0.12);
+    color: var(--text-color, inherit);
+    transition: transform 0.2s ease, box-shadow 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+}
+#heSeasonalModesCard .he-ny-mini-btn {
+    padding: 5px 10px;
+    font-size: 11.5px;
+    border-radius: 9px;
+}
+#heSeasonalModesCard .he-season-btn {
+    width: 100%;
+}
+#heSeasonalModesCard .he-season-btn::before,
+#heSeasonalModesCard .he-ny-save-btn::before,
+#heSeasonalModesCard .he-ny-test-btn::before,
+#heSeasonalModesCard .he-ny-mini-btn::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    left: -135%;
+    width: 70%;
+    height: 100%;
+    background: linear-gradient(120deg, transparent 0%, rgba(255, 255, 255, 0.68) 50%, transparent 100%);
+    transform: skewX(-22deg);
+    transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+    z-index: 2;
+}
+body.light-mode #heSeasonalModesCard .he-season-btn::before,
+body.light-mode #heSeasonalModesCard .he-ny-save-btn::before,
+body.light-mode #heSeasonalModesCard .he-ny-test-btn::before,
+body.light-mode #heSeasonalModesCard .he-ny-mini-btn::before {
+    background: linear-gradient(120deg, transparent 0%, rgba(219, 39, 119, 0.24) 50%, transparent 100%);
+}
+body.honey-mode #heSeasonalModesCard .he-season-btn::before,
+body.honey-mode #heSeasonalModesCard .he-ny-save-btn::before,
+body.honey-mode #heSeasonalModesCard .he-ny-test-btn::before,
+body.honey-mode #heSeasonalModesCard .he-ny-mini-btn::before {
+    background: linear-gradient(120deg, transparent 0%, rgba(217, 119, 6, 0.28) 50%, transparent 100%);
+}
+#heSeasonalModesCard .he-season-btn:hover::before,
+#heSeasonalModesCard .he-ny-save-btn:hover::before,
+#heSeasonalModesCard .he-ny-test-btn:hover::before,
+#heSeasonalModesCard .he-ny-mini-btn:hover::before {
+    left: 145%;
+}
+#heSeasonalModesCard .he-season-btn:hover,
+#heSeasonalModesCard .he-ny-save-btn:hover,
+#heSeasonalModesCard .he-ny-test-btn:hover,
+#heSeasonalModesCard .he-ny-mini-btn:hover {
+    transform: translateY(-1.5px);
+    border-color: var(--accent, #f5a623);
+    background: rgba(255, 255, 255, 0.22);
+    box-shadow: 0 7px 20px var(--glow-color, rgba(245, 166, 35, 0.42));
+}
+#heSeasonalModesCard .he-season-btn.is-active,
+#heSeasonalModesCard .he-ny-test-btn.is-active {
+    background: linear-gradient(135deg, var(--accent, #f5a623), #fb923c);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 5px 18px var(--glow-color, rgba(245, 166, 35, 0.5));
+}
+#heSeasonalModesCard .he-ny-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+#heSeasonalModesCard .he-ny-row input[type="number"],
+#heSeasonalModesCard .he-ny-row input[type="text"] {
+    flex: 1;
+    min-width: 90px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(128, 128, 128, 0.35);
+    background: rgba(0, 0, 0, 0.28);
+    color: var(--text-color, inherit);
+    font-weight: 600;
+    font-size: 13px;
+    outline: none;
+}
+body.light-mode #heSeasonalModesCard .he-ny-row input[type="number"],
+body.light-mode #heSeasonalModesCard .he-ny-row input[type="text"],
+body.honey-mode #heSeasonalModesCard .he-ny-row input[type="number"],
+body.honey-mode #heSeasonalModesCard .he-ny-row input[type="text"] {
+    background: rgba(255, 255, 255, 0.82);
+    border-color: rgba(0, 0, 0, 0.2);
+}
+#heSeasonalModesCard .he-season-desc {
+    font-size: 12px;
+    opacity: 0.85;
+    margin: 2px 0 4px;
+    line-height: 1.45;
+    color: var(--text-color, inherit);
+}
+#heSeasonalModesCard .he-ny-label {
+    font-size: 12px;
+    font-weight: 700;
+    opacity: 0.92;
+    color: var(--text-color, inherit);
+}
+#heSeasonalModesCard .he-ny-tpl-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+#heSeasonalModesCard .he-ny-tpl-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 6px;
+    max-height: 230px;
+    overflow-y: auto;
+    padding: 8px;
+    border-radius: 12px;
+    border: 1px solid rgba(128, 128, 128, 0.28);
+    background: rgba(0, 0, 0, 0.14);
+}
+body.light-mode #heSeasonalModesCard .he-ny-tpl-grid,
+body.honey-mode #heSeasonalModesCard .he-ny-tpl-grid {
+    background: rgba(255, 255, 255, 0.55);
+}
+#heSeasonalModesCard .he-ny-tpl-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 9px;
+    border: 1px solid rgba(128, 128, 128, 0.24);
+    background: rgba(255, 255, 255, 0.06);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.18s ease, background 0.18s ease;
+    user-select: none;
+}
+#heSeasonalModesCard .he-ny-tpl-item:hover {
+    border-color: var(--accent, #f5a623);
+    background: rgba(255, 255, 255, 0.14);
+}
+#heSeasonalModesCard .he-ny-tpl-item.is-checked {
+    border-color: var(--accent, #f5a623);
+    background: rgba(245, 166, 35, 0.18);
+}
+#heSeasonalModesCard .he-ny-tpl-item input[type="checkbox"] {
+    width: 14px;
+    height: 14px;
+    accent-color: var(--accent, #f5a623);
+    flex-shrink: 0;
+    cursor: pointer;
+}
+#heSeasonalModesCard .he-ny-tpl-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+#heSeasonalModesCard .he-ny-tpl-name {
+    line-height: 1.2;
+    word-break: break-word;
+}
+#heSeasonalModesCard .he-ny-preview-wrap {
+    position: relative;
+    width: 100%;
+    height: 185px;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: linear-gradient(135deg, #0b1020, #1f1230 55%, #2a1808);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+body.light-mode #heSeasonalModesCard .he-ny-preview-wrap {
+    background: linear-gradient(135deg, #e0f2fe, #fce7f3 55%, #fef3c7);
+    border-color: rgba(15, 23, 42, 0.16);
+}
+body.honey-mode #heSeasonalModesCard .he-ny-preview-wrap {
+    background: linear-gradient(135deg, #fffbeb, #fef3c7 55%, #fde68a);
+    border-color: rgba(217, 119, 6, 0.35);
+}
+#heNyPreviewCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+}
+#heNyPreviewBanner {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 10px 18px;
+    border-radius: 18px;
+    backdrop-filter: blur(18px) saturate(185%);
+    -webkit-backdrop-filter: blur(18px) saturate(185%);
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.48);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 800;
+    text-align: center;
+}
+body.light-mode #heNyPreviewBanner,
+body.honey-mode #heNyPreviewBanner {
+    background: rgba(255, 255, 255, 0.46);
+    border-color: rgba(255, 255, 255, 0.9);
+    color: #1f2937;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+/* WALLPAPER LAYER: strictly BEHIND all buttons, logos, cards & text (z-index: 4 < #mainContent 10) */
+#heWinterCanvas,
+#heNewYearCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 4;
+    display: none;
+}
+body.he-winter-on #heWinterCanvas {
+    display: block;
+}
+body.he-newyear-on #heNewYearCanvas {
+    display: block;
+}
+
+/* Crystal Pure Frosted-Glass Countdown Pill (Bottom-Center, visible across all sections) */
+#heNewYearBanner {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 28;
+    pointer-events: none;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 10px 22px;
+    border-radius: 24px;
+    backdrop-filter: blur(22px) saturate(190%);
+    -webkit-backdrop-filter: blur(22px) saturate(190%);
+    text-align: center;
+    max-width: calc(100vw - 96px);
+    box-shadow:
+        0 14px 36px rgba(0, 0, 0, 0.24),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.72),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.22);
+    overflow: hidden;
+}
+#heNewYearBanner::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 24px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.05) 45%, rgba(255, 255, 255, 0.16) 100%);
+    pointer-events: none;
+}
+body.he-newyear-on #heNewYearBanner {
+    display: inline-flex;
+}
+body.honey-mode #heNewYearBanner {
+    background: rgba(255, 251, 235, 0.24);
+    border: 1.5px solid rgba(255, 255, 255, 0.78);
+    color: #451a03;
+    box-shadow: 0 12px 30px rgba(120, 53, 15, 0.16), inset 0 1.5px 1px rgba(255, 255, 255, 0.92);
+}
+body.dark-mode #heNewYearBanner {
+    background: rgba(15, 23, 42, 0.28);
+    border: 1.5px solid rgba(255, 255, 255, 0.42);
+    color: #ffffff;
+}
+body.light-mode #heNewYearBanner {
+    background: rgba(255, 255, 255, 0.32);
+    border: 1.5px solid rgba(255, 255, 255, 0.94);
+    color: #0f172a;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14), inset 0 1.5px 1px rgba(255, 255, 255, 0.96);
+}
+#heNewYearText {
+    position: relative;
+    z-index: 1;
+    font-size: 13.5px;
+    font-weight: 900;
+    letter-spacing: 0.7px;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.16);
+}
+#heNewYearBanner .he-ny-timer {
+    position: relative;
+    z-index: 1;
+    font-variant-numeric: tabular-nums;
+    font-size: 12.5px;
+    font-weight: 800;
+    padding: 3px 13px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.44);
+    letter-spacing: 0.5px;
+}
+#heNewYearBanner.is-celebrating {
+    animation: heNyCelebratePulse 2.4s ease-in-out infinite;
+    padding: 12px 26px;
+}
+#heNewYearBanner.is-celebrating #heNewYearText {
+    font-size: 15px;
+    letter-spacing: 0.5px;
+}
+#heNewYearSub {
+    position: relative;
+    z-index: 1;
+    font-size: 11.5px;
+    font-weight: 700;
+    opacity: 0.95;
+}
+@keyframes heNyCelebratePulse {
+    0%, 100% { transform: translateX(-50%) scale(1); }
+    50% { transform: translateX(-50%) scale(1.038); }
+}
+@media (max-width: 520px) {
+    #heNewYearBanner {
+        bottom: 14px;
+        padding: 8px 15px;
+        max-width: calc(100vw - 84px);
+    }
+    #heNewYearText {
+        font-size: 12px;
+    }
+    #heNewYearBanner .he-ny-timer {
+        font-size: 11px;
+        padding: 2px 10px;
+    }
 }
 </style>
 </head>
@@ -9850,10 +10339,11 @@ document.addEventListener('click', function(event) {
         }
     }
 });
-
 function setMode(mode) {
-document.body.className = mode + '-mode';
+document.body.classList.remove('honey-mode', 'dark-mode', 'light-mode');
+document.body.classList.add(mode + '-mode');
 if (typeof applyHeActiveWallpaper === "function") applyHeActiveWallpaper();
+if (typeof applyHeSeasonalModes === "function") applyHeSeasonalModes();
 SOUNDS.modeChange();
 toggleMenu();
 }
@@ -15202,6 +15692,74 @@ document.addEventListener('DOMContentLoaded', function() {
                         </div>
                     </div>
                 </div>
+                <!-- Card: Seasonal Modes (Winter & New Year) -->
+                <div class="he-admin-card" id="heSeasonalModesCard">
+                    <div class="he-admin-card-title">
+                        <span id="admSeasonTitle">Seasonal Modes</span>
+                    </div>
+                    <p class="he-season-desc" id="admSeasonDesc">Toggle global seasonal effects inside the wallpaper layer across every device and theme mode.</p>
+                    <div class="he-season-grid">
+                        <!-- Winter Mode Box -->
+                        <div class="he-season-box">
+                            <div class="he-season-head">
+                                <span class="he-season-name" id="admWinterLabel">Winter Mode</span>
+                                <span class="he-season-pill" id="admWinterPill">OFF</span>
+                            </div>
+                            <p class="he-season-desc" id="admWinterDesc">Slow, gentle and realistic falling snow inside the wallpaper layer across all modes.</p>
+                            <button type="button" class="he-season-btn" id="admBtnWinterToggle" onclick="toggleHeSeasonalMode('winter')">Turn ON</button>
+                        </div>
+
+                        <!-- New Year Mode Box -->
+                        <div class="he-season-box" style="grid-column: 1 / -1;">
+                            <div class="he-season-head">
+                                <span class="he-season-name" id="admNewYearLabel">New Year Mode</span>
+                                <span class="he-season-pill" id="admNewYearPill">OFF</span>
+                            </div>
+                            <button type="button" class="he-season-btn" id="admBtnNewYearToggle" onclick="toggleHeSeasonalMode('newYear')">Turn ON</button>
+
+                            <div class="he-ny-row">
+                                <div style="flex:1;display:flex;flex-direction:column;gap:4px;">
+                                    <label class="he-ny-label" for="admNewYearTargetInput" id="admNewYearTargetLabel">Target Year:</label>
+                                    <input type="number" id="admNewYearTargetInput" min="2020" max="2100" step="1" oninput="onHeNyAnimPreviewChange()" />
+                                </div>
+                            </div>
+
+                            <div class="he-ny-row" style="flex-wrap:wrap;">
+                                <div style="flex:1;min-width:200px;display:flex;flex-direction:column;gap:4px;">
+                                    <label class="he-ny-label" for="admNyMsgEnInput" id="admNyMsgEnLabel">New Year Arrival Message (English):</label>
+                                    <input type="text" id="admNyMsgEnInput" placeholder="Welcome to 2027" oninput="onHeNyAnimPreviewChange()" />
+                                </div>
+                                <div style="flex:1;min-width:200px;display:flex;flex-direction:column;gap:4px;">
+                                    <label class="he-ny-label" for="admNyMsgBnInput" id="admNyMsgBnLabel">New Year Arrival Message (Bangla):</label>
+                                    <input type="text" id="admNyMsgBnInput" placeholder="নতুন বছরকে স্বাগতম 2027" oninput="onHeNyAnimPreviewChange()" />
+                                </div>
+                            </div>
+
+                            <div class="he-ny-tpl-bar">
+                                <label class="he-ny-label" id="admNewYearAnimLabel">Custom Animation Templates (84) — Selected: <span id="admNyTplCount">0</span></label>
+                                <div style="display:flex;gap:6px;">
+                                    <button type="button" class="he-ny-mini-btn" id="admBtnNySelectAll" onclick="setAllHeNyTemplates(true)">Select All</button>
+                                    <button type="button" class="he-ny-mini-btn" id="admBtnNyClearAll" onclick="setAllHeNyTemplates(false)">Clear All</button>
+                                </div>
+                            </div>
+                            <div class="he-ny-tpl-grid" id="admNyTemplateGrid"></div>
+
+                            <label class="he-ny-label" id="admNyPreviewTitle">Live Admin Preview:</label>
+                            <div class="he-ny-preview-wrap">
+                                <canvas id="heNyPreviewCanvas"></canvas>
+                                <div id="heNyPreviewBanner">
+                                    <span id="heNyPrevText">HAPPY NEW YEAR 2027</span>
+                                    <span id="heNyPrevSub" style="font-size:10.5px;opacity:0.9;">09d : 05h : 31m : 12s</span>
+                                </div>
+                            </div>
+
+                            <div class="he-ny-row" style="flex-wrap:wrap;">
+                                <button type="button" class="he-ny-test-btn" id="admBtnNyTestCelebrate" style="flex:1;" onclick="toggleHeNyPreviewMode()">Preview Arrival Message</button>
+                                <button type="button" class="he-ny-save-btn" id="admBtnSaveNewYearTarget" style="flex:1;" onclick="saveHeNewYearSettings()">Save & Sync All Devices</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
             <!-- TAB 2: VIDEOS -->
             <!-- TAB 1B: LOGO STUDIO -->
@@ -16145,9 +16703,16 @@ let heLiveConfig = {
     editedPhotos: {},
     activityLog: [],
     recycleBin: [],
-    fonts: { EN: {}, BN: {} }
+    fonts: { EN: {}, BN: {} },
+    seasonalModes: {
+        winter: false,
+        newYear: false,
+        newYearTarget: new Date().getFullYear() + 1,
+        newYearAnims: ["fw_gold", "sf_gold", "gl_amber"],
+        newYearMsgEn: "Welcome to " + (new Date().getFullYear() + 1),
+        newYearMsgBn: "নতুন বছরকে স্বাগতম " + (new Date().getFullYear() + 1)
+    }
 };
-
 const HE_BASE_SHORTS = (typeof originalFeedData !== "undefined") ? originalFeedData.slice() : [];
 const HE_BASE_FULL_EPS = (typeof welcomeVideoData !== "undefined") ? welcomeVideoData.slice() : [];
 const HE_BASE_BH_SHORTS = (typeof baahubaliFbShortsList !== "undefined") ? baahubaliFbShortsList.slice() : [];
@@ -16819,11 +17384,13 @@ function toggleHeAdmSettingsDrawer() {
     }
 }
 function heAdmSetMode(mode) {
-    document.body.className = mode + "-mode";
+    document.body.classList.remove("honey-mode", "dark-mode", "light-mode");
+    document.body.classList.add(mode + "-mode");
     if (document.getElementById("heAdminDashboardModal")?.classList.contains("active")) {
         document.body.classList.add("admin-panel-open");
     }
     if (typeof applyHeActiveWallpaper === "function") applyHeActiveWallpaper();
+    if (typeof applyHeSeasonalModes === "function") applyHeSeasonalModes();
     if (typeof SOUNDS !== "undefined" && SOUNDS.modeChange) SOUNDS.modeChange();
 }
 function heAdmToggleLang() {
@@ -17838,9 +18405,13 @@ function submitHeEditModal() {
                 ch.push(`Song: ${parsedYt || "none"} (${startVal}s–${endVal}s)`);
                 editDiffs.push({ label: isBN ? "গান (Song)" : "Song", before: `${item.ytId || "none"} (${item.start || 0}s–${item.end || 0}s)`, after: `${parsedYt || "none"} (${startVal}s–${endVal}s)` });
             }
-            if ((item.keywords || "") !== (kwVal || "")) {
-                ch.push("Keywords updated");
-                editDiffs.push({ label: isBN ? "কিওয়ার্ড" : "Keywords", before: item.keywords || "—", after: kwVal || "—" });
+            const skMeta = toHeSafeKey(item._baseKey || getHePhotoKey(item));
+            const oldMetaKw = (heLiveConfig.photoMeta && heLiveConfig.photoMeta[skMeta] && heLiveConfig.photoMeta[skMeta].keywords) || "";
+            const oldKw = (item.keywords !== undefined && item.keywords !== null && String(item.keywords).trim() !== "") ? String(item.keywords) : oldMetaKw;
+            const kwDiff = (typeof buildHeKeywordDiff === "function") ? buildHeKeywordDiff(oldKw, kwVal) : null;
+            if (oldKw.trim() !== (kwVal || "").trim()) {
+                ch.push(`Keywords: ${kwDiff ? kwDiff.after.length : 0} total`);
+                editDiffs.push({ label: isBN ? "কিওয়ার্ড (সম্পূর্ণ)" : "Keywords (Full)", before: oldKw || "—", after: kwVal || "—" });
             }
             logCat = "Gallery";
             logTitle = patch.cap || "Gallery Photo";
@@ -17851,7 +18422,8 @@ function submitHeEditModal() {
                 beforeImg: (item.img || "") !== (patch.img || "") ? (item.img || "") : "",
                 afterImg: (item.img || "") !== (patch.img || "") ? (patch.img || "") : "",
                 editDiffs: editDiffs,
-                keywords: kwVal
+                keywords: kwVal,
+                keywordDiff: kwDiff
             };
         } else if (type === "bhFull") {
             const nextThumb = thumbVal || BAAHUBALI_FULL_EPISODE_THUMB;
@@ -18565,6 +19137,7 @@ if (typeof originalFeedData !== "undefined") {
     if (typeof applyHeDynamicFilterBar === "function") applyHeDynamicFilterBar();
     if (typeof applyHeDualButtonStyle === "function") applyHeDualButtonStyle();
     if (typeof applyHeUiStylesToSite === "function") applyHeUiStylesToSite();
+    if (typeof applyHeUiStylesToSite === "function") applyHeUiStylesToSite();
     if (typeof renderHeFilterStylePanel === "function") renderHeFilterStylePanel();
     if (typeof renderHeDualBtnPanel === "function") renderHeDualBtnPanel();
     if (typeof renderHeUiStylesPanel === "function") renderHeUiStylesPanel();
@@ -18622,7 +19195,23 @@ function normalizeHeConfig(raw) {
             : { zoom: 1.5, x: 50, y: 50 },
         logoSpotlight: (typeof normalizeHeLogoSpotlightConfig === "function")
             ? normalizeHeLogoSpotlightConfig(r.logoSpotlight)
-            : (r.logoSpotlight && typeof r.logoSpotlight === "object" ? r.logoSpotlight : {})
+            : (r.logoSpotlight && typeof r.logoSpotlight === "object" ? r.logoSpotlight : {}),
+            seasonalModes: {
+            winter: Boolean(r.seasonalModes && r.seasonalModes.winter),
+            newYear: Boolean(r.seasonalModes && r.seasonalModes.newYear),
+            newYearTarget: (r.seasonalModes && parseInt(r.seasonalModes.newYearTarget, 10)) || (new Date().getFullYear() + 1),
+            newYearAnims: (r.seasonalModes && Array.isArray(r.seasonalModes.newYearAnims))
+                ? r.seasonalModes.newYearAnims
+                : ((r.seasonalModes && r.seasonalModes.newYearAnims && typeof r.seasonalModes.newYearAnims === "object")
+                    ? Object.values(r.seasonalModes.newYearAnims)
+                    : ["fw_gold", "sf_gold", "gl_amber"]),
+            newYearMsgEn: (r.seasonalModes && typeof r.seasonalModes.newYearMsgEn === "string")
+                ? r.seasonalModes.newYearMsgEn
+                : ("Welcome to " + ((r.seasonalModes && parseInt(r.seasonalModes.newYearTarget, 10)) || (new Date().getFullYear() + 1))),
+            newYearMsgBn: (r.seasonalModes && typeof r.seasonalModes.newYearMsgBn === "string")
+                ? r.seasonalModes.newYearMsgBn
+                : ("নতুন বছরকে স্বাগতম " + ((r.seasonalModes && parseInt(r.seasonalModes.newYearTarget, 10)) || (new Date().getFullYear() + 1)))
+        }
     };
 }
 function getHeFirebaseEndpoints(pathSuffix) {
@@ -20402,6 +20991,13 @@ function logHeActivity(action, category, itemTitle, details, extra) {
         previewImg: ex.previewImg ? String(ex.previewImg) : "",
         previewImgs: previewImgs,
         keywords: ex.keywords ? String(ex.keywords) : "",
+        keywordDiff: (ex.keywordDiff && typeof ex.keywordDiff === "object") ? {
+            before: Array.isArray(ex.keywordDiff.before) ? ex.keywordDiff.before.map(String) : [],
+            after: Array.isArray(ex.keywordDiff.after) ? ex.keywordDiff.after.map(String) : [],
+            added: Array.isArray(ex.keywordDiff.added) ? ex.keywordDiff.added.map(String) : [],
+            removed: Array.isArray(ex.keywordDiff.removed) ? ex.keywordDiff.removed.map(String) : []
+        } : null,
+        seasonalDiff: (ex.seasonalDiff && typeof ex.seasonalDiff === "object") ? ex.seasonalDiff : null,
         videoEmbed: ex.videoEmbed ? String(ex.videoEmbed) : "",
         videoType: ex.videoType ? String(ex.videoType) : "",
         videoId: ex.videoId ? String(ex.videoId) : "",
@@ -20416,19 +21012,107 @@ function logHeActivity(action, category, itemTitle, details, extra) {
             after: String(d.after || "")
         })) : []
     });
-    if (heLiveConfig.activityLog.length > 500) {
-        heLiveConfig.activityLog.length = 500;
-    }
+    // অ্যাডমিন নিজে ডিলিট না করা পর্যন্ত অ্যাক্টিভিটি লগ স্থায়ীভাবে সেভ থাকবে (কোনো অটো ডিলিট লিমিট নেই)
     if (typeof renderHeActivityLog === "function") renderHeActivityLog();
 }
 
-function renderHeActKeywordChipsHtml(kwStr) {
-    if (!kwStr || !String(kwStr).trim()) return "";
-    const tags = String(kwStr).split(",").map(s => s.trim()).filter(Boolean);
-    if (!tags.length) return "";
-    return `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;">${tags.map(t => `<span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(244,114,182,0.16);border:1px solid rgba(244,114,182,0.4);">#${escHeHtml(t)}</span>`).join("")}</div>`;
+function parseHeKeywordsList(kwStr) {
+    if (Array.isArray(kwStr)) {
+        return Array.from(new Set(kwStr.map(s => String(s || "").trim()).filter(Boolean)));
+    }
+    if (!kwStr || !String(kwStr).trim()) return [];
+    return Array.from(new Set(String(kwStr).split(/[,;\n]+/).map(s => s.trim()).filter(Boolean)));
 }
 
+function buildHeKeywordDiff(oldKwStr, newKwStr) {
+    const before = parseHeKeywordsList(oldKwStr);
+    const after = parseHeKeywordsList(newKwStr);
+    const beforeSet = new Set(before.map(s => s.toLowerCase()));
+    const afterSet = new Set(after.map(s => s.toLowerCase()));
+    const added = after.filter(s => !beforeSet.has(s.toLowerCase()));
+    const removed = before.filter(s => !afterSet.has(s.toLowerCase()));
+    return { before, after, added, removed };
+}
+
+function renderHeActKeywordChipsHtml(kwStr, entry) {
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    const kd = entry && entry.keywordDiff;
+    if (kd && (kd.added.length || kd.removed.length || kd.after.length || kd.before.length)) {
+        let html = `<div style="margin-top:6px;display:flex;flex-direction:column;gap:5px;" onclick="event.stopPropagation()">`;
+        if (kd.added.length) {
+            html += `<div><small style="font-weight:800;opacity:0.85;">${isBN ? "নতুন যোগ করা কিওয়ার্ড" : "Added Keywords"} (${kd.added.length}):</small><div class="he-act-kw-wrap">${kd.added.map(t => `<span class="he-act-kw-chip is-added">+ ${escHeHtml(t)}</span>`).join("")}</div></div>`;
+        }
+        if (kd.removed.length) {
+            html += `<div><small style="font-weight:800;opacity:0.85;">${isBN ? "বাদ দেওয়া কিওয়ার্ড" : "Removed Keywords"} (${kd.removed.length}):</small><div class="he-act-kw-wrap">${kd.removed.map(t => `<span class="he-act-kw-chip is-removed">− ${escHeHtml(t)}</span>`).join("")}</div></div>`;
+        }
+        if (kd.after.length) {
+            html += `<div><small style="font-weight:800;opacity:0.85;">${isBN ? "বর্তমান সব কিওয়ার্ড" : "All Active Keywords"} (${kd.after.length}):</small><div class="he-act-kw-wrap">${kd.after.map(t => `<span class="he-act-kw-chip">#${escHeHtml(t)}</span>`).join("")}</div></div>`;
+        }
+        html += `</div>`;
+        return html;
+    }
+    const tags = parseHeKeywordsList(kwStr);
+    if (!tags.length) return "";
+    return `<div style="margin-top:6px;"><small style="font-weight:800;opacity:0.85;">${isBN ? "সব কিওয়ার্ড" : "All Keywords"} (${tags.length}):</small><div class="he-act-kw-wrap">${tags.map(t => `<span class="he-act-kw-chip">#${escHeHtml(t)}</span>`).join("")}</div></div>`;
+}
+
+function renderHeActSeasonalChipList(arr, clsName) {
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    if (!Array.isArray(arr) || !arr.length) return "";
+    return `<div class="he-act-season-tpl-list">${arr.map(t => {
+        const label = typeof t === "string" ? t : (isBN ? (t.nameBn || t.nameEn || t.id) : (t.nameEn || t.nameBn || t.id));
+        const col = (t && typeof t === "object" && t.color) ? t.color : "#f59e0b";
+        return `<span class="he-act-season-tpl-chip ${clsName || ""}"><span style="width:8px;height:8px;border-radius:50%;background:${escHeHtml(col)};flex-shrink:0;"></span><span>${escHeHtml(label)}</span></span>`;
+    }).join("")}</div>`;
+}
+
+function renderHeActSeasonalBadgeHtml(entry, isBN) {
+    const sd = entry && entry.seasonalDiff;
+    if (!sd || typeof sd !== "object") return "";
+    const parts = [];
+    if (sd.beforeWinter !== sd.afterWinter) parts.push(`${isBN ? "শীত মোড" : "Winter"}: ${sd.beforeWinter ? "ON" : "OFF"} → ${sd.afterWinter ? "ON" : "OFF"}`);
+    if (sd.beforeNewYear !== sd.afterNewYear) parts.push(`${isBN ? "নিউ ইয়ার" : "New Year"}: ${sd.beforeNewYear ? "ON" : "OFF"} → ${sd.afterNewYear ? "ON" : "OFF"}`);
+    if (sd.beforeTarget !== sd.afterTarget) parts.push(`${isBN ? "টার্গেট সাল" : "Year"}: ${sd.beforeTarget} → ${sd.afterTarget}`);
+    if (Array.isArray(sd.addedAnims) && sd.addedAnims.length) parts.push(`+${sd.addedAnims.length} ${isBN ? "টেমপ্লেট যোগ" : "added"}`);
+    if (Array.isArray(sd.removedAnims) && sd.removedAnims.length) parts.push(`−${sd.removedAnims.length} ${isBN ? "টেমপ্লেট বাদ" : "removed"}`);
+    const totalNow = Array.isArray(sd.activeAnims) ? sd.activeAnims.length : 0;
+    return `
+        <div class="he-act-season-box" onclick="event.stopPropagation()">
+            <div style="font-weight:800;">${escHeHtml(parts.join(" • ") || (isBN ? "সিজনাল সেটিংস আপডেট" : "Seasonal settings updated"))}</div>
+            <div class="he-act-season-preview-banner">
+                <div>HAPPY NEW YEAR ${escHeHtml(String(sd.afterTarget || ""))}</div>
+                <div style="font-size:10.5px;opacity:0.88;margin-top:2px;">${escHeHtml(isBN ? (sd.afterMsgBn || "") : (sd.afterMsgEn || ""))}</div>
+            </div>
+            ${Array.isArray(sd.addedAnims) && sd.addedAnims.length ? `<div><small style="font-weight:800;color:#4ade80;">${isBN ? "নতুন যোগ করা অ্যানিমেশন:" : "Added Animations:"}</small>${renderHeActSeasonalChipList(sd.addedAnims, "is-added")}</div>` : ""}
+            ${Array.isArray(sd.removedAnims) && sd.removedAnims.length ? `<div><small style="font-weight:800;color:#f87171;">${isBN ? "বাদ দেওয়া অ্যানিমেশন:" : "Removed Animations:"}</small>${renderHeActSeasonalChipList(sd.removedAnims, "is-removed")}</div>` : ""}
+            <div style="font-size:10.5px;opacity:0.82;">${isBN ? `মোট চালু অ্যানিমেশন: ${totalNow}টি` : `Total Active Animations: ${totalNow}`}</div>
+        </div>
+    `;
+}
+
+function renderHeActSeasonalDetailHtml(entry, isBN) {
+    const sd = entry && entry.seasonalDiff;
+    if (!sd || typeof sd !== "object") return "";
+    return `
+        <div class="he-act-detail-row">
+            <strong>${isBN ? "সিজনাল লাইভ প্রিভিউ (সম্পূর্ণ বিবরণ):" : "Seasonal Live Preview (Full Details):"}</strong>
+            <div class="he-act-season-box">
+                <div class="he-act-season-preview-banner">
+                    <div>HAPPY NEW YEAR ${escHeHtml(String(sd.afterTarget || ""))}</div>
+                    <div style="font-size:10.5px;opacity:0.9;margin-top:3px;">${escHeHtml(isBN ? (sd.afterMsgBn || "") : (sd.afterMsgEn || ""))}</div>
+                </div>
+                <div><strong>${isBN ? "শীত মোড (Winter Mode):" : "Winter Mode:"}</strong> ${sd.beforeWinter ? "ON" : "OFF"} → <span style="color:#22c55e;font-weight:800;">${sd.afterWinter ? "ON" : "OFF"}</span></div>
+                <div><strong>${isBN ? "নিউ ইয়ার মোড (New Year Mode):" : "New Year Mode:"}</strong> ${sd.beforeNewYear ? "ON" : "OFF"} → <span style="color:#22c55e;font-weight:800;">${sd.afterNewYear ? "ON" : "OFF"}</span></div>
+                <div><strong>${isBN ? "টার্গেট সাল:" : "Target Year:"}</strong> ${escHeHtml(String(sd.beforeTarget || ""))} → <span style="color:#22c55e;font-weight:800;">${escHeHtml(String(sd.afterTarget || ""))}</span></div>
+                <div><strong>${isBN ? "স্বাগত লেখা (EN):" : "Arrival Message (EN):"}</strong> ${escHeHtml(sd.beforeMsgEn || "—")} → <span style="color:#22c55e;font-weight:800;">${escHeHtml(sd.afterMsgEn || "—")}</span></div>
+                <div><strong>${isBN ? "স্বাগত লেখা (BN):" : "Arrival Message (BN):"}</strong> ${escHeHtml(sd.beforeMsgBn || "—")} → <span style="color:#22c55e;font-weight:800;">${escHeHtml(sd.afterMsgBn || "—")}</span></div>
+                ${Array.isArray(sd.addedAnims) && sd.addedAnims.length ? `<div><strong>${isBN ? `যোগ করা অ্যানিমেশন (${sd.addedAnims.length}টি):` : `Added Animations (${sd.addedAnims.length}):`}</strong>${renderHeActSeasonalChipList(sd.addedAnims, "is-added")}</div>` : ""}
+                ${Array.isArray(sd.removedAnims) && sd.removedAnims.length ? `<div><strong>${isBN ? `বাদ দেওয়া অ্যানিমেশন (${sd.removedAnims.length}টি):` : `Removed Animations (${sd.removedAnims.length}):`}</strong>${renderHeActSeasonalChipList(sd.removedAnims, "is-removed")}</div>` : ""}
+                ${Array.isArray(sd.activeAnims) && sd.activeAnims.length ? `<div><strong>${isBN ? `বর্তমান সব চালু অ্যানিমেশন (${sd.activeAnims.length}টি):` : `All Active Animations (${sd.activeAnims.length}):`}</strong>${renderHeActSeasonalChipList(sd.activeAnims, "")}</div>` : `<div><strong>${isBN ? "বর্তমান চালু অ্যানিমেশন:" : "Active Animations:"}</strong> 0</div>`}
+            </div>
+        </div>
+    `;
+}
 function renderHeActStyleChipBox(target, tplId, labelTag) {
     if (!tplId || tplId === "default") {
         return `<div style="display:inline-flex;flex-direction:column;align-items:center;gap:3px;"><div style="padding:6px 10px;border-radius:12px;border:1px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.08);font-size:11px;font-weight:700;">Default</div><small style="font-size:9px;opacity:0.7;">${escHeHtml(labelTag)}</small></div>`;
@@ -20579,10 +21263,11 @@ function renderHeActivityLog() {
                     </div>
                     <div class="he-act-item-title" style="margin-top:5px;">${escHeHtml(entry.itemTitle || entry.details || "-")}</div>
                     ${entry.details && entry.itemTitle ? `<div class="he-act-item-meta">${escHeHtml(entry.details)}</div>` : ""}
-          ${renderHeActKeywordChipsHtml(entry.keywords)}
+                    ${renderHeActKeywordChipsHtml(entry.keywords, entry)}
                     ${renderHeActStyleCompareHtml(entry, isBN)}
                     ${renderHeActEditDiffsHtml(entry, isBN)}
-                  ${typeof renderHeActLogoFxBadgeHtml === "function" ? renderHeActLogoFxBadgeHtml(entry, isBN) : ""}
+                    ${renderHeActSeasonalBadgeHtml(entry, isBN)}
+                    ${typeof renderHeActLogoFxBadgeHtml === "function" ? renderHeActLogoFxBadgeHtml(entry, isBN) : ""}
                     ${renderHeActCardThumbHtml(entry)}
                     ${renderHeActInlineVideoToggle(entry, isBN)}
                     <div class="he-act-device-row">
@@ -20622,7 +21307,8 @@ function openHeActivityDetailModal(actId) {
         <div class="he-act-detail-row"><strong>${isBN ? "ক্যাটাগরি:" : "Category:"}</strong><span>${escHeHtml(entry.category)}</span></div>
         <div class="he-act-detail-row"><strong>${isBN ? "আইটেম:" : "Item:"}</strong><span>${escHeHtml(entry.itemTitle || "-")}</span></div>
         <div class="he-act-detail-row"><strong>${isBN ? "বিস্তারিত:" : "Details:"}</strong><span>${escHeHtml(entry.details || "-")}</span></div>
-        ${entry.keywords ? `<div class="he-act-detail-row"><strong>${isBN ? "কিওয়ার্ড:" : "Keywords:"}</strong>${renderHeActKeywordChipsHtml(entry.keywords)}</div>` : ""}
+        ${(entry.keywords || entry.keywordDiff) ? `<div class="he-act-detail-row"><strong>${isBN ? "কিওয়ার্ড (সম্পূর্ণ বিবরণ):" : "Keywords (Full Details):"}</strong>${renderHeActKeywordChipsHtml(entry.keywords, entry)}</div>` : ""}
+        ${entry.seasonalDiff ? renderHeActSeasonalDetailHtml(entry, isBN) : ""}
         ${(entry.uiTarget && (entry.prevStyleId || entry.newStyleId)) ? `<div class="he-act-detail-row"><strong>${isBN ? "স্টাইল পরিবর্তন (আগে → এখন):" : "Style Change (Before → Now):"}</strong>${renderHeActStyleCompareHtml(entry, isBN)}</div>` : ""}
         ${(typeof renderHeActLogoDetailHtml === "function" && (entry.logoFxDiff || entry.logoCropDiff || entry.logoFxSnapshot)) ? renderHeActLogoDetailHtml(entry, isBN) : ""}
         ${((Array.isArray(entry.editDiffs) && entry.editDiffs.length) || (entry.beforeImg && entry.afterImg && entry.beforeImg !== entry.afterImg)) ? `<div class="he-act-detail-row"><strong>${isBN ? "পরিবর্তনের বিবরণ (আগে → এখন):" : "Edit Changes (Before → Now):"}</strong>${renderHeActEditDiffsHtml(entry, isBN)}</div>` : ""}
@@ -22577,29 +23263,64 @@ async function heDeleteCustomFilter(idx) {
     const ok = await saveHeLiveConfig();
     showHeAdminFeedback(ok ? "✅ Custom filter deleted!" : getHeAdminLang().syncFail, ok);
 }
-
 async function heSavePhotoFilterMeta() {
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
     const sel = document.getElementById("heAssignPhotoSelect");
     const kwInp = document.getElementById("heAssignPhotoKeywords");
     if (!sel || !window.galleryItems) return;
     const item = window.galleryItems[Number(sel.value) || 0];
     if (!item) return;
+
+    const safeKey = toHeSafeKey(item._baseKey || getHePhotoKey(item));
+    const prevMeta = (heLiveConfig.photoMeta && heLiveConfig.photoMeta[safeKey]) ? heLiveConfig.photoMeta[safeKey] : {};
+    const prevFilters = Array.isArray(item.assignedFilters || prevMeta.assignedFilters) ? (item.assignedFilters || prevMeta.assignedFilters) : [];
+    const prevKeywords = String(item.keywords || prevMeta.keywords || "").trim();
+
     const assigned = Array.from(document.querySelectorAll(".he-assign-filt-cb:checked")).map(cb => cb.value);
     const keywords = (kwInp?.value || "").trim();
+
     if (typeof item._addedIdx === "number" && heLiveConfig.addedPhotos[item._addedIdx]) {
         heLiveConfig.addedPhotos[item._addedIdx].assignedFilters = assigned;
         heLiveConfig.addedPhotos[item._addedIdx].keywords = keywords;
     } else {
-        const safeKey = toHeSafeKey(item._baseKey || getHePhotoKey(item));
         if (!heLiveConfig.photoMeta || typeof heLiveConfig.photoMeta !== "object") heLiveConfig.photoMeta = {};
         heLiveConfig.photoMeta[safeKey] = { assignedFilters: assigned, keywords };
     }
-    if (typeof logHeActivity === "function") logHeActivity("Edit", "Photo Filters & Keywords", item.cap || "Gallery Photo", `Filters: [${assigned.join(", ")}], Keywords: "${keywords}"`);
+
+    const kwDiff = (typeof buildHeKeywordDiff === "function") ? buildHeKeywordDiff(prevKeywords, keywords) : null;
+    const editDiffs = [];
+    if (prevFilters.join(", ") !== assigned.join(", ")) {
+        editDiffs.push({
+            label: isBN ? "ফিল্টার" : "Filters",
+            before: prevFilters.join(", ") || "All",
+            after: assigned.join(", ") || "All"
+        });
+    }
+    if (prevKeywords !== keywords) {
+        editDiffs.push({
+            label: isBN ? "কিওয়ার্ড (সম্পূর্ণ)" : "Keywords (Full)",
+            before: prevKeywords || "—",
+            after: keywords || "—"
+        });
+    }
+    if (typeof logHeActivity === "function") {
+        logHeActivity(
+            "Edit",
+            "Photo Filters & Keywords",
+            item.cap || "Gallery Photo",
+            `Filters: [${assigned.join(", ") || "All"}] | Keywords (${kwDiff ? kwDiff.after.length : 0}): ${keywords || "—"}`,
+            {
+                previewImg: item.img || "",
+                keywords: keywords,
+                keywordDiff: kwDiff,
+                editDiffs: editDiffs
+            }
+        );
+    }
     applyHeLiveConfigToSite(heLiveConfig);
     const ok = await saveHeLiveConfig();
-    showHeAdminFeedback(ok ? "✅ Photo filters & hidden keywords saved!" : getHeAdminLang().syncFail, ok);
+    showHeAdminFeedback(ok ? (isBN ? "✅ ছবির ফিল্টার ও সব কিওয়ার্ড সেভ হয়েছে!" : "✅ Photo filters & all hidden keywords saved!") : getHeAdminLang().syncFail, ok);
 }
-
 /* ===== DUAL BUTTON SHAPE TEMPLATES (SELECT -> OK) ===== */
 let hePendingDualTplId = "";
 function renderHeDualLivePreview() {
@@ -25692,5 +26413,901 @@ heLogoSpotlightTimer = setTimeout(() => {
     <div class="bh-full-popup-resize-handle" id="rockPopupResizeHandle" title="Drag corner to resize"></div>
 </div>
 <div id="heLogoFbPlayerHost" style="position:fixed;left:-9999px;bottom:0;width:320px;height:180px;opacity:0.01;pointer-events:none;overflow:hidden;" aria-hidden="true"></div>
+<!-- ===== SEASONAL MODES OVERLAYS (INSIDE WALLPAPER LAYER) ===== -->
+<canvas id="heWinterCanvas" aria-hidden="true"></canvas>
+<canvas id="heNewYearCanvas" aria-hidden="true"></canvas>
+<div id="heNewYearBanner" aria-live="polite">
+    <span id="heNewYearText">HAPPY NEW YEAR 2027</span>
+    <span class="he-ny-timer" id="heNewYearTimer"></span>
+    <span id="heNewYearSub" style="display:none;"></span>
+</div>
+
+<script id="heSeasonalModesScript">
+(function () {
+    const defaultNextYear = () => new Date().getFullYear() + 1;
+    const isBn = () => (typeof currentLang !== "undefined" && currentLang === "BN");
+    const toBnDigits = (str) => String(str).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
+    const fmtNum = (n, pad = 2) => {
+        const s = String(n).padStart(pad, "0");
+        return isBn() ? toBnDigits(s) : s;
+    };
+
+    /* ===== 84 DISTINCT ANIMATION TEMPLATES (12 FAMILIES x 7 VARIANTS) ===== */
+    const FAMILIES = [
+        { k: "firework", en: "Firework", bn: "আতশবাজি" },
+        { k: "confetti", en: "Confetti", bn: "কনফেটি" },
+        { k: "lantern", en: "Sky Lantern", bn: "ফানুস" },
+        { k: "meteor", en: "Starfall", bn: "উল্কা" },
+        { k: "sparkle", en: "Bokeh Dust", bn: "বোকেহ" },
+        { k: "bubble", en: "Glow Pearl", bn: "মুক্তা বাবল" },
+        { k: "diamond", en: "Crystal Gem", bn: "ক্রিস্টাল" },
+        { k: "ring", en: "Halo Ring", bn: "হ্যালো রিং" },
+        { k: "ribbon", en: "Silk Stream", bn: "রিবন" },
+        { k: "ember", en: "Warm Ember", bn: "স্ফুলিঙ্গ" },
+        { k: "edge", en: "Frame Light", bn: "ফ্রেম লাইট" },
+        { k: "twinkle", en: "Frost Glint", bn: "টুইঙ্কল" }
+    ];
+    const PALETTES = [
+        { id: "gold", en: "Gold", bn: "গোল্ড", c: "#f59e0b", l: "#b45309" },
+        { id: "rose", en: "Rose", bn: "রোজ", c: "#fb7185", l: "#be123c" },
+        { id: "aqua", en: "Aqua", bn: "অ্যাকোয়া", c: "#38bdf8", l: "#0369a1" },
+        { id: "violet", en: "Violet", bn: "ভায়োলেট", c: "#c084fc", l: "#6d28d9" },
+        { id: "emerald", en: "Emerald", bn: "এমেরাল্ড", c: "#34d399", l: "#047857" },
+        { id: "ivory", en: "Ivory", bn: "আইভরি", c: "#fef3c7", l: "#92400e" },
+        { id: "amber", en: "Sunset", bn: "সানসেট", c: "#fb923c", l: "#c2410c" }
+    ];
+    const NY_TEMPLATES = [];
+    FAMILIES.forEach((fam) => {
+        PALETTES.forEach((pal) => {
+            NY_TEMPLATES.push({
+                id: `${fam.k}_${pal.id}`,
+                family: fam.k,
+                colorDark: pal.c,
+                colorLight: pal.l,
+                nameEn: `${pal.en} ${fam.en}`,
+                nameBn: `${pal.bn} ${fam.bn}`
+            });
+        });
+    });
+    const VALID_IDS = new Set(NY_TEMPLATES.map(t => t.id));
+    const DEFAULT_ANIMS = ["firework_gold", "sparkle_gold", "edge_ivory"];
+
+    function normalizeAnimList(raw) {
+        let arr = Array.isArray(raw) ? raw : (raw && typeof raw === "object" ? Object.values(raw) : null);
+        if (!arr) return DEFAULT_ANIMS.slice();
+        return Array.from(new Set(arr.filter(id => VALID_IDS.has(id))));
+    }
+
+    function getSeasonalState() {
+        const sm = (typeof heLiveConfig === "object" && heLiveConfig && heLiveConfig.seasonalModes)
+            ? heLiveConfig.seasonalModes : {};
+        const yr = parseInt(sm.newYearTarget, 10);
+        const safeYr = (!isNaN(yr) && yr >= 2020 && yr <= 2100) ? yr : defaultNextYear();
+        return {
+            winter: Boolean(sm.winter),
+            newYear: Boolean(sm.newYear),
+            newYearTarget: safeYr,
+            newYearAnims: normalizeAnimList(sm.newYearAnims),
+            newYearMsgEn: (typeof sm.newYearMsgEn === "string" && sm.newYearMsgEn.trim()) ? sm.newYearMsgEn.trim() : `Welcome to ${safeYr}`,
+            newYearMsgBn: (typeof sm.newYearMsgBn === "string" && sm.newYearMsgBn.trim()) ? sm.newYearMsgBn.trim() : `নতুন বছরকে স্বাগতম ${safeYr}`
+        };
+    }
+
+    function ensureSeasonalObject() {
+        if (typeof heLiveConfig !== "object" || !heLiveConfig) {
+            return { winter: false, newYear: false, newYearTarget: defaultNextYear(), newYearAnims: DEFAULT_ANIMS.slice(), newYearMsgEn: `Welcome to ${defaultNextYear()}`, newYearMsgBn: `নতুন বছরকে স্বাগতম ${defaultNextYear()}` };
+        }
+        if (!heLiveConfig.seasonalModes || typeof heLiveConfig.seasonalModes !== "object") {
+            heLiveConfig.seasonalModes = { winter: false, newYear: false, newYearTarget: defaultNextYear(), newYearAnims: DEFAULT_ANIMS.slice(), newYearMsgEn: `Welcome to ${defaultNextYear()}`, newYearMsgBn: `নতুন বছরকে স্বাগতম ${defaultNextYear()}` };
+        }
+        return heLiveConfig.seasonalModes;
+    }
+
+    let draftAnims = null;
+    function getDraftAnims() {
+        if (!draftAnims) draftAnims = getSeasonalState().newYearAnims.slice();
+        return draftAnims;
+    }
+
+    /* ===== DIRECT ATOMIC FIREBASE SYNC (ALL DEVICES) ===== */
+    let lastSeasonalSig = "";
+    let seasonalSSE = null;
+
+    async function pushSeasonalDirect(sm) {
+        const safeYr = parseInt(sm.newYearTarget, 10) || defaultNextYear();
+        const payload = {
+            winter: Boolean(sm.winter),
+            newYear: Boolean(sm.newYear),
+            newYearTarget: safeYr,
+            newYearAnims: normalizeAnimList(sm.newYearAnims),
+            newYearMsgEn: (sm.newYearMsgEn || `Welcome to ${safeYr}`).trim(),
+            newYearMsgBn: (sm.newYearMsgBn || `নতুন বছরকে স্বাগতম ${safeYr}`).trim(),
+            updatedAt: Date.now()
+        };
+        lastSeasonalSig = JSON.stringify(payload);
+        try { localStorage.setItem("he_seasonal_live_v3", lastSeasonalSig); } catch (e) {}
+        let ok = false;
+        if (typeof getHeFirebaseEndpoints === "function") {
+            const urls = getHeFirebaseEndpoints("/honey_entertainment_config/seasonalModes.json");
+            for (let i = 0; i < urls.length; i++) {
+                try {
+                    const res = await fetch(urls[i], {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    });
+                    if (res.ok) { ok = true; break; }
+                } catch (e) {}
+            }
+        }
+        if (typeof saveHeLiveConfig === "function") {
+            saveHeLiveConfig().catch(() => {});
+        }
+        return ok;
+    }
+
+    function applyIncomingSeasonal(data) {
+        if (!data || typeof data !== "object") return;
+        const safeYr = parseInt(data.newYearTarget, 10) || defaultNextYear();
+        const next = {
+            winter: Boolean(data.winter),
+            newYear: Boolean(data.newYear),
+            newYearTarget: safeYr,
+            newYearAnims: normalizeAnimList(data.newYearAnims),
+            newYearMsgEn: (typeof data.newYearMsgEn === "string" && data.newYearMsgEn.trim()) ? data.newYearMsgEn.trim() : `Welcome to ${safeYr}`,
+            newYearMsgBn: (typeof data.newYearMsgBn === "string" && data.newYearMsgBn.trim()) ? data.newYearMsgBn.trim() : `নতুন বছরকে স্বাগতম ${safeYr}`
+        };
+        const sig = `${next.winter}|${next.newYear}|${next.newYearTarget}|${next.newYearAnims.join(",")}|${next.newYearMsgEn}|${next.newYearMsgBn}`;
+        if (sig === lastSeasonalSig) return;
+        lastSeasonalSig = sig;
+        const sm = ensureSeasonalObject();
+        Object.assign(sm, next);
+        draftAnims = next.newYearAnims.slice();
+        try { localStorage.setItem("he_seasonal_live_v3", JSON.stringify(next)); } catch (e) {}
+        applyHeSeasonalModes();
+    }
+
+    async function pullSeasonalFromCloud() {
+        try {
+            if (typeof getHeFirebaseEndpoints !== "function") return;
+            const urls = getHeFirebaseEndpoints("/honey_entertainment_config/seasonalModes.json?t=" + Date.now());
+            if (!urls || !urls.length) return;
+            const res = await fetch(urls[0], { cache: "no-store" });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data && typeof data === "object") applyIncomingSeasonal(data);
+        } catch (e) {}
+    }
+
+    function startSeasonalRealtimeStream() {
+        if (seasonalSSE || typeof EventSource === "undefined" || typeof getHeFirebaseEndpoints !== "function") return;
+        try {
+            const urls = getHeFirebaseEndpoints("/honey_entertainment_config/seasonalModes.json");
+            if (!urls || !urls.length) return;
+            seasonalSSE = new EventSource(urls[0]);
+            const onMsg = (ev) => {
+                try {
+                    const parsed = JSON.parse(ev.data);
+                    if (parsed && parsed.path === "/" && parsed.data && typeof parsed.data === "object") {
+                        applyIncomingSeasonal(parsed.data);
+                    } else if (parsed && parsed.path && parsed.path !== "/") {
+                        pullSeasonalFromCloud();
+                    }
+                } catch (e) {}
+            };
+            seasonalSSE.addEventListener("put", onMsg);
+            seasonalSSE.addEventListener("patch", onMsg);
+            seasonalSSE.onerror = () => {
+                try { seasonalSSE.close(); } catch (e) {}
+                seasonalSSE = null;
+            };
+        } catch (e) {}
+    }
+
+    /* ===== ADMIN CHECKBOX GRID (84 TEMPLATES) ===== */
+    let previewCelebrateMode = false;
+
+    function renderTemplateGrid() {
+        const grid = document.getElementById("admNyTemplateGrid");
+        const cntEl = document.getElementById("admNyTplCount");
+        if (!grid) return;
+        const selected = new Set(getDraftAnims());
+        const bn = isBn();
+        if (cntEl) cntEl.textContent = bn ? toBnDigits(selected.size) : String(selected.size);
+
+        if (!grid.dataset.built) {
+            grid.dataset.built = "1";
+            grid.innerHTML = NY_TEMPLATES.map(t => `
+                <label class="he-ny-tpl-item" data-id="${t.id}">
+                    <input type="checkbox" value="${t.id}" onchange="toggleHeNyTemplate('${t.id}', this.checked)">
+                    <span class="he-ny-tpl-dot" style="background:${t.colorDark};"></span>
+                    <span class="he-ny-tpl-name" data-en="${t.nameEn}" data-bn="${t.nameBn}">${bn ? t.nameBn : t.nameEn}</span>
+                </label>
+            `).join("");
+        }
+
+        grid.querySelectorAll(".he-ny-tpl-item").forEach(lbl => {
+            const id = lbl.dataset.id;
+            const cb = lbl.querySelector("input");
+            const nm = lbl.querySelector(".he-ny-tpl-name");
+            const on = selected.has(id);
+            if (cb) cb.checked = on;
+            lbl.classList.toggle("is-checked", on);
+            if (nm) nm.textContent = bn ? nm.dataset.bn : nm.dataset.en;
+        });
+    }
+
+    window.toggleHeNyTemplate = function (id, checked) {
+        const list = getDraftAnims();
+        const idx = list.indexOf(id);
+        if (checked && idx === -1) list.push(id);
+        if (!checked && idx !== -1) list.splice(idx, 1);
+        renderTemplateGrid();
+        onHeNyAnimPreviewChange();
+    };
+
+    window.setAllHeNyTemplates = function (enableAll) {
+        draftAnims = enableAll ? NY_TEMPLATES.map(t => t.id) : [];
+        renderTemplateGrid();
+        onHeNyAnimPreviewChange();
+    };
+
+    window.renderHeSeasonalModeButtons = function () {
+        const st = getSeasonalState();
+        const bn = isBn();
+        const setTxt = (id, en, bnTxt) => { const el = document.getElementById(id); if (el) el.textContent = bn ? bnTxt : en; };
+
+        setTxt("admSeasonTitle", "Seasonal Modes", "সিজনাল মোড");
+        setTxt("admSeasonDesc",
+            "Toggle global seasonal effects inside the wallpaper layer across every device and theme mode.",
+            "সব ডিভাইস এবং সব থিম মোডে ওয়ালপেপারের ভেতরে গ্লোবাল সিজনাল ইফেক্ট চালু বা বন্ধ করুন।"
+        );
+        setTxt("admWinterLabel", "Winter Mode", "শীত মোড");
+        setTxt("admWinterDesc",
+            "Slow, gentle and realistic falling snow inside the wallpaper layer across all modes.",
+            "খুব ধীর, নরম ও রিয়েলিস্টিক তুষারপাত — সব মোডে ওয়ালপেপারের ভেতর দিয়ে মসৃণভাবে পড়বে।"
+        );
+
+        const wPill = document.getElementById("admWinterPill");
+        const wBtn = document.getElementById("admBtnWinterToggle");
+        if (wPill) { wPill.textContent = st.winter ? (bn ? "অন" : "ON") : (bn ? "অফ" : "OFF"); wPill.classList.toggle("is-on", st.winter); }
+        if (wBtn) { wBtn.textContent = st.winter ? (bn ? "বন্ধ করুন" : "Turn OFF") : (bn ? "চালু করুন" : "Turn ON"); wBtn.classList.toggle("is-active", st.winter); }
+
+        setTxt("admNewYearLabel", "New Year Mode", "নিউ ইয়ার মোড");
+        const nyPill = document.getElementById("admNewYearPill");
+        const nyBtn = document.getElementById("admBtnNewYearToggle");
+        if (nyPill) { nyPill.textContent = st.newYear ? (bn ? "অন" : "ON") : (bn ? "অফ" : "OFF"); nyPill.classList.toggle("is-on", st.newYear); }
+        if (nyBtn) { nyBtn.textContent = st.newYear ? (bn ? "বন্ধ করুন" : "Turn OFF") : (bn ? "চালু করুন" : "Turn ON"); nyBtn.classList.toggle("is-active", st.newYear); }
+
+        setTxt("admNewYearTargetLabel", "Target Year:", "টার্গেট সাল:");
+        setTxt("admNyMsgEnLabel", "New Year Arrival Message (English):", "নতুন বছরের স্বাগত লেখা (ইংরেজি):");
+        setTxt("admNyMsgBnLabel", "New Year Arrival Message (Bangla):", "নতুন বছরের স্বাগত লেখা (বাংলা):");
+        setTxt("admBtnNySelectAll", "Select All", "সবগুলো সিলেক্ট");
+        setTxt("admBtnNyClearAll", "Clear All", "সব বাদ দিন");
+        setTxt("admNyPreviewTitle", "Live Admin Preview:", "অ্যাডমিন লাইভ প্রিভিউ:");
+        setTxt("admBtnSaveNewYearTarget", "Save & Sync All Devices", "সেভ ও সব ডিভাইসে সিঙ্ক করুন");
+
+        const lblCountWrap = document.getElementById("admNewYearAnimLabel");
+        if (lblCountWrap) {
+            const cnt = getDraftAnims().length;
+            lblCountWrap.innerHTML = bn
+                ? `কাস্টম অ্যানিমেশন টেমপ্লেট (৮৪টি) — সিলেক্টেড: <span id="admNyTplCount">${toBnDigits(cnt)}</span>`
+                : `Custom Animation Templates (84) — Selected: <span id="admNyTplCount">${cnt}</span>`;
+        }
+
+        const nyInput = document.getElementById("admNewYearTargetInput");
+        if (nyInput && document.activeElement !== nyInput) nyInput.value = st.newYearTarget;
+
+        const enInp = document.getElementById("admNyMsgEnInput");
+        if (enInp && document.activeElement !== enInp) enInp.value = st.newYearMsgEn;
+
+        const bnInp = document.getElementById("admNyMsgBnInput");
+        if (bnInp && document.activeElement !== bnInp) bnInp.value = st.newYearMsgBn;
+
+        const testBtn = document.getElementById("admBtnNyTestCelebrate");
+        if (testBtn) {
+            testBtn.classList.toggle("is-active", previewCelebrateMode);
+            testBtn.textContent = previewCelebrateMode
+                ? (bn ? "কাউন্টডাউন প্রিভিউ দেখো" : "Preview Countdown")
+                : (bn ? "স্বাগত লেখা প্রিভিউ দেখো" : "Preview Arrival Message");
+        }
+        renderTemplateGrid();
+        updateNyPreviewBanner();
+    };
+
+    /* ===== SLOW, GENTLE, SMOOTH REALISTIC WINTER SNOW (BEHIND UI) ===== */
+    const winterCanvas = document.getElementById("heWinterCanvas");
+    const wCtx = winterCanvas ? winterCanvas.getContext("2d") : null;
+    let wRaf = null, wRunning = false, wFlakes = [], wW = 0, wH = 0;
+
+    function resizeWinter() {
+        if (!winterCanvas || !wCtx) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        wW = window.innerWidth;
+        wH = window.innerHeight;
+        winterCanvas.width = Math.floor(wW * dpr);
+        winterCanvas.height = Math.floor(wH * dpr);
+        wCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function initFlakes() {
+        // কম পরিমাণ এবং অনেক ধীর ও নরম প্রাকৃতিক তুষারপাত
+        const count = Math.min(58, Math.max(28, Math.floor((window.innerWidth * window.innerHeight) / 26000)));
+        wFlakes = [];
+        for (let i = 0; i < count; i++) {
+            const depth = Math.random();
+            const r = depth < 0.55 ? (1.2 + Math.random() * 1.3) : (2.6 + Math.random() * 2.2);
+            wFlakes.push({
+                x: Math.random() * (wW || window.innerWidth),
+                y: Math.random() * (wH || window.innerHeight),
+                r,
+                vy: 0.22 + depth * 0.42 + Math.random() * 0.14,
+                swayAmp: 0.22 + depth * 0.35,
+                swaySpeed: 0.005 + Math.random() * 0.007,
+                phase: Math.random() * Math.PI * 2,
+                alpha: 0.42 + depth * 0.44
+            });
+        }
+    }
+
+    function drawWinterFrame() {
+        if (!wRunning || !wCtx) return;
+        if (document.hidden) { wRaf = requestAnimationFrame(drawWinterFrame); return; }
+        wCtx.clearRect(0, 0, wW, wH);
+        const isLight = document.body.classList.contains("light-mode");
+        const isHoney = document.body.classList.contains("honey-mode");
+
+        for (let i = 0; i < wFlakes.length; i++) {
+            const f = wFlakes[i];
+            f.phase += f.swaySpeed;
+            f.y += f.vy;
+            f.x += Math.sin(f.phase) * f.swayAmp;
+            if (f.y > wH + 10) { f.y = -10; f.x = Math.random() * wW; }
+            if (f.x > wW + 10) f.x = -10;
+            if (f.x < -10) f.x = wW + 10;
+
+            const grad = wCtx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r);
+            if (isLight) {
+                grad.addColorStop(0, `rgba(115, 175, 230, ${f.alpha * 0.85})`);
+                grad.addColorStop(0.55, `rgba(186, 220, 250, ${f.alpha * 0.45})`);
+                grad.addColorStop(1, "rgba(219, 234, 254, 0)");
+            } else if (isHoney) {
+                grad.addColorStop(0, `rgba(255, 255, 255, ${Math.min(0.95, f.alpha + 0.1)})`);
+                grad.addColorStop(0.55, `rgba(255, 250, 235, ${f.alpha * 0.55})`);
+                grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+            } else {
+                grad.addColorStop(0, `rgba(255, 255, 255, ${Math.min(0.94, f.alpha + 0.08)})`);
+                grad.addColorStop(0.55, `rgba(224, 242, 254, ${f.alpha * 0.45})`);
+                grad.addColorStop(1, "rgba(224, 242, 254, 0)");
+            }
+            wCtx.fillStyle = grad;
+            wCtx.beginPath();
+            wCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            wCtx.fill();
+        }
+        wRaf = requestAnimationFrame(drawWinterFrame);
+    }
+
+    function setWinterActive(on) {
+        document.body.classList.toggle("he-winter-on", on);
+        if (on) {
+            if (!wRunning) {
+                wRunning = true;
+                resizeWinter();
+                if (!wFlakes.length) initFlakes();
+                wRaf = requestAnimationFrame(drawWinterFrame);
+            }
+        } else {
+            wRunning = false;
+            if (wRaf) { cancelAnimationFrame(wRaf); wRaf = null; }
+            if (wCtx) wCtx.clearRect(0, 0, wW, wH);
+        }
+    }
+
+    /* ===== MULTI-TEMPLATE NEW YEAR PARTICLE ENGINE (84 TEMPLATES) ===== */
+    function createNyEngine(canvasEl, isPreview) {
+        const ctx = canvasEl ? canvasEl.getContext("2d") : null;
+        let W = 0, H = 0, raf = null, running = false, lastBurst = 0;
+        let sparks = [], items = [], rings = [];
+
+        function resize() {
+            if (!canvasEl || !ctx) return;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const rect = isPreview ? canvasEl.parentElement.getBoundingClientRect() : { width: window.innerWidth, height: window.innerHeight };
+            W = Math.max(120, rect.width || (isPreview ? 280 : window.innerWidth));
+            H = Math.max(100, rect.height || (isPreview ? 185 : window.innerHeight));
+            canvasEl.width = Math.floor(W * dpr);
+            canvasEl.height = Math.floor(H * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function edgePos() {
+            // কাউন্টডাউন সময়ে সিম্পলভাবে চারপাশের কিনারায় থাকবে
+            const side = Math.floor(Math.random() * 4);
+            if (side === 0) return { x: Math.random() * W, y: Math.random() * H * 0.2 };
+            if (side === 1) return { x: Math.random() * W, y: H - Math.random() * H * 0.22 };
+            if (side === 2) return { x: Math.random() * W * 0.2, y: Math.random() * H };
+            return { x: W - Math.random() * W * 0.2, y: Math.random() * H };
+        }
+
+        function seed() {
+            items = Array.from({ length: isPreview ? 52 : 76 }, () => ({
+                x: Math.random() * W,
+                y: Math.random() * H,
+                r: 2 + Math.random() * 4.5,
+                vy: 0.25 + Math.random() * 0.65,
+                vx: (Math.random() - 0.5) * 0.35,
+                phase: Math.random() * Math.PI * 2,
+                rot: Math.random() * Math.PI * 2,
+                vr: (Math.random() - 0.5) * 0.04,
+                edge: Math.random() < 0.85 ? edgePos() : { x: Math.random() * W, y: Math.random() * H }
+            }));
+        }
+
+        function burst(color, grand) {
+            const cx = grand ? W * (0.14 + Math.random() * 0.72) : (Math.random() < 0.5 ? W * (0.08 + Math.random() * 0.18) : W * (0.74 + Math.random() * 0.18));
+            const cy = grand ? H * (0.16 + Math.random() * 0.5) : H * (0.1 + Math.random() * 0.32);
+            const cnt = isPreview ? (grand ? 20 : 12) : (grand ? 32 : 16);
+            for (let i = 0; i < cnt; i++) {
+                const a = (Math.PI * 2 * i) / cnt + (Math.random() - 0.5) * 0.16;
+                const sp = (isPreview ? 0.75 : 1.15) + Math.random() * (grand ? 2.4 : 1.3);
+                sparks.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, dec: 0.015 + Math.random() * 0.012, sz: isPreview ? 1.5 : 2.1, color });
+            }
+        }
+
+        function draw(ts, getSelectedIds, grandFn) {
+            if (!running || !ctx) return;
+            if (document.hidden && !isPreview) { raf = requestAnimationFrame(t => draw(t, getSelectedIds, grandFn)); return; }
+            ctx.clearRect(0, 0, W, H);
+
+            const ids = getSelectedIds();
+            if (!ids || !ids.length) {
+                raf = requestAnimationFrame(t => draw(t, getSelectedIds, grandFn));
+                return;
+            }
+            const active = NY_TEMPLATES.filter(t => ids.includes(t.id));
+            if (!active.length) {
+                raf = requestAnimationFrame(t => draw(t, getSelectedIds, grandFn));
+                return;
+            }
+
+            const grand = grandFn();
+            const isLight = document.body.classList.contains("light-mode");
+            const colorOf = t => isLight ? t.colorLight : t.colorDark;
+
+            const fwList = active.filter(t => t.family === "firework");
+            if (fwList.length) {
+                const gap = grand ? (isPreview ? 720 : 950) : (isPreview ? 1300 : 2500);
+                if (!lastBurst || ts - lastBurst > gap) {
+                    const pick = fwList[Math.floor(Math.random() * fwList.length)];
+                    burst(colorOf(pick), grand);
+                    lastBurst = ts;
+                }
+            }
+
+            const ringList = active.filter(t => t.family === "ring");
+            if (ringList.length && Math.random() < (grand ? 0.045 : 0.016)) {
+                const pick = ringList[Math.floor(Math.random() * ringList.length)];
+                const pos = grand ? { x: Math.random() * W, y: Math.random() * H } : edgePos();
+                rings.push({ x: pos.x, y: pos.y, r: 4, maxR: isPreview ? 34 : 58, life: 1, color: colorOf(pick) });
+            }
+
+            // Sparks update
+            for (let i = sparks.length - 1; i >= 0; i--) {
+                const p = sparks[i];
+                p.x += p.vx; p.y += p.vy; p.vy += 0.025; p.vx *= 0.986; p.life -= p.dec;
+                if (p.life <= 0) { sparks.splice(i, 1); continue; }
+                ctx.globalAlpha = Math.max(0, p.life * (grand ? 0.9 : 0.55));
+                ctx.fillStyle = p.color;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.sz, 0, Math.PI * 2); ctx.fill();
+            }
+
+            // Rings update
+            for (let i = rings.length - 1; i >= 0; i--) {
+                const g = rings[i];
+                g.r += 0.65; g.life -= 0.014;
+                if (g.life <= 0 || g.r > g.maxR) { rings.splice(i, 1); continue; }
+                ctx.globalAlpha = g.life * (grand ? 0.65 : 0.35);
+                ctx.strokeStyle = g.color;
+                ctx.lineWidth = 1.6;
+                ctx.beginPath(); ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2); ctx.stroke();
+            }
+
+            // Continuous ambient templates (non-firework, non-ring)
+            const ambient = active.filter(t => t.family !== "firework" && t.family !== "ring");
+            if (ambient.length) {
+                const totalToDraw = grand ? items.length : Math.min(items.length, isPreview ? 36 : 38);
+                for (let i = 0; i < totalToDraw; i++) {
+                    const tpl = ambient[i % ambient.length];
+                    const p = items[i];
+                    const col = colorOf(tpl);
+                    p.phase += 0.022;
+                    p.rot += p.vr;
+
+                    const px = grand ? p.x : p.edge.x + Math.sin(p.phase) * 8;
+                    const py = grand ? p.y : p.edge.y + Math.cos(p.phase) * 6;
+                    ctx.globalAlpha = grand ? (isLight ? 0.66 : 0.8) : (isLight ? 0.34 : 0.48);
+
+                    if (tpl.family === "confetti" || tpl.family === "ribbon") {
+                        p.y += p.vy * (grand ? 1.15 : 0.55); p.x += Math.sin(p.phase) * 0.4;
+                        if (p.y > H + 10) { p.y = -10; p.x = Math.random() * W; }
+                        ctx.save(); ctx.translate(px, py); ctx.rotate(p.rot);
+                        ctx.fillStyle = col;
+                        ctx.fillRect(-p.r, -p.r * 0.42, p.r * (tpl.family === "ribbon" ? 2.4 : 1.5), p.r * 0.55);
+                        ctx.restore();
+                    } else if (tpl.family === "lantern") {
+                        p.y -= p.vy * 0.5;
+                        if (p.y < -18) { p.y = H + 18; p.x = Math.random() * W; }
+                        const g = ctx.createRadialGradient(px, py, 1, px, py, p.r * 2.4);
+                        g.addColorStop(0, col);
+                        g.addColorStop(1, "rgba(255,255,255,0)");
+                        ctx.fillStyle = g;
+                        ctx.beginPath(); ctx.arc(px, py, p.r * 2.4, 0, Math.PI * 2); ctx.fill();
+                        ctx.fillStyle = col;
+                        ctx.fillRect(px - p.r * 0.6, py - p.r * 0.75, p.r * 1.2, p.r * 1.45);
+                    } else if (tpl.family === "meteor") {
+                        p.x -= 0.8 + p.vy * 0.7; p.y += 1.0 + p.vy * 0.9;
+                        if (p.y > H + 24 || p.x < -24) { p.x = Math.random() * W + W * 0.25; p.y = -18; }
+                        const grad = ctx.createLinearGradient(px, py, px + 16, py - 20);
+                        grad.addColorStop(0, col);
+                        grad.addColorStop(1, "rgba(255,255,255,0)");
+                        ctx.strokeStyle = grad;
+                        ctx.lineWidth = isPreview ? 1.5 : 2;
+                        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + 16, py - 20); ctx.stroke();
+                    } else if (tpl.family === "diamond") {
+                        p.y += p.vy * 0.3;
+                        if (p.y > H + 12) p.y = -12;
+                        ctx.save(); ctx.translate(px, py); ctx.rotate(p.rot);
+                        ctx.fillStyle = col;
+                        ctx.beginPath();
+                        ctx.moveTo(0, -p.r); ctx.lineTo(p.r * 0.75, 0); ctx.lineTo(0, p.r); ctx.lineTo(-p.r * 0.75, 0);
+                        ctx.closePath(); ctx.fill();
+                        ctx.restore();
+                    } else if (tpl.family === "bubble") {
+                        p.y -= p.vy * 0.35;
+                        if (p.y < -14) p.y = H + 14;
+                        ctx.strokeStyle = col;
+                        ctx.lineWidth = 1.2;
+                        ctx.beginPath(); ctx.arc(px, py, p.r * 1.35, 0, Math.PI * 2); ctx.stroke();
+                    } else if (tpl.family === "edge" || tpl.family === "twinkle") {
+                        const tw = 0.35 + 0.65 * Math.abs(Math.sin(p.phase));
+                        ctx.globalAlpha *= tw;
+                        ctx.fillStyle = col;
+                        ctx.beginPath(); ctx.arc(p.edge.x, p.edge.y, p.r * 0.9, 0, Math.PI * 2); ctx.fill();
+                    } else {
+                        // sparkle / ember
+                        p.y += tpl.family === "ember" ? -p.vy * 0.45 : p.vy * 0.28;
+                        if (p.y < -12) p.y = H + 12;
+                        if (p.y > H + 12) p.y = -12;
+                        const g = ctx.createRadialGradient(px, py, 0, px, py, p.r * 1.8);
+                        g.addColorStop(0, col);
+                        g.addColorStop(1, "rgba(255,255,255,0)");
+                        ctx.fillStyle = g;
+                        ctx.beginPath(); ctx.arc(px, py, p.r * 1.8, 0, Math.PI * 2); ctx.fill();
+                    }
+                }
+            }
+            ctx.globalAlpha = 1;
+            raf = requestAnimationFrame(t => draw(t, getSelectedIds, grandFn));
+        }
+
+        return {
+            start(getSelectedIds, grandFn) {
+                if (running || !ctx) return;
+                running = true; resize(); if (!items.length) seed();
+                raf = requestAnimationFrame(t => draw(t, getSelectedIds, grandFn));
+            },
+            stop() {
+                running = false; if (raf) { cancelAnimationFrame(raf); raf = null; }
+                sparks = []; rings = []; if (ctx) ctx.clearRect(0, 0, W, H);
+            },
+            resize() { if (running) { resize(); seed(); } }
+        };
+    }
+
+    const siteNyEngine = createNyEngine(document.getElementById("heNewYearCanvas"), false);
+    const prevNyEngine = createNyEngine(document.getElementById("heNyPreviewCanvas"), true);
+    let nyTimerId = null;
+
+    function isIn24hCelebrationWindow(targetYear) {
+        const start = new Date(targetYear, 0, 1, 0, 0, 0).getTime();
+        const end = start + 24 * 60 * 60 * 1000;
+        const now = Date.now();
+        return { active: now >= start && now < end, past: now >= end, diff: start - now };
+    }
+
+    function updateNewYearCountdown() {
+        const st = getSeasonalState();
+        const banner = document.getElementById("heNewYearBanner");
+        const textEl = document.getElementById("heNewYearText");
+        const timerEl = document.getElementById("heNewYearTimer");
+        const subEl = document.getElementById("heNewYearSub");
+        if (!banner || !textEl || !timerEl || !subEl) return;
+
+        const win = isIn24hCelebrationWindow(st.newYearTarget);
+        const bn = isBn();
+
+        // বাংলায় ট্রান্সলেট করলেও উপরে সবসময় ইংরেজিতে HAPPY NEW YEAR 2027 থাকবে (ইমোজি ছাড়া)
+        textEl.textContent = `HAPPY NEW YEAR ${st.newYearTarget}`;
+
+        if (win.active) {
+            banner.classList.add("is-celebrating");
+            timerEl.style.display = "none";
+            subEl.style.display = "block";
+            subEl.textContent = bn ? st.newYearMsgBn : st.newYearMsgEn;
+            return;
+        }
+
+        banner.classList.remove("is-celebrating");
+        subEl.style.display = "none";
+        timerEl.style.display = "inline-block";
+
+        if (win.past) {
+            timerEl.textContent = bn ? st.newYearMsgBn : st.newYearMsgEn;
+            return;
+        }
+
+        const totalSec = Math.floor(Math.max(0, win.diff) / 1000);
+        const days = Math.floor(totalSec / 86400);
+        const hrs = Math.floor((totalSec % 86400) / 3600);
+        const mins = Math.floor((totalSec % 3600) / 60);
+        const secs = totalSec % 60;
+        timerEl.textContent = bn
+            ? `${toBnDigits(days)}দি : ${fmtNum(hrs)}ঘ : ${fmtNum(mins)}মি : ${fmtNum(secs)}সে`
+            : `${days}d : ${fmtNum(hrs)}h : ${fmtNum(mins)}m : ${fmtNum(secs)}s`;
+    }
+
+    function updateNyPreviewBanner() {
+        const textEl = document.getElementById("heNyPrevText");
+        const subEl = document.getElementById("heNyPrevSub");
+        if (!textEl || !subEl) return;
+        const yrInp = document.getElementById("admNewYearTargetInput");
+        const enInp = document.getElementById("admNyMsgEnInput");
+        const bnInp = document.getElementById("admNyMsgBnInput");
+        const st = getSeasonalState();
+        const yr = (yrInp && parseInt(yrInp.value, 10)) || st.newYearTarget;
+        const bn = isBn();
+        const customMsg = bn ? ((bnInp && bnInp.value.trim()) || st.newYearMsgBn) : ((enInp && enInp.value.trim()) || st.newYearMsgEn);
+
+        textEl.textContent = `HAPPY NEW YEAR ${yr}`;
+        if (previewCelebrateMode) {
+            subEl.textContent = customMsg;
+        } else {
+            subEl.textContent = bn ? "০৯দি : ০৫ঘ : ৩১মি : ১২সে" : "09d : 05h : 31m : 12s";
+        }
+    }
+
+    window.onHeNyAnimPreviewChange = function () {
+        updateNyPreviewBanner();
+    };
+
+    window.toggleHeNyPreviewMode = function () {
+        previewCelebrateMode = !previewCelebrateMode;
+        renderHeSeasonalModeButtons();
+    };
+
+    function setNewYearActive(on) {
+        document.body.classList.toggle("he-newyear-on", on);
+        if (on) {
+            updateNewYearCountdown();
+            if (!nyTimerId) nyTimerId = setInterval(updateNewYearCountdown, 1000);
+            siteNyEngine.start(
+                () => getSeasonalState().newYearAnims,
+                () => isIn24hCelebrationWindow(getSeasonalState().newYearTarget).active
+            );
+        } else {
+            if (nyTimerId) { clearInterval(nyTimerId); nyTimerId = null; }
+            siteNyEngine.stop();
+        }
+    }
+
+    window.applyHeSeasonalModes = function () {
+        const st = getSeasonalState();
+        setWinterActive(st.winter);
+        setNewYearActive(st.newYear);
+        renderHeSeasonalModeButtons();
+        prevNyEngine.start(
+            () => getDraftAnims(),
+            () => previewCelebrateMode
+        );
+    };
+function mapAnimIdsToMeta(ids) {
+        const list = Array.isArray(ids) ? ids : [];
+        return list.map(id => {
+            const tpl = NY_TEMPLATES.find(t => t.id === id);
+            return tpl
+                ? { id: tpl.id, nameEn: tpl.nameEn, nameBn: tpl.nameBn, color: tpl.colorDark }
+                : { id: String(id), nameEn: String(id), nameBn: String(id), color: "#f59e0b" };
+        });
+    }
+
+    /* ===== GLOBAL TOGGLE & SAVE (WITH FULL A-Z ACTIVITY LOG) ===== */
+    window.toggleHeSeasonalMode = async function (modeKey) {
+        if (modeKey !== "winter" && modeKey !== "newYear") return;
+        const sm = ensureSeasonalObject();
+        const before = getSeasonalState();
+
+        sm[modeKey] = !sm[modeKey];
+        if (!sm.newYearTarget) sm.newYearTarget = defaultNextYear();
+        sm.newYearAnims = normalizeAnimList(sm.newYearAnims);
+        const after = getSeasonalState();
+
+        if (typeof logHeActivity === "function") {
+            const isWinter = modeKey === "winter";
+            const cat = isWinter ? "Winter Mode" : "New Year Mode";
+            const prevVal = isWinter ? before.winter : before.newYear;
+            const nextVal = isWinter ? after.winter : after.newYear;
+            logHeActivity(
+                nextVal ? "Turn ON" : "Turn OFF",
+                cat,
+                `${cat}: ${prevVal ? "ON" : "OFF"} → ${nextVal ? "ON" : "OFF"}`,
+                `Target Year: ${after.newYearTarget} | Active Templates: ${after.newYearAnims.length} | EN: "${after.newYearMsgEn}" | BN: "${after.newYearMsgBn}"`,
+                {
+                    editDiffs: [
+                        { label: cat, before: prevVal ? "ON" : "OFF", after: nextVal ? "ON" : "OFF" }
+                    ],
+                    seasonalDiff: {
+                        changedMode: modeKey,
+                        beforeWinter: before.winter,
+                        afterWinter: after.winter,
+                        beforeNewYear: before.newYear,
+                        afterNewYear: after.newYear,
+                        beforeTarget: before.newYearTarget,
+                        afterTarget: after.newYearTarget,
+                        beforeMsgEn: before.newYearMsgEn,
+                        afterMsgEn: after.newYearMsgEn,
+                        beforeMsgBn: before.newYearMsgBn,
+                        afterMsgBn: after.newYearMsgBn,
+                        addedAnims: [],
+                        removedAnims: [],
+                        activeAnims: mapAnimIdsToMeta(after.newYearAnims)
+                    }
+                }
+            );
+        }
+
+        applyHeSeasonalModes();
+        const ok = await pushSeasonalDirect(sm);
+        if (typeof saveHeLiveConfig === "function") await saveHeLiveConfig();
+        if (typeof showHeAdminFeedback === "function") {
+            const bn = isBn();
+            const label = modeKey === "winter" ? (bn ? "শীত মোড" : "Winter Mode") : (bn ? "নিউ ইয়ার মোড" : "New Year Mode");
+            const stateTxt = sm[modeKey] ? (bn ? "চালু" : "ON") : (bn ? "বন্ধ" : "OFF");
+            showHeAdminFeedback(ok ? `${label} ${stateTxt} ও সব ডিভাইসে সিঙ্ক হয়েছে!` : (bn ? "ক্লাউড সিঙ্ক ব্যর্থ হয়েছে।" : "Cloud sync failed."), ok);
+        }
+    };
+
+    window.saveHeNewYearSettings = async function () {
+        const yrInp = document.getElementById("admNewYearTargetInput");
+        const enInp = document.getElementById("admNyMsgEnInput");
+        const bnInp = document.getElementById("admNyMsgBnInput");
+        const val = yrInp ? parseInt(yrInp.value, 10) : defaultNextYear();
+        const bn = isBn();
+        if (isNaN(val) || val < 2020 || val > 2100) {
+            if (typeof showHeAdminFeedback === "function") {
+                showHeAdminFeedback(bn ? "২০২০ থেকে ২১০০ এর মধ্যে সঠিক সাল দিন।" : "Enter a valid year between 2020 and 2100.", false);
+            }
+            return;
+        }
+        const sm = ensureSeasonalObject();
+        const before = getSeasonalState();
+
+        sm.newYearTarget = val;
+        sm.newYearAnims = getDraftAnims().slice();
+        sm.newYearMsgEn = (enInp && enInp.value.trim()) ? enInp.value.trim() : `Welcome to ${val}`;
+        sm.newYearMsgBn = (bnInp && bnInp.value.trim()) ? bnInp.value.trim() : `নতুন বছরকে স্বাগতম ${val}`;
+        const after = getSeasonalState();
+
+        const beforeSet = new Set(before.newYearAnims);
+        const afterSet = new Set(after.newYearAnims);
+        const addedIds = after.newYearAnims.filter(id => !beforeSet.has(id));
+        const removedIds = before.newYearAnims.filter(id => !afterSet.has(id));
+
+        const editDiffs = [];
+        if (before.newYearTarget !== after.newYearTarget) {
+            editDiffs.push({ label: bn ? "টার্গেট সাল" : "Target Year", before: String(before.newYearTarget), after: String(after.newYearTarget) });
+        }
+        if (before.newYearMsgEn !== after.newYearMsgEn) {
+            editDiffs.push({ label: bn ? "স্বাগত লেখা (EN)" : "Arrival Message (EN)", before: before.newYearMsgEn, after: after.newYearMsgEn });
+        }
+        if (before.newYearMsgBn !== after.newYearMsgBn) {
+            editDiffs.push({ label: bn ? "স্বাগত লেখা (BN)" : "Arrival Message (BN)", before: before.newYearMsgBn, after: after.newYearMsgBn });
+        }
+        if (addedIds.length || removedIds.length) {
+            editDiffs.push({
+                label: bn ? "অ্যানিমেশন সংখ্যা" : "Active Templates",
+                before: String(before.newYearAnims.length),
+                after: `${after.newYearAnims.length} (+${addedIds.length} / −${removedIds.length})`
+            });
+        }
+
+        if (typeof logHeActivity === "function") {
+            logHeActivity(
+                "Edit",
+                "New Year Settings",
+                `New Year ${after.newYearTarget} • ${after.newYearAnims.length} Template(s) Active`,
+                `Added: ${addedIds.length} | Removed: ${removedIds.length} | EN: "${after.newYearMsgEn}" | BN: "${after.newYearMsgBn}"`,
+                {
+                    editDiffs: editDiffs,
+                    seasonalDiff: {
+                        changedMode: "newYearSettings",
+                        beforeWinter: before.winter,
+                        afterWinter: after.winter,
+                        beforeNewYear: before.newYear,
+                        afterNewYear: after.newYear,
+                        beforeTarget: before.newYearTarget,
+                        afterTarget: after.newYearTarget,
+                        beforeMsgEn: before.newYearMsgEn,
+                        afterMsgEn: after.newYearMsgEn,
+                        beforeMsgBn: before.newYearMsgBn,
+                        afterMsgBn: after.newYearMsgBn,
+                        addedAnims: mapAnimIdsToMeta(addedIds),
+                        removedAnims: mapAnimIdsToMeta(removedIds),
+                        activeAnims: mapAnimIdsToMeta(after.newYearAnims)
+                    }
+                }
+            );
+        }
+
+        applyHeSeasonalModes();
+        const ok = await pushSeasonalDirect(sm);
+        if (typeof saveHeLiveConfig === "function") await saveHeLiveConfig();
+        if (typeof showHeAdminFeedback === "function") {
+            showHeAdminFeedback(
+                ok
+                    ? (bn ? `নিউ ইয়ার (${val}) ও ${toBnDigits(sm.newYearAnims.length)}টি অ্যানিমেশন সব ডিভাইসে সেভ হয়েছে!` : `New Year (${val}) & ${sm.newYearAnims.length} templates saved globally!`)
+                    : (bn ? "ক্লাউড সিঙ্ক ব্যর্থ হয়েছে।" : "Cloud sync failed."),
+                ok
+            );
+        }
+    };
+    /* ===== SAFETY GUARD: KEEP CLASSES EVEN IF THEME SWITCHES ===== */
+    if (typeof MutationObserver !== "undefined" && document.body) {
+        let syncingCls = false;
+        new MutationObserver(() => {
+            if (syncingCls) return;
+            const st = getSeasonalState();
+            const needW = st.winter && !document.body.classList.contains("he-winter-on");
+            const needN = st.newYear && !document.body.classList.contains("he-newyear-on");
+            if (needW || needN) {
+                syncingCls = true;
+                if (needW) document.body.classList.add("he-winter-on");
+                if (needN) document.body.classList.add("he-newyear-on");
+                syncingCls = false;
+            }
+        }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    }
+
+    if (typeof window.toggleLang === "function" && !window._heSeasonLangWrapped) {
+        const origToggleLang = window.toggleLang;
+        window.toggleLang = function () {
+            const ret = origToggleLang.apply(this, arguments);
+            try { renderHeSeasonalModeButtons(); if (getSeasonalState().newYear) updateNewYearCountdown(); } catch (e) {}
+            return ret;
+        };
+        window._heSeasonLangWrapped = true;
+    }
+
+    window.addEventListener("resize", () => {
+        if (wRunning) { resizeWinter(); initFlakes(); }
+        siteNyEngine.resize();
+        prevNyEngine.resize();
+    }, { passive: true });
+    window.addEventListener("focus", pullSeasonalFromCloud);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) pullSeasonalFromCloud(); });
+
+    try {
+        const cached = localStorage.getItem("he_seasonal_live_v3");
+        if (cached) applyIncomingSeasonal(JSON.parse(cached));
+    } catch (e) {}
+
+    setInterval(pullSeasonalFromCloud, 5000);
+    setTimeout(() => {
+        applyHeSeasonalModes();
+        pullSeasonalFromCloud();
+        startSeasonalRealtimeStream();
+    }, 220);
+})();
+</script>
 </body>
 </html>
