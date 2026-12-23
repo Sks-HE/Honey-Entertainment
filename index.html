@@ -6050,12 +6050,19 @@ body, body * {
     -webkit-touch-callout: default !important;
 }
 .he-sec-input {
-    -webkit-user-select: none !important;
-    -moz-user-select: none !important;
-    user-select: none !important;
-    -webkit-touch-callout: none !important;
+    -webkit-user-select: text !important;
+    -moz-user-select: text !important;
+    -ms-user-select: text !important;
+    user-select: text !important;
+    -webkit-touch-callout: default !important;
 }
-
+#hePinModal #heUnlockBtn {
+    position: relative;
+    z-index: 20;
+    pointer-events: auto !important;
+    touch-action: manipulation;
+    cursor: pointer;
+}
 /* ===== ULTRA-STYLISH GLASSMORPHIC TOAST MESSAGE ===== */
 #customToast {
     position: fixed !important;
@@ -8213,7 +8220,186 @@ body.he-winter-on #heWinterCanvas {
 body.he-newyear-on #heNewYearCanvas {
     display: block;
 }
+/* ===== WINTER MODE ULTRA-REALISTIC EDGE-TO-EDGE 3D SNOW CAPS & BUBBLE OFF ===== */
+body.he-winter-on .bubble {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    animation: none !important;
+}
 
+.he-pure-snow-cap {
+    display: none;
+    position: absolute;
+    pointer-events: none !important;
+    user-select: none;
+    line-height: 0;
+    box-sizing: border-box;
+}
+body.he-winter-on .he-pure-snow-cap {
+    display: block;
+}
+.he-pure-snow-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+}
+/* Overflow & spacing adjustments ONLY when Winter Mode is ON */
+body.he-winter-on .he-dual-switch-wrap {
+    margin-top: 26px;
+}
+body.he-winter-on .he-dual-switch-shell,
+body.he-winter-on .search-wrapper,
+body.he-winter-on .thank-you-bar,
+body.he-winter-on .post-caption,
+body.he-winter-on .filter-btn,
+body.he-winter-on .menu-btn,
+body.he-winter-on #bhReelCloseBtn,
+body.he-winter-on .btn-premium,
+body.he-winter-on .social-container .social-box {
+    overflow: visible !important;
+}
+body.he-winter-on .btn-premium::before {
+    display: none !important;
+}
+/* Social বক্সে মাউস নিলে বরফ ও বক্স ঘুরবে না, শুধু ভেতরের আইকন ঘুরবে */
+body.he-winter-on .social-container .social-box:hover {
+    transform: none !important;
+}
+body.he-winter-on .search-wrapper,
+body.he-winter-on .thank-you-bar,
+body.he-winter-on .post-caption,
+body.he-winter-on .filter-btn,
+body.he-winter-on .btn-premium,
+body.he-winter-on .social-container .social-box,
+body.he-winter-on .header-wrapper:not(.he-modal-brand-header) {
+    position: relative;
+}
+body.he-winter-on .filter-bar {
+    padding-top: 22px;
+    overflow-y: visible !important;
+}
+body.he-winter-on .search-wrapper {
+    margin-top: 18px;
+}
+body.he-winter-on .btn-premium {
+    margin-top: 10px;
+}
+body.he-winter-on .social-container {
+    padding-top: 14px;
+}
+body.he-winter-on .thank-you-bar {
+    margin-top: 26px;
+}
+body.he-winter-on .post-caption {
+    margin-top: 12px;
+}
+
+/* 1) Wide Bars: Triple Switch, Search Bar, Thank-You Bar */
+.he-pure-snow-wide {
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 22px;
+    transform: translateY(-42%);
+    z-index: 6;
+    filter: drop-shadow(0 1.4px 2px rgba(8, 22, 42, 0.28));
+}
+.search-wrapper > .he-pure-snow-wide {
+    height: 20px;
+    transform: translateY(-40%);
+}
+.thank-you-bar > .he-pure-snow-wide {
+    height: 21px;
+    transform: translateY(-42%);
+}
+/* 2) Pill Buttons: Filter Buttons & Join/Watch/Owner (.btn-premium) */
+.he-pure-snow-pill {
+    left: 10px;
+    top: 0;
+    width: calc(100% - 20px);
+    height: 13px;
+    transform: translateY(-48%);
+    z-index: 5;
+    filter: drop-shadow(0 1px 1.6px rgba(8, 22, 42, 0.26));
+}
+.btn-premium > .he-pure-snow-pill {
+    left: 16px;
+    width: calc(100% - 32px);
+    height: 14px;
+    transform: translateY(-48%);
+}
+
+/* 3) Thin Bars: Photo Captions */
+.he-pure-snow-thin {
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 12px;
+    transform: translateY(-42%);
+    z-index: 4;
+    filter: drop-shadow(0 1px 1.5px rgba(8, 22, 42, 0.24));
+}
+
+/* 4) Squircle: Bottom Social Boxes (Facebook, TikTok, Instagram) */
+.he-pure-snow-squircle {
+    left: 10px;
+    top: -1px;
+    width: calc(100% - 20px);
+    height: 14px;
+    transform: translateY(-50%);
+    z-index: 12;
+    filter: drop-shadow(0 1.2px 1.8px rgba(8, 22, 42, 0.30));
+}
+/* 5) Logo: All Page Header Logos (anchored safely on .header-wrapper) */
+.he-pure-snow-logo {
+    top: 0;
+    left: 0;
+    width: 60px;
+    height: 18px;
+    transform: translateY(-36%);
+    z-index: 9;
+    filter: drop-shadow(0 1.2px 2px rgba(8, 22, 42, 0.30));
+}
+
+/* 6) Exact Circular Arc Cap: Menu, Back-to-Top, Back & Close Round Buttons */
+.he-pure-snow-round {
+    left: 0;
+    top: -16%;
+    width: 100%;
+    height: 66%;
+    z-index: 10;
+    filter: drop-shadow(0 1.2px 1.8px rgba(8, 22, 42, 0.30));
+}
+
+@media (max-width: 600px) {
+    body.he-winter-on .he-dual-switch-wrap {
+        margin-top: 22px;
+    }
+    body.he-winter-on .filter-bar {
+        padding-top: 18px;
+    }
+    .he-pure-snow-wide {
+        height: 18px;
+    }
+    .he-pure-snow-pill {
+        height: 13px;
+    }
+   .btn-premium > .he-pure-snow-pill {
+        left: 14px;
+        width: calc(100% - 28px);
+        height: 12px;
+    }
+    .he-pure-snow-thin {
+        height: 11px;
+    }
+    .he-pure-snow-squircle {
+        left: 9px;
+        width: calc(100% - 18px);
+        height: 12px;
+    }
+}
 /* Crystal Pure Frosted-Glass Countdown Pill (Bottom-Center, visible across all sections) */
 #heNewYearBanner {
     position: fixed;
@@ -12146,7 +12332,7 @@ if (e.key === '-' || e.key === '_') {
 });
 document.getElementById('fullImg').addEventListener('dragstart', (e) => e.preventDefault());
 function createBubbles() {
-    if (document.hidden || document.documentElement.classList.contains('is-scrolling')) return;
+    if (document.hidden || document.documentElement.classList.contains('is-scrolling') || document.body.classList.contains('he-winter-on')) return;
     const isMobile = window.innerWidth <= 989 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     if (isMobile) return;
     const bubbleCount = isMobile ? 4 : 10;
@@ -17804,83 +17990,99 @@ function closeHePinModal() {
         popHeHistoryIfManual();
     }
 }
-
 async function verifyHeAdminPin() {
-    if (refreshHeLockoutUI()) return;
-    const t = getHeAdminLang();
-    const inp = document.getElementById("heLoginPinInput");
-    const card = document.getElementById("hePinCard");
     const err = document.getElementById("hePinErrorMsg");
-    const entered = inp ? inp.value : "";
-    const activePin = heLiveConfig.pin || HONEY_DEFAULT_PIN;
+    try {
+        if (refreshHeLockoutUI()) return;
+        const t = getHeAdminLang();
+        const inp = document.getElementById("heLoginPinInput");
+        const card = document.getElementById("hePinCard");
+        const entered = inp ? inp.value.trim() : "";
+        const activePin = String((heLiveConfig && heLiveConfig.pin) || HONEY_DEFAULT_PIN).trim();
 
-    if (entered === activePin) {
-        const prevState = getHeLockoutState();
-        const totalTries = (prevState.wrongAttempts || 0) + 1;
-        const isFirstTry = totalTries === 1 && (prevState.lockLevel || 0) === 0;
-        saveHeLockoutState({ wrongAttempts: 0, lockLevel: 0, lockUntil: 0 });
+        if (entered === activePin) {
+            const prevState = getHeLockoutState();
+            const totalTries = (prevState.wrongAttempts || 0) + 1;
+            const isFirstTry = totalTries === 1 && (prevState.lockLevel || 0) === 0;
+            saveHeLockoutState({ wrongAttempts: 0, lockLevel: 0, lockUntil: 0 });
+            if (err) err.textContent = "";
 
-        if ((hePinPurpose === "delete" || hePinPurpose === "edit") && typeof hePendingDeleteAction === "function") {
-            const action = hePendingDeleteAction;
-            hePendingDeleteAction = null;
-            hePinPurpose = "login";
-            closeHePinModal();
-            await action();
-        } else {
-            if (typeof logHeActivity === "function") {
-                logHeActivity(
-                    "Admin Login",
-                    "Security",
-                    isFirstTry ? "Unlocked on 1st attempt" : `Unlocked after ${totalTries} attempts`,
-                    isFirstTry
-                        ? "Logged into Honey Admin Panel cleanly (1st attempt, PIN hidden)"
-                        : `Logged into Honey Admin Panel after ${totalTries - 1} failed attempt(s) (PIN hidden)`,
-                    {
-                        attemptCount: totalTries,
-                        loginStatus: isFirstTry ? "first" : "multi"
+            if ((hePinPurpose === "delete" || hePinPurpose === "edit") && typeof hePendingDeleteAction === "function") {
+                const action = hePendingDeleteAction;
+                hePendingDeleteAction = null;
+                hePinPurpose = "login";
+                closeHePinModal();
+                await action();
+            } else {
+                try {
+                    if (typeof logHeActivity === "function") {
+                        logHeActivity(
+                            "Admin Login",
+                            "Security",
+                            isFirstTry ? "Unlocked on 1st attempt" : `Unlocked after ${totalTries} attempts`,
+                            isFirstTry
+                                ? "Logged into Honey Admin Panel cleanly (1st attempt, PIN hidden)"
+                                : `Logged into Honey Admin Panel after ${totalTries - 1} failed attempt(s) (PIN hidden)`,
+                            {
+                                attemptCount: totalTries,
+                                loginStatus: isFirstTry ? "first" : "multi"
+                            }
+                        );
+                        saveHeLiveConfig();
                     }
-                );
-                saveHeLiveConfig();
+                } catch (logErr) {
+                    console.warn("Admin login log skipped:", logErr);
+                }
+                closeHePinModal();
+                openHeAdminDashboard();
             }
-            closeHePinModal();
-            openHeAdminDashboard();
-        }
-        if (typeof SOUNDS !== "undefined" && SOUNDS.success) SOUNDS.success();
-    } else {
-        const state = getHeLockoutState();
-        state.wrongAttempts += 1;
-        const maxAllowed = (state.lockLevel === 0) ? 2 : 1;
-        const triggeredLock = state.wrongAttempts > maxAllowed;
-        const nextLockLevel = triggeredLock ? ((state.lockLevel === 0) ? 1 : (state.lockLevel + 1)) : 0;
-
-        if (typeof logHeActivity === "function") {
-            logHeActivity(
-                "Wrong PIN",
-                "Security",
-                `Failed Attempt #${state.wrongAttempts}`,
-                triggeredLock ? `Locked for ${nextLockLevel} hour(s)` : "Wrong PIN entered",
-                { wrongPin: entered, attemptCount: state.wrongAttempts, lockLevel: nextLockLevel }
-            );
-            saveHeLiveConfig();
-        }
-
-        if (triggeredLock) {
-            state.lockLevel = nextLockLevel;
-            state.lockUntil = Date.now() + (state.lockLevel * 60 * 60 * 1000);
-            state.wrongAttempts = 0;
-            saveHeLockoutState(state);
-            refreshHeLockoutUI();
+            if (typeof SOUNDS !== "undefined" && SOUNDS.success) SOUNDS.success();
         } else {
-            saveHeLockoutState(state);
-            if (err) {
-                err.style.color = "#ef4444";
-                err.textContent = t.wrongPinWarn(state.wrongAttempts, 2);
+            const state = getHeLockoutState();
+            state.wrongAttempts += 1;
+            const maxAllowed = (state.lockLevel === 0) ? 2 : 1;
+            const triggeredLock = state.wrongAttempts > maxAllowed;
+            const nextLockLevel = triggeredLock ? ((state.lockLevel === 0) ? 1 : (state.lockLevel + 1)) : 0;
+
+            try {
+                if (typeof logHeActivity === "function") {
+                    logHeActivity(
+                        "Wrong PIN",
+                        "Security",
+                        `Failed Attempt #${state.wrongAttempts}`,
+                        triggeredLock ? `Locked for ${nextLockLevel} hour(s)` : "Wrong PIN entered",
+                        { wrongPin: entered, attemptCount: state.wrongAttempts, lockLevel: nextLockLevel }
+                    );
+                    saveHeLiveConfig();
+                }
+            } catch (logErr) {
+                console.warn("Wrong PIN log skipped:", logErr);
+            }
+
+            if (triggeredLock) {
+                state.lockLevel = nextLockLevel;
+                state.lockUntil = Date.now() + (state.lockLevel * 60 * 60 * 1000);
+                state.wrongAttempts = 0;
+                saveHeLockoutState(state);
+                refreshHeLockoutUI();
+            } else {
+                saveHeLockoutState(state);
+                if (err) {
+                    err.style.color = "#ef4444";
+                    err.textContent = t.wrongPinWarn(state.wrongAttempts, 2);
+                }
+            }
+            if (card) {
+                card.classList.remove("shake");
+                void card.offsetWidth;
+                card.classList.add("shake");
             }
         }
-        if (card) {
-            card.classList.remove("shake");
-            void card.offsetWidth;
-            card.classList.add("shake");
+    } catch (e) {
+        console.error("verifyHeAdminPin error:", e);
+        if (err) {
+            err.style.color = "#ef4444";
+            err.textContent = "Error: " + (e && e.message ? e.message : "Could not unlock panel");
         }
     }
 }
@@ -26729,10 +26931,10 @@ heLogoSpotlightTimer = setTimeout(() => {
         winterCanvas.height = Math.floor(wH * dpr);
         wCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
-
-    function initFlakes() {
-        // কম পরিমাণ এবং অনেক ধীর ও নরম প্রাকৃতিক তুষারপাত
-        const count = Math.min(58, Math.max(28, Math.floor((window.innerWidth * window.innerHeight) / 26000)));
+function initFlakes() {
+        // আগের স্পিড ও মসৃণতা ঠিক রেখে বরফের পরিমাণ ২% বাড়ানো হয়েছে
+        const baseCount = Math.min(58, Math.max(28, Math.floor((window.innerWidth * window.innerHeight) / 26000)));
+        const count = Math.ceil(baseCount * 1.02);
         wFlakes = [];
         for (let i = 0; i < count; i++) {
             const depth = Math.random();
@@ -27307,6 +27509,260 @@ function mapAnimIdsToMeta(ids) {
         pullSeasonalFromCloud();
         startSeasonalRealtimeStream();
     }, 220);
+})();
+</script>
+<script>
+(function initHePureCodeSnowCaps() {
+    var capSeq = 0;
+
+    function buildHe3DSnowSvg(variant, uid) {
+        var id = "sn3d_" + variant + "_" + uid + "_";
+        var configs = {
+            /* Wide pill bars: Triple switch, Search bar, Thank-you bar */
+            wide: {
+                vb: "0 0 760 64",
+                par: "none",
+                crust: "M 0,46 C 4,30 14,19 30,17 C 54,14 78,19 106,15 C 136,11 164,17 196,17 C 228,17 258,9 292,12 C 326,15 358,19 392,13 C 426,8 460,16 494,16 C 528,16 562,10 596,13 C 630,16 664,18 696,14 C 722,11 744,18 756,31 L 760,46 C 756,48 748,44 740,39 C 730,34 720,34 708,34 L 52,34 C 40,34 30,34 20,39 C 12,44 4,48 0,46 Z",
+                crest: "M 18,24 C 34,17 56,20 82,18 C 110,16 138,14 168,18 C 198,21 228,12 260,14 C 292,16 326,20 360,15 C 394,10 428,17 462,17 C 496,17 530,12 564,15 C 598,18 632,19 664,15 C 696,12 722,15 742,24",
+                lip: "M 22,34 L 738,34",
+                shade: "M 12,30 C 66,27 124,33 184,29 C 244,26 306,33 368,29 C 430,26 492,33 554,29 C 616,26 680,32 746,30 L 748,35 L 12,35 Z",
+                icicles: [
+                    [72, 33, 3.8, 15], [148, 33, 3.2, 11], [228, 33, 4.6, 20], [312, 33, 3.4, 12],
+                    [398, 33, 4.8, 21], [486, 33, 3.4, 12], [568, 33, 4.4, 18], [648, 33, 3.6, 13], [708, 33, 3.0, 10]
+                ],
+                sparkles: [[112, 18, 1.3], [268, 13, 1.5], [412, 15, 1.2], [548, 15, 1.4], [678, 16, 1.3]]
+            },
+            /* Pill buttons: Filter buttons & Join/Watch/Owner (.btn-premium) */
+            pill: {
+                vb: "0 0 280 42",
+                par: "none",
+                crust: "M 2,26 C 8,16 18,11 32,10 C 56,8 82,13 108,10 C 136,7 166,12 196,9 C 224,7 248,11 262,14 C 271,17 276,22 278,26 L 270,26 C 264,23 256,22 246,22 L 34,22 C 24,22 16,23 10,26 Z",
+                crest: "M 16,16 C 36,10 62,13 90,11 C 118,9 148,13 176,10 C 204,8 232,12 256,14 C 262,15 267,18 270,21",
+                lip: "M 16,22 L 264,22",
+                shade: "M 14,19 C 60,17 110,21 160,18 C 208,16 244,20 266,19 L 266,23 L 14,23 Z",
+                icicles: [[58, 22, 2.8, 10], [122, 22, 3.4, 12], [184, 22, 2.7, 9], [230, 22, 3.2, 11]],
+                sparkles: [[78, 12, 1.2], [168, 10, 1.3], [232, 13, 1.1]]
+            },
+            /* Thin strips: Photo captions */
+            thin: {
+                vb: "0 0 320 36",
+                par: "none",
+                crust: "M 0,26 C 3,16 11,10 22,9 C 48,7 78,11 110,8 C 142,6 176,10 208,8 C 240,6 272,10 296,9 C 309,9 316,15 320,26 C 316,27 310,24 302,21 C 294,19 286,19 276,19 L 44,19 C 34,19 26,19 18,21 C 10,24 4,27 0,26 Z",
+                crest: "M 14,13 C 40,9 72,12 104,10 C 136,8 170,12 202,9 C 234,7 266,11 292,10 C 302,10 308,13 313,17",
+                lip: "M 20,19 L 300,19",
+                shade: "M 12,16 C 68,14 128,18 186,15 C 242,13 284,17 308,16 L 308,20 L 12,20 Z",
+                icicles: [[68, 18, 2.9, 9], [154, 18, 3.4, 11], [232, 18, 2.8, 8], [278, 18, 3.2, 10]],
+                sparkles: [[102, 10, 1.1], [212, 10, 1.3]]
+            },
+            /* Squircle: Bottom 3 Social boxes (Facebook, TikTok, Instagram) */
+            squircle: {
+                vb: "0 0 120 38",
+                par: "none",
+                crust: "M 2,26 C 8,16 18,10 34,9 C 52,7 70,10 88,9 C 102,9 112,16 118,26 L 110,26 C 104,23 96,22 86,22 L 34,22 C 24,22 16,23 10,26 Z",
+                crest: "M 14,15 C 26,10 44,10 62,10 C 80,10 96,10 106,15",
+                lip: "M 16,22 L 104,22",
+                shade: "M 12,19 C 38,17 66,21 94,18 C 100,18 104,19 108,20 L 106,23 L 14,23 Z",
+                icicles: [[36, 22, 2.8, 9], [62, 22, 3.4, 11], [86, 22, 2.7, 9]],
+                sparkles: [[44, 10, 1.2], [82, 10, 1.2]]
+            },
+            /* Logo: Rounded square header logos (12px-15px radius) */
+            logo: {
+                vb: "0 0 140 42",
+                par: "none",
+                crust: "M 0,34 C 2,21 10,12 22,10 C 40,6 60,10 78,8 C 96,6 114,10 126,13 C 134,16 138,23 140,34 C 137,35 133,30 126,26 C 118,22 110,22 100,22 L 40,22 C 30,22 22,22 14,26 C 7,30 3,35 0,34 Z",
+                crest: "M 12,18 C 22,11 40,9 60,10 C 80,11 98,8 116,12 C 124,14 130,18 134,23",
+                lip: "M 20,22 L 120,22",
+                shade: "M 10,19 C 40,17 70,21 100,18 C 116,17 124,19 130,21 L 130,23 L 10,23 Z",
+                icicles: [[36, 21, 3.3, 12], [72, 21, 4.1, 15], [108, 21, 3.2, 11]],
+                sparkles: [[48, 10, 1.2], [96, 10, 1.2]]
+            },
+            /* EXACT Circular Arc Cap for round buttons (center 50,66 radius 50) */
+            round: {
+                vb: "0 0 100 66",
+                par: "none",
+                crust: "M 4,46.4 C 9,28 24,15 39,12 C 47,10 55,10 63,12 C 77,15 91,28 96,46.4 A 50 50 0 0 0 4,46.4 Z",
+                crest: "M 14,32 C 23,19 36,13 50,12 C 64,13 77,19 86,32",
+                lip: "M 6,42.5 A 50 50 0 0 1 94,42.5",
+                shade: "M 10,36 A 48 48 0 0 1 90,36 A 50 50 0 0 0 10,36 Z",
+                icicles: [[30, 20, 2.3, 8], [50, 16, 2.8, 10], [70, 20, 2.2, 8]],
+                sparkles: [[36, 15, 1.2], [62, 15, 1.2]]
+            }
+        };
+
+        var c = configs[variant] || configs.pill;
+
+        var icicleSvg = c.icicles.map(function (ic) {
+            var x = ic[0], y = ic[1], w = ic[2], h = ic[3];
+            var tipY = (y + h).toFixed(1);
+            var midY = (y + h * 0.45).toFixed(1);
+            var lx = (x - w).toFixed(1), rx = (x + w).toFixed(1);
+            var ml = (x - w * 0.45).toFixed(1), mr = (x + w * 0.35).toFixed(1);
+            return (
+                '<path d="M ' + lx + ',' + y +
+                ' Q ' + (x - w * 0.1).toFixed(1) + ',' + (y + 2.0).toFixed(1) + ' ' + rx + ',' + y +
+                ' L ' + mr + ',' + midY + ' L ' + x + ',' + tipY + ' L ' + ml + ',' + midY + ' Z"' +
+                ' fill="url(#' + id + 'ice)" opacity="0.93"/>' +
+                '<path d="M ' + (x - w * 0.36).toFixed(1) + ',' + (y + 1).toFixed(1) +
+                ' L ' + (x - w * 0.08).toFixed(1) + ',' + (y + h * 0.86).toFixed(1) + '"' +
+                ' stroke="#ffffff" stroke-width="0.65" stroke-linecap="round" opacity="0.88"/>' +
+                '<path d="M ' + (x + w * 0.32).toFixed(1) + ',' + (y + 1).toFixed(1) +
+                ' L ' + (x + w * 0.06).toFixed(1) + ',' + (y + h * 0.72).toFixed(1) + '"' +
+                ' stroke="#5c84b2" stroke-width="0.4" stroke-linecap="round" opacity="0.42"/>'
+            );
+        }).join("");
+
+        var sparkleSvg = c.sparkles.map(function (s) {
+            return '<circle cx="' + s[0] + '" cy="' + s[1] + '" r="' + s[2] + '" fill="#ffffff" opacity="0.94"/>';
+        }).join("");
+
+        return (
+            '<svg class="he-pure-snow-svg" viewBox="' + c.vb + '" preserveAspectRatio="' + c.par + '" aria-hidden="true">' +
+            '<defs>' +
+                '<linearGradient id="' + id + 'grad" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#ffffff"/>' +
+                    '<stop offset="32%" stop-color="#f4f9ff"/>' +
+                    '<stop offset="66%" stop-color="#d4e4f5"/>' +
+                    '<stop offset="90%" stop-color="#9cb7d6"/>' +
+                    '<stop offset="100%" stop-color="#6e8fb5"/>' +
+                '</linearGradient>' +
+                '<linearGradient id="' + id + 'ice" x1="0" y1="0" x2="1" y2="1">' +
+                    '<stop offset="0%" stop-color="#f7fbff" stop-opacity="0.96"/>' +
+                    '<stop offset="50%" stop-color="#b6d7f4" stop-opacity="0.86"/>' +
+                    '<stop offset="100%" stop-color="#6591c0" stop-opacity="0.72"/>' +
+                '</linearGradient>' +
+                '<filter id="' + id + 'grain" x="-4%" y="-15%" width="108%" height="145%">' +
+                    '<feTurbulence type="fractalNoise" baseFrequency="0.16 0.24" numOctaves="3" seed="' + ((uid % 23) + 3) + '" result="noise"/>' +
+                    '<feDisplacementMap in="SourceGraphic" in2="noise" scale="' + (variant === "round" ? "0.9" : "1.2") + '" xChannelSelector="R" yChannelSelector="G"/>' +
+                '</filter>' +
+            '</defs>' +
+            '<g>' + icicleSvg + '</g>' +
+            '<g filter="url(#' + id + 'grain)">' +
+                '<path d="' + c.crust + '" fill="url(#' + id + 'grad)"/>' +
+                '<path d="' + c.shade + '" fill="#5a7da6" opacity="0.26"/>' +
+                '<path d="' + c.crest + '" fill="none" stroke="#ffffff" stroke-width="' + (variant === "round" ? "1.6" : "2.0") + '" stroke-linecap="round" opacity="0.96"/>' +
+                '<path d="' + c.lip + '" fill="none" stroke="#395980" stroke-width="1.1" stroke-linecap="round" opacity="0.34"/>' +
+            '</g>' +
+            '<g>' + sparkleSvg + '</g>' +
+            '</svg>'
+        );
+    }
+
+    function attachCap(host, variant, extraClass) {
+        if (!host || host.querySelector(":scope > .he-pure-snow-cap")) return;
+        capSeq += 1;
+        var span = document.createElement("span");
+        span.className = "he-pure-snow-cap " + extraClass;
+        span.setAttribute("aria-hidden", "true");
+        span.innerHTML = buildHe3DSnowSvg(variant, capSeq);
+        host.appendChild(span);
+    }
+
+    function syncLogoSnowCaps() {
+        var wrappers = document.querySelectorAll(".header-wrapper:not(.he-modal-brand-header)");
+        wrappers.forEach(function (wrapper) {
+            var logo = wrapper.querySelector(".custom-logo-placeholder");
+            if (!logo) return;
+            var cap = wrapper.querySelector(":scope > .he-pure-snow-cap.he-pure-snow-logo");
+            if (!cap) {
+                capSeq += 1;
+                cap = document.createElement("span");
+                cap.className = "he-pure-snow-cap he-pure-snow-logo";
+                cap.setAttribute("aria-hidden", "true");
+                cap.innerHTML = buildHe3DSnowSvg("logo", capSeq);
+                wrapper.appendChild(cap);
+            }
+            if (logo.offsetWidth > 0) {
+                cap.style.left = logo.offsetLeft + "px";
+                cap.style.top = logo.offsetTop + "px";
+                cap.style.width = logo.offsetWidth + "px";
+            }
+        });
+    }
+
+    function mountSnowCaps() {
+        /* 1) Triple Switch, Search Bar, Thank-You Bar (ALL pages) */
+        document.querySelectorAll(".he-dual-switch-shell, .search-wrapper, .thank-you-bar").forEach(function (el) {
+            attachCap(el, "wide", "he-pure-snow-wide");
+        });
+
+        /* 2) Filter Buttons + Join Now / Watch Now / Sajeeb Saha (.btn-premium) */
+        document.querySelectorAll(".filter-btn, .btn-premium").forEach(function (btn) {
+            attachCap(btn, "pill", "he-pure-snow-pill");
+        });
+
+        /* 3) Photo Captions */
+        document.querySelectorAll(".post-caption").forEach(function (el) {
+            attachCap(el, "thin", "he-pure-snow-thin");
+        });
+
+        /* 4) Bottom 3 Social Boxes (Facebook, TikTok, Instagram) */
+        document.querySelectorAll(".social-container .social-box").forEach(function (el) {
+            attachCap(el, "squircle", "he-pure-snow-squircle");
+        });
+/* 5) Exact Circular Arc Caps: Menu & Reel Close Buttons Only (Top & Back excluded) */
+        document.querySelectorAll(".menu-btn, #bhReelCloseBtn").forEach(function (el) {
+            attachCap(el, "round", "he-pure-snow-round");
+        });
+        /* 6) Main Header Logos on ALL pages (Home, Full Episode, Baahubali 2D, Rock Song) */
+        syncLogoSnowCaps();
+    }
+
+    var obsTimer = null;
+    function scheduleMount() {
+        clearTimeout(obsTimer);
+        obsTimer = setTimeout(mountSnowCaps, 60);
+    }
+
+    function initObservers() {
+        mountSnowCaps();
+        var targets = [
+            document.getElementById("filterBar"),
+            document.getElementById("gallery")
+        ].filter(Boolean);
+
+        if (targets.length && typeof MutationObserver !== "undefined") {
+            var contentObs = new MutationObserver(scheduleMount);
+            targets.forEach(function (t) {
+                contentObs.observe(t, { childList: true, subtree: true });
+            });
+        }
+
+        /* Re-measure logo snow caps immediately when switching between Home / Full Ep / Baahubali / Rock Song */
+        var pageIds = ["welcomePage", "baahubaliPage", "rockSongPage", "mainContent"];
+        if (typeof MutationObserver !== "undefined") {
+            var pageObs = new MutationObserver(function () {
+                setTimeout(syncLogoSnowCaps, 30);
+                setTimeout(syncLogoSnowCaps, 180);
+            });
+            pageIds.forEach(function (pid) {
+                var pEl = document.getElementById(pid);
+                if (pEl) pageObs.observe(pEl, { attributes: true, attributeFilter: ["class"] });
+            });
+        }
+
+        /* Immediately clear rising bubbles whenever Winter Mode turns ON */
+        if (typeof MutationObserver !== "undefined" && document.body) {
+            new MutationObserver(function () {
+                if (document.body.classList.contains("he-winter-on")) {
+                    document.querySelectorAll(".bubble").forEach(function (b) { b.remove(); });
+                    syncLogoSnowCaps();
+                }
+            }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+        }
+
+        window.addEventListener("resize", function () {
+            clearTimeout(obsTimer);
+            obsTimer = setTimeout(syncLogoSnowCaps, 100);
+        });
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initObservers);
+    } else {
+        initObservers();
+    }
+    setTimeout(mountSnowCaps, 600);
+    setTimeout(mountSnowCaps, 1800);
 })();
 </script>
 </body>
