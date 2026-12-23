@@ -15799,10 +15799,10 @@ document.addEventListener('DOMContentLoaded', function() {
         <h3 class="he-pin-title" id="hePinTitle">Security Access</h3>
         <p class="he-pin-sub" id="hePinSub">Type your PIN to open Admin Control Panel</p>
         <div class="he-input-eye-wrap">
-<input type="password" id="heLoginPinInput" class="he-sec-input" maxlength="16" placeholder="Enter PIN" autocomplete="off" onpaste="return false;" ondrop="return false;" onkeydown="if(event.key==='Enter') verifyHeAdminPin();" style="padding-right:14px;">
+            <input type="password" id="heLoginPinInput" class="he-sec-input" maxlength="20" placeholder="Enter PIN" autocomplete="off" onpaste="return false;" ondrop="return false;" onkeydown="if(event.key==='Enter') verifyHeAdminPin();" style="padding-right:14px;">
 </div>
         <div class="he-pin-error" id="hePinErrorMsg"></div>
-        <button type="button" class="he-btn-primary" id="heUnlockBtn" onclick="verifyHeAdminPin()">Unlock Panel</button>
+     <button type="button" class="he-btn-primary" id="heUnlockBtn" onclick="try{if(typeof verifyHeAdminPin!=='function'){alert('Error: verifyHeAdminPin পাওয়া যায়নি');}else{var r=verifyHeAdminPin();if(r&&r.catch)r.catch(function(e){alert('Async Error: '+(e&&e.message||e));});}}catch(e){alert('Click Error: '+(e&&e.message||e));}">Unlock Panel</button>
     </div>
 </div>
 <!-- ===== ADMIN CONTROL PANEL MODAL ===== -->
@@ -18011,8 +18011,7 @@ function openHePinModal(purpose) {
     heLockoutTimerInterval = setInterval(refreshHeLockoutUI, 1000);
     if (!isLocked) setTimeout(() => { if (inp) inp.focus(); }, 60);
 }
-
-function closeHePinModal() {
+function closeHePinModal(skipHistoryPop) {
     const modal = document.getElementById("hePinModal");
     const wasActive = modal && modal.classList.contains("active");
     const inp = document.getElementById("heLoginPinInput");
@@ -18021,7 +18020,7 @@ function closeHePinModal() {
     clearInterval(heLockoutTimerInterval);
     if (hePinPurpose === "delete" || hePinPurpose === "edit") hePendingDeleteAction = null;
     hePinPurpose = "login";
-    if (wasActive && typeof popHeHistoryIfManual === "function") {
+    if (wasActive && !skipHistoryPop && typeof popHeHistoryIfManual === "function") {
         popHeHistoryIfManual();
     }
 }
@@ -18068,7 +18067,11 @@ async function verifyHeAdminPin() {
                 } catch (logErr) {
                     console.warn("Admin login log skipped:", logErr);
                 }
-                closeHePinModal();
+              if (typeof heLayerStack !== "undefined" && heLayerStack[heLayerStack.length - 1] === "hePinModal") {
+                    heLayerStack.pop();
+                    if (typeof heHistoryDepth !== "undefined") heHistoryDepth = heLayerStack.length;
+                }
+                closeHePinModal(true);
                 openHeAdminDashboard();
             }
             if (typeof SOUNDS !== "undefined" && SOUNDS.success) SOUNDS.success();
@@ -18126,17 +18129,20 @@ function openHeAdminDashboard() {
     if (!modal) return;
     const wasActive = modal.classList.contains("active");
     document.body.classList.add("admin-panel-open");
-    closeHeAdmSettingsDrawer();
-    applyHeAdminLanguageUI();
-    populateAdminControls();
-    if (typeof heFetchGlobalAnalytics === "function") heFetchGlobalAnalytics();
-    if (typeof renderHeSingleVideoAdminPreviews === "function") renderHeSingleVideoAdminPreviews();
     modal.classList.add("active");
     if (!wasActive && typeof pushHeHistoryLayer === "function") {
         pushHeHistoryLayer("heAdminDashboardModal");
     }
+    const runSafe = (name, fn) => {
+        try { if (typeof fn === "function") fn(); }
+        catch (e) { console.error("Admin block failed [" + name + "]:", e); }
+    };
+    runSafe("closeHeAdmSettingsDrawer", closeHeAdmSettingsDrawer);
+    runSafe("applyHeAdminLanguageUI", applyHeAdminLanguageUI);
+    runSafe("populateAdminControls", populateAdminControls);
+    runSafe("heFetchGlobalAnalytics", heFetchGlobalAnalytics);
+    runSafe("renderHeSingleVideoAdminPreviews", renderHeSingleVideoAdminPreviews);
 }
-
 function closeHeAdminDashboard() {
     const modal = document.getElementById("heAdminDashboardModal");
     const wasActive = modal && modal.classList.contains("active");
@@ -20734,9 +20740,9 @@ if (type === "short") {
     const _origOpenAdm = window.openHeAdminDashboard;
     if (typeof _origOpenAdm === "function") {
         window.openHeAdminDashboard = function() {
-            syncHeAdminWallpaperBg();
+            try { syncHeAdminWallpaperBg(); } catch (e) { console.error("syncHeAdminWallpaperBg failed:", e); }
             _origOpenAdm();
-            updateHeDraftPreviewButtonsVisibility();
+            try { updateHeDraftPreviewButtonsVisibility(); } catch (e) { console.error("updateHeDraftPreviewButtonsVisibility failed:", e); }
         };
     }
     const _origApplyLang = window.applyHeAdminLanguageUI;
