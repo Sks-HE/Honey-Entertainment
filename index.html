@@ -323,8 +323,8 @@ transform: translateY(-7.5px) rotate(-45deg) !important;
 @keyframes rotateRGB { to { --angle: 360deg; } }
 .social-box::after { content: ''; position: absolute; inset: 2px; background: var(--bg-color); border-radius: 20px; z-index: -1; transition: background 0.3s; }
 .social-box:hover { transform: scale(1.15) rotate(-5deg); box-shadow: 0 0 30px rgba(244, 114, 182, 0.4); }
-.social-box svg { transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94); filter: drop-shadow(0 0 5px rgba(0,0,0,0.2)); }
-.social-box:hover svg { transform: scale(1.2) rotate(5deg); }
+.social-box > svg { transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94); filter: drop-shadow(0 0 5px rgba(0,0,0,0.2)); }
+.social-box:hover > svg { transform: scale(1.2) rotate(5deg); }
 /* ===== BOTTOM COVER PHOTO (REPLACES WAVE ACROSS ALL TABS) ===== */
 .bottom-cover-photo-wrap {
     position: fixed;
@@ -8202,8 +8202,7 @@ body.honey-mode #heNyPreviewBanner {
     color: #1f2937;
     box-shadow: 0 8px 22px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
-
-/* WALLPAPER LAYER: strictly BEHIND all buttons, logos, cards & text (z-index: 4 < #mainContent 10) */
+/* WALLPAPER LAYER + SUBTLE FOREGROUND SNOW DEPTH (FAST GPU LAYER) */
 #heWinterCanvas,
 #heNewYearCanvas {
     position: fixed;
@@ -8213,14 +8212,28 @@ body.honey-mode #heNyPreviewBanner {
     pointer-events: none;
     z-index: 4;
     display: none;
+    transform: translateZ(0);
+    will-change: transform;
 }
-body.he-winter-on #heWinterCanvas {
+#heWinterFrontCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 15;
+    display: none;
+    transform: translateZ(0);
+    will-change: transform;
+}
+body.he-winter-on #heWinterCanvas,
+body.he-winter-on #heWinterFrontCanvas {
     display: block;
 }
 body.he-newyear-on #heNewYearCanvas {
     display: block;
 }
-/* ===== WINTER MODE ULTRA-REALISTIC EDGE-TO-EDGE 3D SNOW CAPS & BUBBLE OFF ===== */
+/* ===== WINTER MODE ULTRA-SMOOTH REALISTIC 3D SNOW CAPS & BUBBLE OFF ===== */
 body.he-winter-on .bubble {
     display: none !important;
     opacity: 0 !important;
@@ -8235,6 +8248,7 @@ body.he-winter-on .bubble {
     user-select: none;
     line-height: 0;
     box-sizing: border-box;
+    contain: layout style;
 }
 body.he-winter-on .he-pure-snow-cap {
     display: block;
@@ -8244,6 +8258,7 @@ body.he-winter-on .he-pure-snow-cap {
     height: 100%;
     display: block;
     overflow: visible;
+    pointer-events: none !important;
 }
 /* Overflow & spacing adjustments ONLY when Winter Mode is ON */
 body.he-winter-on .he-dual-switch-wrap {
@@ -8263,9 +8278,21 @@ body.he-winter-on .social-container .social-box {
 body.he-winter-on .btn-premium::before {
     display: none !important;
 }
-/* Social বক্সে মাউস নিলে বরফ ও বক্স ঘুরবে না, শুধু ভেতরের আইকন ঘুরবে */
-body.he-winter-on .social-container .social-box:hover {
+/* Social বক্সে মাউস নিলে বক্স ও বরফ একদম স্থির থাকবে, শুধু ভেতরের আইকন ঘুরবে */
+body.he-winter-on .social-container .social-box:hover,
+body.he-winter-on .social-container .social-box:focus-visible {
     transform: none !important;
+}
+body.he-winter-on .social-container .social-box .he-pure-snow-cap,
+body.he-winter-on .social-container .social-box:hover .he-pure-snow-cap {
+    transform: translateY(-40%) !important;
+    transition: none !important;
+}
+body.he-winter-on .social-container .social-box .he-pure-snow-svg,
+body.he-winter-on .social-container .social-box:hover .he-pure-snow-svg {
+    transform: none !important;
+    transition: none !important;
+    filter: none !important;
 }
 body.he-winter-on .search-wrapper,
 body.he-winter-on .thank-you-bar,
@@ -8277,100 +8304,100 @@ body.he-winter-on .header-wrapper:not(.he-modal-brand-header) {
     position: relative;
 }
 body.he-winter-on .filter-bar {
-    padding-top: 22px;
+    padding-top: 24px;
     overflow-y: visible !important;
 }
 body.he-winter-on .search-wrapper {
     margin-top: 18px;
 }
 body.he-winter-on .btn-premium {
-    margin-top: 10px;
+    margin-top: 14px;
 }
 body.he-winter-on .social-container {
-    padding-top: 14px;
+    padding-top: 16px;
 }
 body.he-winter-on .thank-you-bar {
-    margin-top: 26px;
+    margin-top: 24px;
 }
 body.he-winter-on .post-caption {
     margin-top: 12px;
 }
 
-/* 1) Wide Bars: Triple Switch, Search Bar, Thank-You Bar */
+/* 1) Wide Bars: Triple Switch & Search Bar */
 .he-pure-snow-wide {
     left: 0;
     top: 0;
     width: 100%;
-    height: 22px;
-    transform: translateY(-42%);
+    height: 19px;
+    transform: translateY(-44%);
     z-index: 6;
-    filter: drop-shadow(0 1.4px 2px rgba(8, 22, 42, 0.28));
 }
 .search-wrapper > .he-pure-snow-wide {
-    height: 20px;
-    transform: translateY(-40%);
+    height: 18px;
+    transform: translateY(-44%);
 }
-.thank-you-bar > .he-pure-snow-wide {
-    height: 21px;
-    transform: translateY(-42%);
-}
-/* 2) Pill Buttons: Filter Buttons & Join/Watch/Owner (.btn-premium) */
-.he-pure-snow-pill {
-    left: 10px;
+
+/* 2) Thank-You Bar: Customized slim flush fit edge-to-edge */
+.he-pure-snow-thank {
+    left: 0;
     top: 0;
-    width: calc(100% - 20px);
-    height: 13px;
-    transform: translateY(-48%);
+    width: 100%;
+    height: 16px;
+    transform: translateY(-46%);
+    z-index: 6;
+}
+
+/* 3) Pill Buttons: Filter Buttons & Join/Watch/Owner (.btn-premium) — full edge-to-edge */
+.he-pure-snow-pill {
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 18px;
+    transform: translateY(-47%);
     z-index: 5;
-    filter: drop-shadow(0 1px 1.6px rgba(8, 22, 42, 0.26));
 }
 .btn-premium > .he-pure-snow-pill {
     left: 16px;
+    top: 0;
     width: calc(100% - 32px);
-    height: 14px;
-    transform: translateY(-48%);
+    height: 13px;
+    transform: translateY(-38%);
 }
-
-/* 3) Thin Bars: Photo Captions */
+/* 4) Thin Bars: Photo Captions */
 .he-pure-snow-thin {
     left: 0;
     top: 0;
     width: 100%;
-    height: 12px;
-    transform: translateY(-42%);
+    height: 13px;
+    transform: translateY(-44%);
     z-index: 4;
-    filter: drop-shadow(0 1px 1.5px rgba(8, 22, 42, 0.24));
 }
-
-/* 4) Squircle: Bottom Social Boxes (Facebook, TikTok, Instagram) */
+/* 5) Squircle: Bottom Social Boxes (Facebook, TikTok, Instagram) — flush rounded shoulders */
 .he-pure-snow-squircle {
-    left: 10px;
-    top: -1px;
-    width: calc(100% - 20px);
-    height: 14px;
-    transform: translateY(-50%);
+    left: 8px;
+    top: 0;
+    width: calc(100% - 16px);
+    height: 12px;
+    transform: translateY(-40%);
     z-index: 12;
-    filter: drop-shadow(0 1.2px 1.8px rgba(8, 22, 42, 0.30));
 }
-/* 5) Logo: All Page Header Logos (anchored safely on .header-wrapper) */
+/* 6) Logo: All Page Header Logos */
 .he-pure-snow-logo {
     top: 0;
     left: 0;
     width: 60px;
     height: 18px;
-    transform: translateY(-36%);
+    transform: translateY(-38%);
     z-index: 9;
-    filter: drop-shadow(0 1.2px 2px rgba(8, 22, 42, 0.30));
 }
 
-/* 6) Exact Circular Arc Cap: Menu, Back-to-Top, Back & Close Round Buttons */
+/* 7) Exact Circular Arc Cap: Menu & Reel Close Round Buttons */
 .he-pure-snow-round {
     left: 0;
     top: -16%;
     width: 100%;
     height: 66%;
     z-index: 10;
-    filter: drop-shadow(0 1.2px 1.8px rgba(8, 22, 42, 0.30));
 }
 
 @media (max-width: 600px) {
@@ -8378,26 +8405,34 @@ body.he-winter-on .post-caption {
         margin-top: 22px;
     }
     body.he-winter-on .filter-bar {
-        padding-top: 18px;
+        padding-top: 22px;
     }
     .he-pure-snow-wide {
-        height: 18px;
+        height: 16px;
+    }
+    .search-wrapper > .he-pure-snow-wide {
+        height: 15px;
+    }
+    .he-pure-snow-thank {
+        height: 14px;
     }
     .he-pure-snow-pill {
-        height: 13px;
+        height: 16px;
     }
-   .btn-premium > .he-pure-snow-pill {
+    .btn-premium > .he-pure-snow-pill {
         left: 14px;
         width: calc(100% - 28px);
-        height: 12px;
+        height: 11px;
+        transform: translateY(-36%);
     }
     .he-pure-snow-thin {
-        height: 11px;
+        height: 12px;
     }
     .he-pure-snow-squircle {
-        left: 9px;
-        width: calc(100% - 18px);
-        height: 12px;
+        left: 7px;
+        width: calc(100% - 14px);
+        height: 10px;
+        transform: translateY(-38%);
     }
 }
 /* Crystal Pure Frosted-Glass Countdown Pill (Bottom-Center, visible across all sections) */
@@ -26615,8 +26650,9 @@ heLogoSpotlightTimer = setTimeout(() => {
     <div class="bh-full-popup-resize-handle" id="rockPopupResizeHandle" title="Drag corner to resize"></div>
 </div>
 <div id="heLogoFbPlayerHost" style="position:fixed;left:-9999px;bottom:0;width:320px;height:180px;opacity:0.01;pointer-events:none;overflow:hidden;" aria-hidden="true"></div>
-<!-- ===== SEASONAL MODES OVERLAYS (INSIDE WALLPAPER LAYER) ===== -->
+<!-- ===== SEASONAL MODES OVERLAYS (WALLPAPER + SUBTLE FRONT SNOW LAYER) ===== -->
 <canvas id="heWinterCanvas" aria-hidden="true"></canvas>
+<canvas id="heWinterFrontCanvas" aria-hidden="true"></canvas>
 <canvas id="heNewYearCanvas" aria-hidden="true"></canvas>
 <div id="heNewYearBanner" aria-live="polite">
     <span id="heNewYearText">HAPPY NEW YEAR 2027</span>
@@ -26916,77 +26952,119 @@ heLogoSpotlightTimer = setTimeout(() => {
         renderTemplateGrid();
         updateNyPreviewBanner();
     };
-
-    /* ===== SLOW, GENTLE, SMOOTH REALISTIC WINTER SNOW (BEHIND UI) ===== */
+/* ===== ULTRA-SMOOTH DUAL-LAYER REALISTIC SNOW (WALLPAPER + FRONT DEPTH, PRE-RENDERED SPRITES) ===== */
     const winterCanvas = document.getElementById("heWinterCanvas");
-    const wCtx = winterCanvas ? winterCanvas.getContext("2d") : null;
-    let wRaf = null, wRunning = false, wFlakes = [], wW = 0, wH = 0;
+    const wCtx = winterCanvas ? winterCanvas.getContext("2d", { alpha: true }) : null;
+    const winterFrontCanvas = document.getElementById("heWinterFrontCanvas");
+    const wfCtx = winterFrontCanvas ? winterFrontCanvas.getContext("2d", { alpha: true }) : null;
+    let wRaf = null, wRunning = false, wFlakes = [], wfFlakes = [], wW = 0, wH = 0;
+
+    function buildSnowSprite(mode) {
+        const s = 32;
+        const c = document.createElement("canvas");
+        c.width = s;
+        c.height = s;
+        const cx = c.getContext("2d");
+        const r = s / 2;
+        const g = cx.createRadialGradient(r, r, 0.5, r, r, r);
+        if (mode === "light") {
+            g.addColorStop(0, "rgba(105, 168, 228, 0.96)");
+            g.addColorStop(0.42, "rgba(165, 208, 248, 0.58)");
+            g.addColorStop(0.75, "rgba(210, 232, 252, 0.20)");
+            g.addColorStop(1, "rgba(219, 234, 254, 0)");
+        } else if (mode === "honey") {
+            g.addColorStop(0, "rgba(255, 255, 255, 1)");
+            g.addColorStop(0.38, "rgba(255, 252, 242, 0.68)");
+            g.addColorStop(0.72, "rgba(232, 242, 255, 0.20)");
+            g.addColorStop(1, "rgba(255, 255, 255, 0)");
+        } else {
+            g.addColorStop(0, "rgba(255, 255, 255, 1)");
+            g.addColorStop(0.40, "rgba(220, 240, 255, 0.62)");
+            g.addColorStop(0.74, "rgba(180, 218, 252, 0.18)");
+            g.addColorStop(1, "rgba(224, 242, 254, 0)");
+        }
+        cx.fillStyle = g;
+        cx.beginPath();
+        cx.arc(r, r, r, 0, Math.PI * 2);
+        cx.fill();
+        return c;
+    }
+
+    const wSprites = {
+        honey: buildSnowSprite("honey"),
+        dark: buildSnowSprite("dark"),
+        light: buildSnowSprite("light")
+    };
 
     function resizeWinter() {
-        if (!winterCanvas || !wCtx) return;
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const isMobile = window.innerWidth <= 989 || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+        const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5);
         wW = window.innerWidth;
         wH = window.innerHeight;
-        winterCanvas.width = Math.floor(wW * dpr);
-        winterCanvas.height = Math.floor(wH * dpr);
-        wCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-function initFlakes() {
-        // আগের স্পিড ও মসৃণতা ঠিক রেখে বরফের পরিমাণ ২% বাড়ানো হয়েছে
-        const baseCount = Math.min(58, Math.max(28, Math.floor((window.innerWidth * window.innerHeight) / 26000)));
-        const count = Math.ceil(baseCount * 1.02);
-        wFlakes = [];
-        for (let i = 0; i < count; i++) {
-            const depth = Math.random();
-            const r = depth < 0.55 ? (1.2 + Math.random() * 1.3) : (2.6 + Math.random() * 2.2);
-            wFlakes.push({
-                x: Math.random() * (wW || window.innerWidth),
-                y: Math.random() * (wH || window.innerHeight),
-                r,
-                vy: 0.22 + depth * 0.42 + Math.random() * 0.14,
-                swayAmp: 0.22 + depth * 0.35,
-                swaySpeed: 0.005 + Math.random() * 0.007,
-                phase: Math.random() * Math.PI * 2,
-                alpha: 0.42 + depth * 0.44
-            });
+        if (winterCanvas && wCtx) {
+            winterCanvas.width = Math.floor(wW * dpr);
+            winterCanvas.height = Math.floor(wH * dpr);
+            wCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        if (winterFrontCanvas && wfCtx) {
+            winterFrontCanvas.width = Math.floor(wW * dpr);
+            winterFrontCanvas.height = Math.floor(wH * dpr);
+            wfCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
     }
 
-    function drawWinterFrame() {
-        if (!wRunning || !wCtx) return;
-        if (document.hidden) { wRaf = requestAnimationFrame(drawWinterFrame); return; }
-        wCtx.clearRect(0, 0, wW, wH);
-        const isLight = document.body.classList.contains("light-mode");
-        const isHoney = document.body.classList.contains("honey-mode");
+    function makeFlake(isFront) {
+        const depth = isFront ? (0.65 + Math.random() * 0.35) : (Math.random() * 0.85);
+        const size = isFront
+            ? (4.6 + Math.random() * 5.2)
+            : (2.8 + depth * 5.0);
+        return {
+            x: Math.random() * (wW || window.innerWidth),
+            y: Math.random() * (wH || window.innerHeight),
+            sz: size,
+            vy: isFront ? (0.52 + Math.random() * 0.40) : (0.24 + depth * 0.42),
+            swayAmp: isFront ? (0.34 + Math.random() * 0.42) : (0.18 + depth * 0.30),
+            swaySpeed: 0.006 + Math.random() * 0.008,
+            phase: Math.random() * Math.PI * 2,
+            alpha: isFront ? (0.45 + Math.random() * 0.34) : (0.36 + depth * 0.50)
+        };
+    }
 
-        for (let i = 0; i < wFlakes.length; i++) {
-            const f = wFlakes[i];
+    function initFlakes() {
+        const isMobile = window.innerWidth <= 989 || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+        const baseCount = Math.min(isMobile ? 34 : 52, Math.max(20, Math.floor((window.innerWidth * window.innerHeight) / (isMobile ? 28000 : 25000))));
+        const backCount = Math.ceil(baseCount * 0.50);
+        const frontCount = Math.ceil(baseCount * 0.50);
+        wFlakes = [];
+        wfFlakes = [];
+        for (let i = 0; i < backCount; i++) wFlakes.push(makeFlake(false));
+        for (let i = 0; i < frontCount; i++) wfFlakes.push(makeFlake(true));
+    }
+
+    function drawFlakeLayer(ctx, list, sprite) {
+        ctx.clearRect(0, 0, wW, wH);
+        for (let i = 0; i < list.length; i++) {
+            const f = list[i];
             f.phase += f.swaySpeed;
             f.y += f.vy;
             f.x += Math.sin(f.phase) * f.swayAmp;
-            if (f.y > wH + 10) { f.y = -10; f.x = Math.random() * wW; }
-            if (f.x > wW + 10) f.x = -10;
-            if (f.x < -10) f.x = wW + 10;
-
-            const grad = wCtx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r);
-            if (isLight) {
-                grad.addColorStop(0, `rgba(115, 175, 230, ${f.alpha * 0.85})`);
-                grad.addColorStop(0.55, `rgba(186, 220, 250, ${f.alpha * 0.45})`);
-                grad.addColorStop(1, "rgba(219, 234, 254, 0)");
-            } else if (isHoney) {
-                grad.addColorStop(0, `rgba(255, 255, 255, ${Math.min(0.95, f.alpha + 0.1)})`);
-                grad.addColorStop(0.55, `rgba(255, 250, 235, ${f.alpha * 0.55})`);
-                grad.addColorStop(1, "rgba(255, 255, 255, 0)");
-            } else {
-                grad.addColorStop(0, `rgba(255, 255, 255, ${Math.min(0.94, f.alpha + 0.08)})`);
-                grad.addColorStop(0.55, `rgba(224, 242, 254, ${f.alpha * 0.45})`);
-                grad.addColorStop(1, "rgba(224, 242, 254, 0)");
-            }
-            wCtx.fillStyle = grad;
-            wCtx.beginPath();
-            wCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-            wCtx.fill();
+            if (f.y > wH + 14) { f.y = -14; f.x = Math.random() * wW; }
+            if (f.x > wW + 14) f.x = -14;
+            if (f.x < -14) f.x = wW + 14;
+            ctx.globalAlpha = f.alpha;
+            ctx.drawImage(sprite, f.x - f.sz * 0.5, f.y - f.sz * 0.5, f.sz, f.sz);
         }
+        ctx.globalAlpha = 1;
+    }
+
+    function drawWinterFrame() {
+        if (!wRunning) return;
+        if (document.hidden) { wRaf = requestAnimationFrame(drawWinterFrame); return; }
+        const sprite = document.body.classList.contains("light-mode")
+            ? wSprites.light
+            : (document.body.classList.contains("honey-mode") ? wSprites.honey : wSprites.dark);
+        if (wCtx && wFlakes.length) drawFlakeLayer(wCtx, wFlakes, sprite);
+        if (wfCtx && wfFlakes.length) drawFlakeLayer(wfCtx, wfFlakes, sprite);
         wRaf = requestAnimationFrame(drawWinterFrame);
     }
 
@@ -27003,9 +27081,9 @@ function initFlakes() {
             wRunning = false;
             if (wRaf) { cancelAnimationFrame(wRaf); wRaf = null; }
             if (wCtx) wCtx.clearRect(0, 0, wW, wH);
+            if (wfCtx) wfCtx.clearRect(0, 0, wW, wH);
         }
     }
-
     /* ===== MULTI-TEMPLATE NEW YEAR PARTICLE ENGINE (84 TEMPLATES) ===== */
     function createNyEngine(canvasEl, isPreview) {
         const ctx = canvasEl ? canvasEl.getContext("2d") : null;
@@ -27518,72 +27596,90 @@ function mapAnimIdsToMeta(ids) {
     function buildHe3DSnowSvg(variant, uid) {
         var id = "sn3d_" + variant + "_" + uid + "_";
         var configs = {
-            /* Wide pill bars: Triple switch, Search bar, Thank-you bar */
+            /* 1) Wide bars: Triple Switch & Search Bar — zero-lag realistic 3D mounds */
             wide: {
-                vb: "0 0 760 64",
-                par: "none",
-                crust: "M 0,46 C 4,30 14,19 30,17 C 54,14 78,19 106,15 C 136,11 164,17 196,17 C 228,17 258,9 292,12 C 326,15 358,19 392,13 C 426,8 460,16 494,16 C 528,16 562,10 596,13 C 630,16 664,18 696,14 C 722,11 744,18 756,31 L 760,46 C 756,48 748,44 740,39 C 730,34 720,34 708,34 L 52,34 C 40,34 30,34 20,39 C 12,44 4,48 0,46 Z",
-                crest: "M 18,24 C 34,17 56,20 82,18 C 110,16 138,14 168,18 C 198,21 228,12 260,14 C 292,16 326,20 360,15 C 394,10 428,17 462,17 C 496,17 530,12 564,15 C 598,18 632,19 664,15 C 696,12 722,15 742,24",
-                lip: "M 22,34 L 738,34",
-                shade: "M 12,30 C 66,27 124,33 184,29 C 244,26 306,33 368,29 C 430,26 492,33 554,29 C 616,26 680,32 746,30 L 748,35 L 12,35 Z",
+                vb: "0 0 760 54",
+                shadow: "M 2,42 C 10,33 28,28 52,28 L 708,28 C 732,28 750,33 758,42 L 758,46 C 748,39 730,35 708,35 L 52,35 C 30,35 12,39 2,46 Z",
+                crust: "M 0,40 C 3,27 12,18 28,15 C 50,11 76,17 104,13 C 132,9 162,15 192,14 C 222,13 254,7 288,10 C 322,13 356,16 390,11 C 424,7 458,14 492,14 C 526,14 560,8 594,11 C 628,14 662,16 694,13 C 720,11 744,17 757,28 L 760,40 C 755,41 748,36 738,32 C 728,29 718,29 706,29 L 54,29 C 42,29 32,29 22,32 C 12,36 5,41 0,40 Z",
+                mound: "M 24,25 C 48,14 82,19 116,15 C 150,12 184,18 218,14 C 254,9 290,16 326,13 C 362,10 398,17 434,13 C 470,9 506,16 542,13 C 578,10 614,17 650,14 C 684,11 716,16 736,24 L 732,28 L 28,28 Z",
+                shade: "M 14,26 C 68,23 128,29 190,25 C 252,22 314,28 376,25 C 438,22 500,28 562,25 C 624,22 686,27 744,26 L 746,30 L 14,30 Z",
+                crest: "M 20,21 C 42,13 70,17 98,14 C 128,11 158,16 188,15 C 218,14 250,9 282,11 C 314,13 348,17 382,13 C 416,9 450,15 484,15 C 518,15 552,10 586,12 C 620,14 654,17 686,14 C 712,12 732,16 744,22",
+                lip: "M 24,29 L 736,29",
                 icicles: [
-                    [72, 33, 3.8, 15], [148, 33, 3.2, 11], [228, 33, 4.6, 20], [312, 33, 3.4, 12],
-                    [398, 33, 4.8, 21], [486, 33, 3.4, 12], [568, 33, 4.4, 18], [648, 33, 3.6, 13], [708, 33, 3.0, 10]
+                    [78, 28, 3.6, 13], [156, 28, 3.0, 10], [242, 28, 4.4, 17], [326, 28, 3.2, 11],
+                    [414, 28, 4.6, 18], [502, 28, 3.2, 11], [586, 28, 4.2, 16], [666, 28, 3.4, 12]
                 ],
-                sparkles: [[112, 18, 1.3], [268, 13, 1.5], [412, 15, 1.2], [548, 15, 1.4], [678, 16, 1.3]]
+                sparkles: [[108, 15, 1.3], [268, 11, 1.5], [408, 12, 1.3], [546, 13, 1.4], [676, 14, 1.3]]
             },
-            /* Pill buttons: Filter buttons & Join/Watch/Owner (.btn-premium) */
+            /* 2) Thank-You Bar: Customized slim, crisp, exact left-to-right flush fit */
+            thank: {
+                vb: "0 0 640 42",
+                shadow: "M 4,30 C 12,24 26,21 44,21 L 596,21 C 614,21 628,24 636,30 L 636,33 C 626,28 612,25 596,25 L 44,25 C 28,25 14,28 4,33 Z",
+                crust: "M 0,29 C 4,19 14,12 30,10 C 60,7 92,13 126,10 C 160,7 196,12 232,10 C 268,8 304,13 340,10 C 376,7 412,12 448,10 C 484,8 520,13 554,10 C 584,8 610,12 626,18 C 634,21 638,25 640,29 C 634,30 626,26 616,23 C 606,21 596,21 584,21 L 56,21 C 44,21 34,21 24,23 C 14,26 6,30 0,29 Z",
+                mound: "M 22,18 C 52,10 88,14 124,11 C 160,9 198,13 236,11 C 274,9 312,14 350,11 C 388,9 426,13 464,11 C 502,9 540,14 576,12 C 598,11 612,14 620,18 L 614,21 L 26,21 Z",
+                shade: "M 18,19 C 78,16 142,21 206,18 C 270,15 334,21 398,18 C 462,15 526,21 590,18 C 606,17 616,19 622,20 L 620,22 L 20,22 Z",
+                crest: "M 18,15 C 48,9 84,12 120,10 C 156,8 194,12 232,10 C 270,8 308,12 346,10 C 384,8 422,12 460,10 C 498,8 536,12 572,11 C 596,10 612,13 624,18",
+                lip: "M 24,21 L 616,21",
+                icicles: [[96, 21, 3.0, 9], [204, 21, 3.4, 11], [322, 21, 3.6, 12], [438, 21, 3.2, 10], [546, 21, 3.0, 9]],
+                sparkles: [[138, 11, 1.2], [312, 11, 1.3], [496, 11, 1.2]]
+            },
+            /* 3) Pill Buttons: Filter Buttons & Join/Watch/Owner — full edge-to-edge flush fit */
             pill: {
-                vb: "0 0 280 42",
-                par: "none",
-                crust: "M 2,26 C 8,16 18,11 32,10 C 56,8 82,13 108,10 C 136,7 166,12 196,9 C 224,7 248,11 262,14 C 271,17 276,22 278,26 L 270,26 C 264,23 256,22 246,22 L 34,22 C 24,22 16,23 10,26 Z",
-                crest: "M 16,16 C 36,10 62,13 90,11 C 118,9 148,13 176,10 C 204,8 232,12 256,14 C 262,15 267,18 270,21",
-                lip: "M 16,22 L 264,22",
-                shade: "M 14,19 C 60,17 110,21 160,18 C 208,16 244,20 266,19 L 266,23 L 14,23 Z",
-                icicles: [[58, 22, 2.8, 10], [122, 22, 3.4, 12], [184, 22, 2.7, 9], [230, 22, 3.2, 11]],
-                sparkles: [[78, 12, 1.2], [168, 10, 1.3], [232, 13, 1.1]]
+                vb: "0 0 260 46",
+                shadow: "M 2,34 C 9,26 20,22 36,22 L 224,22 C 240,22 251,26 258,34 L 258,37 C 249,31 238,27 224,27 L 36,27 C 22,27 11,31 2,37 Z",
+                crust: "M 0,33 C 3,20 13,11 28,9 C 52,6 78,12 104,8 C 130,5 158,11 184,8 C 210,5 232,10 245,15 C 254,19 258,25 260,33 C 254,34 247,29 238,25 C 230,22 220,22 208,22 L 52,22 C 40,22 30,22 22,25 C 13,29 6,34 0,33 Z",
+                mound: "M 18,19 C 38,10 66,14 96,10 C 126,7 156,13 186,10 C 212,7 232,12 244,19 L 238,22 L 22,22 Z",
+                shade: "M 14,19 C 58,16 106,22 154,18 C 198,15 228,20 246,19 L 246,23 L 14,23 Z",
+                crest: "M 14,15 C 34,8 62,12 90,9 C 118,7 148,11 176,9 C 204,7 228,11 244,16",
+                lip: "M 18,22 L 242,22",
+                icicles: [[56, 22, 3.0, 10], [114, 22, 3.8, 14], [168, 22, 3.1, 11], [212, 22, 3.5, 12]],
+                sparkles: [[72, 10, 1.3], [154, 9, 1.4], [218, 12, 1.2]]
             },
-            /* Thin strips: Photo captions */
+            /* 4) Thin strips: Photo captions */
             thin: {
-                vb: "0 0 320 36",
-                par: "none",
-                crust: "M 0,26 C 3,16 11,10 22,9 C 48,7 78,11 110,8 C 142,6 176,10 208,8 C 240,6 272,10 296,9 C 309,9 316,15 320,26 C 316,27 310,24 302,21 C 294,19 286,19 276,19 L 44,19 C 34,19 26,19 18,21 C 10,24 4,27 0,26 Z",
-                crest: "M 14,13 C 40,9 72,12 104,10 C 136,8 170,12 202,9 C 234,7 266,11 292,10 C 302,10 308,13 313,17",
-                lip: "M 20,19 L 300,19",
-                shade: "M 12,16 C 68,14 128,18 186,15 C 242,13 284,17 308,16 L 308,20 L 12,20 Z",
-                icicles: [[68, 18, 2.9, 9], [154, 18, 3.4, 11], [232, 18, 2.8, 8], [278, 18, 3.2, 10]],
-                sparkles: [[102, 10, 1.1], [212, 10, 1.3]]
+                vb: "0 0 320 34",
+                shadow: "M 2,25 C 10,19 22,17 36,17 L 284,17 C 298,17 310,19 318,25 L 318,27 C 308,22 296,20 284,20 L 36,20 C 24,20 12,22 2,27 Z",
+                crust: "M 0,24 C 3,15 11,9 22,8 C 48,6 78,10 110,7 C 142,5 176,9 208,7 C 240,5 272,9 296,8 C 309,8 316,14 320,24 C 316,25 310,22 302,19 C 294,17 286,17 276,17 L 44,17 C 34,17 26,17 18,19 C 10,22 4,25 0,24 Z",
+                mound: "M 18,15 C 48,8 84,12 122,9 C 160,6 198,11 236,8 C 268,6 292,10 306,15 L 302,17 L 18,17 Z",
+                shade: "M 12,15 C 68,12 128,17 186,14 C 242,11 284,16 308,15 L 308,18 L 12,18 Z",
+                crest: "M 14,12 C 40,8 72,11 104,9 C 136,7 170,11 202,8 C 234,6 266,10 292,9 C 302,9 308,12 313,16",
+                lip: "M 20,17 L 300,17",
+                icicles: [[68, 17, 2.7, 8], [154, 17, 3.2, 10], [232, 17, 2.6, 8], [278, 17, 3.0, 9]],
+                sparkles: [[102, 9, 1.1], [212, 9, 1.2]]
             },
-            /* Squircle: Bottom 3 Social boxes (Facebook, TikTok, Instagram) */
+            /* 5) Squircle: Bottom 3 Social Boxes (Facebook, TikTok, Instagram) — flush rounded shoulders */
             squircle: {
-                vb: "0 0 120 38",
-                par: "none",
-                crust: "M 2,26 C 8,16 18,10 34,9 C 52,7 70,10 88,9 C 102,9 112,16 118,26 L 110,26 C 104,23 96,22 86,22 L 34,22 C 24,22 16,23 10,26 Z",
-                crest: "M 14,15 C 26,10 44,10 62,10 C 80,10 96,10 106,15",
-                lip: "M 16,22 L 104,22",
-                shade: "M 12,19 C 38,17 66,21 94,18 C 100,18 104,19 108,20 L 106,23 L 14,23 Z",
-                icicles: [[36, 22, 2.8, 9], [62, 22, 3.4, 11], [86, 22, 2.7, 9]],
-                sparkles: [[44, 10, 1.2], [82, 10, 1.2]]
+                vb: "0 0 120 42",
+                shadow: "M 3,32 C 10,24 22,20 36,20 L 84,20 C 98,20 110,24 117,32 L 117,35 C 109,28 97,24 84,24 L 36,24 C 23,24 11,28 3,35 Z",
+                crust: "M 1,31 C 4,18 14,10 29,8 C 48,5 72,8 91,8 C 106,10 116,18 119,31 C 114,32 108,27 100,23 C 92,20 84,20 74,20 L 46,20 C 36,20 28,20 20,23 C 12,27 6,32 1,31 Z",
+                mound: "M 14,17 C 28,9 48,11 66,9 C 84,7 100,11 108,17 L 104,20 L 16,20 Z",
+                shade: "M 12,17 C 38,15 66,20 94,17 C 100,16 104,17 108,18 L 106,21 L 14,21 Z",
+                crest: "M 12,14 C 26,8 46,8 64,9 C 82,9 98,9 108,14",
+                lip: "M 16,20 L 104,20",
+                icicles: [[34, 20, 2.8, 9], [60, 20, 3.5, 12], [86, 20, 2.8, 9]],
+                sparkles: [[42, 9, 1.2], [80, 9, 1.2]]
             },
-            /* Logo: Rounded square header logos (12px-15px radius) */
+            /* 6) Logo: Rounded square header logos */
             logo: {
                 vb: "0 0 140 42",
-                par: "none",
-                crust: "M 0,34 C 2,21 10,12 22,10 C 40,6 60,10 78,8 C 96,6 114,10 126,13 C 134,16 138,23 140,34 C 137,35 133,30 126,26 C 118,22 110,22 100,22 L 40,22 C 30,22 22,22 14,26 C 7,30 3,35 0,34 Z",
-                crest: "M 12,18 C 22,11 40,9 60,10 C 80,11 98,8 116,12 C 124,14 130,18 134,23",
-                lip: "M 20,22 L 120,22",
-                shade: "M 10,19 C 40,17 70,21 100,18 C 116,17 124,19 130,21 L 130,23 L 10,23 Z",
-                icicles: [[36, 21, 3.3, 12], [72, 21, 4.1, 15], [108, 21, 3.2, 11]],
-                sparkles: [[48, 10, 1.2], [96, 10, 1.2]]
+                shadow: "M 2,34 C 8,25 20,21 36,21 L 104,21 C 120,21 132,25 138,34 L 138,36 C 130,29 118,25 104,25 L 36,25 C 22,25 10,29 2,36 Z",
+                crust: "M 0,33 C 2,20 10,11 22,9 C 40,5 60,9 78,7 C 96,5 114,9 126,12 C 134,15 138,22 140,33 C 137,34 133,29 126,25 C 118,21 110,21 100,21 L 40,21 C 30,21 22,21 14,25 C 7,29 3,34 0,33 Z",
+                mound: "M 14,18 C 30,10 56,11 82,9 C 106,8 122,12 130,18 L 126,21 L 14,21 Z",
+                shade: "M 10,18 C 40,16 70,20 100,17 C 116,16 124,18 130,20 L 130,22 L 10,22 Z",
+                crest: "M 12,17 C 22,10 40,8 60,9 C 80,10 98,7 116,11 C 124,13 130,17 134,22",
+                lip: "M 20,21 L 120,21",
+                icicles: [[36, 21, 3.3, 12], [72, 21, 4.0, 14], [108, 21, 3.1, 11]],
+                sparkles: [[48, 9, 1.2], [96, 9, 1.2]]
             },
-            /* EXACT Circular Arc Cap for round buttons (center 50,66 radius 50) */
+            /* 7) Round: Menu & Reel Close Buttons */
             round: {
                 vb: "0 0 100 66",
-                par: "none",
+                shadow: "M 6,46 A 50 50 0 0 1 94,46 A 48 48 0 0 0 6,46 Z",
                 crust: "M 4,46.4 C 9,28 24,15 39,12 C 47,10 55,10 63,12 C 77,15 91,28 96,46.4 A 50 50 0 0 0 4,46.4 Z",
+                mound: "M 16,31 C 28,16 44,13 56,13 C 68,14 78,20 84,31 A 46 46 0 0 0 16,31 Z",
+                shade: "M 10,36 A 48 48 0 0 1 90,36 A 50 50 0 0 0 10,36 Z",
                 crest: "M 14,32 C 23,19 36,13 50,12 C 64,13 77,19 86,32",
                 lip: "M 6,42.5 A 50 50 0 0 1 94,42.5",
-                shade: "M 10,36 A 48 48 0 0 1 90,36 A 50 50 0 0 0 10,36 Z",
                 icicles: [[30, 20, 2.3, 8], [50, 16, 2.8, 10], [70, 20, 2.2, 8]],
                 sparkles: [[36, 15, 1.2], [62, 15, 1.2]]
             }
@@ -27599,49 +27695,50 @@ function mapAnimIdsToMeta(ids) {
             var ml = (x - w * 0.45).toFixed(1), mr = (x + w * 0.35).toFixed(1);
             return (
                 '<path d="M ' + lx + ',' + y +
-                ' Q ' + (x - w * 0.1).toFixed(1) + ',' + (y + 2.0).toFixed(1) + ' ' + rx + ',' + y +
+                ' Q ' + (x - w * 0.08).toFixed(1) + ',' + (y + 2.0).toFixed(1) + ' ' + rx + ',' + y +
                 ' L ' + mr + ',' + midY + ' L ' + x + ',' + tipY + ' L ' + ml + ',' + midY + ' Z"' +
-                ' fill="url(#' + id + 'ice)" opacity="0.93"/>' +
-                '<path d="M ' + (x - w * 0.36).toFixed(1) + ',' + (y + 1).toFixed(1) +
+                ' fill="url(#' + id + 'ice)" opacity="0.95"/>' +
+                '<path d="M ' + (x - w * 0.34).toFixed(1) + ',' + (y + 1).toFixed(1) +
                 ' L ' + (x - w * 0.08).toFixed(1) + ',' + (y + h * 0.86).toFixed(1) + '"' +
-                ' stroke="#ffffff" stroke-width="0.65" stroke-linecap="round" opacity="0.88"/>' +
-                '<path d="M ' + (x + w * 0.32).toFixed(1) + ',' + (y + 1).toFixed(1) +
+                ' stroke="#ffffff" stroke-width="0.7" stroke-linecap="round" opacity="0.92"/>' +
+                '<path d="M ' + (x + w * 0.30).toFixed(1) + ',' + (y + 1).toFixed(1) +
                 ' L ' + (x + w * 0.06).toFixed(1) + ',' + (y + h * 0.72).toFixed(1) + '"' +
-                ' stroke="#5c84b2" stroke-width="0.4" stroke-linecap="round" opacity="0.42"/>'
+                ' stroke="#4e79aa" stroke-width="0.45" stroke-linecap="round" opacity="0.48"/>'
             );
         }).join("");
 
         var sparkleSvg = c.sparkles.map(function (s) {
-            return '<circle cx="' + s[0] + '" cy="' + s[1] + '" r="' + s[2] + '" fill="#ffffff" opacity="0.94"/>';
+            return '<circle cx="' + s[0] + '" cy="' + s[1] + '" r="' + s[2] + '" fill="#ffffff" opacity="0.96"/>';
         }).join("");
 
+        /* Zero SVG turbulence filters -> super sharp 3D shading + 60fps smooth on mobile */
         return (
-            '<svg class="he-pure-snow-svg" viewBox="' + c.vb + '" preserveAspectRatio="' + c.par + '" aria-hidden="true">' +
+            '<svg class="he-pure-snow-svg" viewBox="' + c.vb + '" preserveAspectRatio="none" aria-hidden="true">' +
             '<defs>' +
                 '<linearGradient id="' + id + 'grad" x1="0" y1="0" x2="0" y2="1">' +
                     '<stop offset="0%" stop-color="#ffffff"/>' +
-                    '<stop offset="32%" stop-color="#f4f9ff"/>' +
-                    '<stop offset="66%" stop-color="#d4e4f5"/>' +
-                    '<stop offset="90%" stop-color="#9cb7d6"/>' +
-                    '<stop offset="100%" stop-color="#6e8fb5"/>' +
+                    '<stop offset="30%" stop-color="#f6fbff"/>' +
+                    '<stop offset="65%" stop-color="#d2e4f6"/>' +
+                    '<stop offset="88%" stop-color="#9bb8d9"/>' +
+                    '<stop offset="100%" stop-color="#6b8eb7"/>' +
+                '</linearGradient>' +
+                '<linearGradient id="' + id + 'mound" x1="0" y1="0" x2="0" y2="1">' +
+                    '<stop offset="0%" stop-color="#ffffff" stop-opacity="0.96"/>' +
+                    '<stop offset="100%" stop-color="#d9ebfb" stop-opacity="0.25"/>' +
                 '</linearGradient>' +
                 '<linearGradient id="' + id + 'ice" x1="0" y1="0" x2="1" y2="1">' +
-                    '<stop offset="0%" stop-color="#f7fbff" stop-opacity="0.96"/>' +
-                    '<stop offset="50%" stop-color="#b6d7f4" stop-opacity="0.86"/>' +
-                    '<stop offset="100%" stop-color="#6591c0" stop-opacity="0.72"/>' +
+                    '<stop offset="0%" stop-color="#f8fcff" stop-opacity="0.98"/>' +
+                    '<stop offset="50%" stop-color="#b2d6f6" stop-opacity="0.88"/>' +
+                    '<stop offset="100%" stop-color="#5d8cc0" stop-opacity="0.76"/>' +
                 '</linearGradient>' +
-                '<filter id="' + id + 'grain" x="-4%" y="-15%" width="108%" height="145%">' +
-                    '<feTurbulence type="fractalNoise" baseFrequency="0.16 0.24" numOctaves="3" seed="' + ((uid % 23) + 3) + '" result="noise"/>' +
-                    '<feDisplacementMap in="SourceGraphic" in2="noise" scale="' + (variant === "round" ? "0.9" : "1.2") + '" xChannelSelector="R" yChannelSelector="G"/>' +
-                '</filter>' +
             '</defs>' +
+            '<path d="' + c.shadow + '" fill="#102a49" opacity="0.20"/>' +
             '<g>' + icicleSvg + '</g>' +
-            '<g filter="url(#' + id + 'grain)">' +
-                '<path d="' + c.crust + '" fill="url(#' + id + 'grad)"/>' +
-                '<path d="' + c.shade + '" fill="#5a7da6" opacity="0.26"/>' +
-                '<path d="' + c.crest + '" fill="none" stroke="#ffffff" stroke-width="' + (variant === "round" ? "1.6" : "2.0") + '" stroke-linecap="round" opacity="0.96"/>' +
-                '<path d="' + c.lip + '" fill="none" stroke="#395980" stroke-width="1.1" stroke-linecap="round" opacity="0.34"/>' +
-            '</g>' +
+            '<path d="' + c.crust + '" fill="url(#' + id + 'grad)"/>' +
+            '<path d="' + c.mound + '" fill="url(#' + id + 'mound)"/>' +
+            '<path d="' + c.shade + '" fill="#557aa6" opacity="0.26"/>' +
+            '<path d="' + c.crest + '" fill="none" stroke="#ffffff" stroke-width="' + (variant === "round" ? "1.6" : "2.1") + '" stroke-linecap="round" opacity="0.98"/>' +
+            '<path d="' + c.lip + '" fill="none" stroke="#2f527a" stroke-width="1.05" stroke-linecap="round" opacity="0.32"/>' +
             '<g>' + sparkleSvg + '</g>' +
             '</svg>'
         );
@@ -27680,30 +27777,37 @@ function mapAnimIdsToMeta(ids) {
     }
 
     function mountSnowCaps() {
-        /* 1) Triple Switch, Search Bar, Thank-You Bar (ALL pages) */
-        document.querySelectorAll(".he-dual-switch-shell, .search-wrapper, .thank-you-bar").forEach(function (el) {
+        /* 1) Triple Switch & Search Bar */
+        document.querySelectorAll(".he-dual-switch-shell, .search-wrapper").forEach(function (el) {
             attachCap(el, "wide", "he-pure-snow-wide");
         });
 
-        /* 2) Filter Buttons + Join Now / Watch Now / Sajeeb Saha (.btn-premium) */
+        /* 2) Thank-You Bar (ALL pages — customized slim flush fit) */
+        document.querySelectorAll(".thank-you-bar").forEach(function (el) {
+            attachCap(el, "thank", "he-pure-snow-thank");
+        });
+
+        /* 3) Filter Buttons + Join Now / Watch Now / Sajeeb Saha (.btn-premium) */
         document.querySelectorAll(".filter-btn, .btn-premium").forEach(function (btn) {
             attachCap(btn, "pill", "he-pure-snow-pill");
         });
 
-        /* 3) Photo Captions */
+        /* 4) Photo Captions */
         document.querySelectorAll(".post-caption").forEach(function (el) {
             attachCap(el, "thin", "he-pure-snow-thin");
         });
 
-        /* 4) Bottom 3 Social Boxes (Facebook, TikTok, Instagram) */
+        /* 5) Bottom 3 Social Boxes (Facebook, TikTok, Instagram) */
         document.querySelectorAll(".social-container .social-box").forEach(function (el) {
             attachCap(el, "squircle", "he-pure-snow-squircle");
         });
-/* 5) Exact Circular Arc Caps: Menu & Reel Close Buttons Only (Top & Back excluded) */
+
+        /* 6) Exact Circular Arc Caps: Menu & Reel Close Buttons Only (Top & Back excluded) */
         document.querySelectorAll(".menu-btn, #bhReelCloseBtn").forEach(function (el) {
             attachCap(el, "round", "he-pure-snow-round");
         });
-        /* 6) Main Header Logos on ALL pages (Home, Full Episode, Baahubali 2D, Rock Song) */
+
+        /* 7) Main Header Logos on ALL pages */
         syncLogoSnowCaps();
     }
 
@@ -27727,7 +27831,6 @@ function mapAnimIdsToMeta(ids) {
             });
         }
 
-        /* Re-measure logo snow caps immediately when switching between Home / Full Ep / Baahubali / Rock Song */
         var pageIds = ["welcomePage", "baahubaliPage", "rockSongPage", "mainContent"];
         if (typeof MutationObserver !== "undefined") {
             var pageObs = new MutationObserver(function () {
@@ -27740,7 +27843,6 @@ function mapAnimIdsToMeta(ids) {
             });
         }
 
-        /* Immediately clear rising bubbles whenever Winter Mode turns ON */
         if (typeof MutationObserver !== "undefined" && document.body) {
             new MutationObserver(function () {
                 if (document.body.classList.contains("he-winter-on")) {
