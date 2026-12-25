@@ -17737,6 +17737,10 @@ function switchHeAdminTab(tabName, btnEl) {
 }
 let heFeedbackTimer = null;
 function showHeAdminFeedback(message, isSuccess) {
+    // FIX: ক্লাউড সেভ ব্যর্থ হলে আসল কারণসহ পরিষ্কার মেসেজ দেখাবে
+    if (!isSuccess && window._heLastSyncFailReason && message === getHeAdminLang().syncFail) {
+        message = "❌ " + message + " — " + window._heLastSyncFailReason;
+    }
     const fb = document.getElementById("heAdminFeedbackBanner");
     if (fb) {
         fb.textContent = message;
@@ -17744,7 +17748,7 @@ function showHeAdminFeedback(message, isSuccess) {
         clearTimeout(heFeedbackTimer);
         heFeedbackTimer = setTimeout(() => { fb.className = "he-admin-feedback"; }, 4500);
     }
-    if (typeof showToast === "function") showToast(message, 3000);
+    if (typeof showToast === "function") showToast(message, isSuccess ? 3000 : 6000);
     if (typeof SOUNDS !== "undefined" && isSuccess && SOUNDS.success) SOUNDS.success();
 }
 
@@ -19373,8 +19377,8 @@ if (typeof originalFeedData !== "undefined") {
     if (actName && (cfg.siteNameLine1 || cfg.siteNameLine2)) {
         actName.innerHTML = `${cfg.siteNameLine1 || "HONEY"}<br>${cfg.siteNameLine2 || "ENTERTAINMENT"}`;
     }
-    if (typeof renderHeActivityLog === "function") renderHeActivityLog();
-    if (typeof renderHeRecycleBin === "function") renderHeRecycleBin();
+    try { if (typeof renderHeActivityLog === "function") renderHeActivityLog(); } catch (e) { try { console.error("renderHeActivityLog failed", e); } catch (e2) {} }
+    try { if (typeof renderHeRecycleBin === "function") renderHeRecycleBin(); } catch (e) { try { console.error("renderHeRecycleBin failed", e); } catch (e2) {} }
     applyHeFontsToSite();
     if (typeof applyHeDynamicFilterBar === "function") applyHeDynamicFilterBar();
     if (typeof applyHeDualButtonStyle === "function") applyHeDualButtonStyle();
@@ -19473,22 +19477,50 @@ async function saveHeLiveConfig() {
     if (HONEY_FIREBASE_DB_URL && HONEY_FIREBASE_DB_URL.startsWith("http")) {
         const endpoints = getHeFirebaseEndpoints("/honey_entertainment_config.json");
         let lastStatus = 0;
+        let lastReason = "";
+        const isBNSave = (typeof currentLang !== "undefined" && currentLang === "BN");
         const payload = JSON.stringify(heLiveConfig);
+        window._heSaveInFlight = true;
         for (let i = 0; i < endpoints.length; i++) {
+            const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+            const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 25000) : null;
             try {
                 const res = await fetch(endpoints[i], {
                     method: "PUT",
                     headers: { "Content-Type": "application/json" },
-                    body: payload
+                    body: payload,
+                    signal: ctrl ? ctrl.signal : undefined
                 });
                 if (res.ok) {
                     if (pill) pill.textContent = t.syncCloud;
+                    window._heSaveInFlight = false;
+                    window._heLocalUnsynced = false;
+                    window._heLastSyncFailReason = "";
                     return true;
                 }
                 lastStatus = res.status;
+                lastReason = "";
+                try { const errBody = await res.json(); if (errBody && errBody.error) lastReason = String(errBody.error); } catch (e) {}
                 if (res.status !== 404) break;
-            } catch (e) {}
+            } catch (e) {
+                lastReason = (e && e.name === "AbortError")
+                    ? (isBNSave ? "ইন্টারনেট খুব ধীর, সময় শেষ হয়ে গেছে" : "Connection too slow, request timed out")
+                    : (isBNSave ? "ইন্টারনেট সংযোগ নেই বা সার্ভারে পৌঁছানো যায়নি" : "No internet or server unreachable");
+                if (e && e.name === "AbortError") break;
+            } finally {
+                if (timer) clearTimeout(timer);
+            }
         }
+        if (lastStatus === 401 || lastStatus === 403) {
+            lastReason = isBNSave
+                ? `Firebase লেখার অনুমতি দেয়নি (${lastStatus} Permission denied) — Firebase Console-এ Realtime Database Rules দেখুন`
+                : `Firebase denied the write (${lastStatus} Permission denied) — check Realtime Database Rules in Firebase Console`;
+        } else if (lastStatus) {
+            lastReason = `HTTP ${lastStatus}${lastReason ? " — " + lastReason : ""}`;
+        }
+        window._heSaveInFlight = false;
+        window._heLocalUnsynced = true;
+        window._heLastSyncFailReason = (isBNSave ? "এই পরিবর্তন অন্য ডিভাইসে যায়নি। কারণ: " : "This change did NOT reach other devices. Reason: ") + (lastReason || (isBNSave ? "অজানা" : "unknown"));
         if (pill) pill.textContent = lastStatus ? `${t.syncFail} (${lastStatus})` : t.syncFail;
         return false;
     } else {
@@ -19571,6 +19603,90 @@ async function loadHeLiveConfigOnBoot() {
         if (typeof fitHeTripleSwitchText === "function") setTimeout(fitHeTripleSwitchText, 80);
     }
 }
+// ===== LIVE CONFIG SYNC (FIX): অ্যাডমিন এক ডিভাইসে আপডেট দিলে খোলা থাকা অন্য সব ডিভাইসে রিফ্রেশ ছাড়াই পৌঁছাবে =====
+// শুধু পড়ে (GET), কখনো লেখে না। অ্যাডমিন প্যানেল খোলা থাকলে বা ভিডিও/পপআপ চললে অপেক্ষা করে, যাতে চলমান কাজ নষ্ট না হয়।
+let heLiveSyncBusy = false;
+let heLiveSyncLastFullAt = Date.now();
+let heLiveSyncPending = false;
+function heLiveSyncCanApplyNow() {
+    if (window._heSaveInFlight || window._heLocalUnsynced) return false;
+    if (document.querySelector(".he-sec-backdrop.active")) return false;
+    if (document.fullscreenElement || document.webkitFullscreenElement) return false;
+    try {
+        if (typeof bhFullPopupActive !== "undefined" && bhFullPopupActive) return false;
+        if (typeof rockPopupActive !== "undefined" && rockPopupActive) return false;
+        if (typeof isBhReelsOverlayOpen !== "undefined" && isBhReelsOverlayOpen) return false;
+        if (typeof isWelcomePopupMode !== "undefined" && isWelcomePopupMode) return false;
+        if (typeof welcomeProIsPlaying !== "undefined" && welcomeProIsPlaying) return false;
+        if (typeof isYtPlaying !== "undefined" && isYtPlaying) return false;
+        if (typeof isZoomingActive !== "undefined" && isZoomingActive) return false;
+    } catch (e) {}
+    return true;
+}
+async function heLiveSyncFetchJson(pathSuffix) {
+    const endpoints = getHeFirebaseEndpoints(pathSuffix + "?t=" + Date.now());
+    for (let i = 0; i < endpoints.length; i++) {
+        const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 12000) : null;
+        try {
+            const res = await fetch(endpoints[i], { cache: "no-store", signal: ctrl ? ctrl.signal : undefined });
+            if (res.ok) return { ok: true, data: await res.json() };
+            if (res.status !== 404) break;
+        } catch (e) {} finally {
+            if (timer) clearTimeout(timer);
+        }
+    }
+    return { ok: false, data: null };
+}
+async function heLiveSyncTick(forceFull) {
+    if (heLiveSyncBusy) return;
+    if (!(HONEY_FIREBASE_DB_URL && HONEY_FIREBASE_DB_URL.startsWith("http"))) return;
+    if (document.hidden || (typeof navigator !== "undefined" && navigator.onLine === false)) return;
+    if (window._heSaveInFlight || window._heLocalUnsynced) return;
+    heLiveSyncBusy = true;
+    try {
+        let needFull = Boolean(forceFull) || heLiveSyncPending || (Date.now() - heLiveSyncLastFullAt > 300000);
+        if (!needFull) {
+            // হালকা চেক: সর্বশেষ অ্যাক্টিভিটির আইডি বদলেছে কি না (মাত্র কয়েক বাইট)
+            const probe = await heLiveSyncFetchJson("/honey_entertainment_config/activityLog/0/id.json");
+            if (!probe.ok) return;
+            const localTop = (heLiveConfig && Array.isArray(heLiveConfig.activityLog) && heLiveConfig.activityLog[0] && heLiveConfig.activityLog[0].id) || "";
+            if (String(probe.data || "") !== String(localTop || "")) needFull = true;
+        }
+        if (!needFull) return;
+        if (!heLiveSyncCanApplyNow()) { heLiveSyncPending = true; return; }
+        const full = await heLiveSyncFetchJson("/honey_entertainment_config.json");
+        if (!full.ok || !full.data || typeof full.data !== "object") return;
+        heLiveSyncLastFullAt = Date.now();
+        const normalizedRemote = normalizeHeConfig(full.data);
+        const remoteJson = JSON.stringify(normalizedRemote);
+        if (remoteJson === JSON.stringify(normalizeHeConfig(heLiveConfig))) { heLiveSyncPending = false; return; }
+        if (!heLiveSyncCanApplyNow()) { heLiveSyncPending = true; return; }
+        heLiveSyncPending = false;
+        heLiveConfig = normalizedRemote;
+        try { localStorage.setItem(HONEY_ADMIN_STORAGE_KEY, remoteJson); } catch (e) {}
+        applyHeLiveConfigToSite(heLiveConfig);
+        applyHeAdminLanguageUI();
+        const pill = document.getElementById("heSyncStatusPill");
+        if (pill) pill.textContent = getHeAdminLang().syncCloud;
+    } catch (e) {
+        try { console.error("heLiveSyncTick failed", e); } catch (e2) {}
+    } finally {
+        heLiveSyncBusy = false;
+    }
+}
+setInterval(() => { heLiveSyncTick(false); }, 20000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(() => heLiveSyncTick(false), 800); });
+window.addEventListener("online", () => { setTimeout(() => heLiveSyncTick(true), 1500); });
+// অ্যাডমিন প্যানেলের কোনো বাটনে অপ্রত্যাশিত এরর হলে আর চুপচাপ থেমে থাকবে না, মেসেজ দেখাবে
+window.addEventListener("unhandledrejection", (ev) => {
+    try {
+        if (!document.querySelector(".he-sec-backdrop.active")) return;
+        const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+        const why = (ev && ev.reason && (ev.reason.message || String(ev.reason))) || "";
+        showHeAdminFeedback((isBN ? "❌ কাজটি সম্পন্ন হয়নি, একটি এরর হয়েছে: " : "❌ Action failed with an error: ") + why, false);
+    } catch (e) {}
+});
 // ===== ADMIN ACTION HANDLERS =====
 async function admSaveLogo() {
     const t = getHeAdminLang();
@@ -21278,7 +21394,10 @@ function buildHeKeywordDiff(oldKwStr, newKwStr) {
 
 function renderHeActKeywordChipsHtml(kwStr, entry) {
     const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const kd = entry && entry.keywordDiff;
+    const kdRaw = entry && entry.keywordDiff;
+    // FIX: Firebase খালি অ্যারে ([]) সেভ করে না, তাই ক্লাউড থেকে আসা ডেটায় added/removed/before/after অনুপস্থিত থাকতে পারে
+    const kdArr = (v) => Array.isArray(v) ? v : ((v && typeof v === "object") ? Object.values(v) : []);
+    const kd = (kdRaw && typeof kdRaw === "object") ? { before: kdArr(kdRaw.before), after: kdArr(kdRaw.after), added: kdArr(kdRaw.added), removed: kdArr(kdRaw.removed) } : null;
     if (kd && (kd.added.length || kd.removed.length || kd.after.length || kd.before.length)) {
         let html = `<div style="margin-top:6px;display:flex;flex-direction:column;gap:5px;" onclick="event.stopPropagation()">`;
         if (kd.added.length) {
