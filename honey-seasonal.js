@@ -108,13 +108,17 @@
     const VALID_IDS = new Set(NY_STYLES.map(s => s.id));
     const DEFAULT_ANIMS = [NY_DEFAULT_STYLE];
 
-    /* newYearAnims stays an array of strings in the saved config; it now holds exactly ONE id: the chosen celebration style */
+    /* newYearAnims stays an array of strings in the saved config; it holds the celebration
+       styles the admin picked (custom multi-select: one, several, or all of them).
+       An old config with a single style id loads as that one style selected. */
     function normalizeAnimList(raw) {
         const arr = Array.isArray(raw) ? raw : (raw && typeof raw === "object" ? Object.values(raw) : null);
         if (!arr || !arr.length) return DEFAULT_ANIMS.slice();
+        const picked = [];
         for (let i = 0; i < arr.length; i++) {
-            if (typeof arr[i] === "string" && VALID_IDS.has(arr[i])) return [arr[i]];
+            if (typeof arr[i] === "string" && VALID_IDS.has(arr[i]) && picked.indexOf(arr[i]) === -1) picked.push(arr[i]);
         }
+        if (picked.length) return picked;
         const mapped = [];
         for (let i = 0; i < arr.length; i++) {
             if (typeof arr[i] !== "string") continue;
@@ -161,11 +165,14 @@
             newYear: Boolean(sm.newYear),
             newYearTarget: safeYr,
             newYearAnims: normalizeAnimList(sm.newYearAnims),
+            nyBarEnabled: (typeof sm.nyBarEnabled === "boolean" ? sm.nyBarEnabled : null),
             newYearMsgEn: (typeof sm.newYearMsgEn === "string" && sm.newYearMsgEn.trim()) ? sm.newYearMsgEn.trim() : `Welcome to ${safeYr}`,
             newYearMsgBn: (typeof sm.newYearMsgBn === "string" && sm.newYearMsgBn.trim()) ? sm.newYearMsgBn.trim() : `নতুন বছরকে স্বাগতম ${safeYr}`
         };
     }
 
+    /* glass bar: explicit admin choice wins; no saved choice yet = follows New Year mode (old behaviour) */
+    function nyBarVisible(st) { return st.nyBarEnabled === true || (st.nyBarEnabled === null && st.newYear); }
     function ensureSeasonalObject() {
         if (typeof heLiveConfig !== "object" || !heLiveConfig) {
             return { winter: false, newYear: false, newYearTarget: defaultNextYear(), newYearAnims: DEFAULT_ANIMS.slice(), newYearMsgEn: `Welcome to ${defaultNextYear()}`, newYearMsgBn: `নতুন বছরকে স্বাগতম ${defaultNextYear()}` };
@@ -201,6 +208,7 @@
             newYearMsgEn: (sm.newYearMsgEn || `Welcome to ${safeYr}`).trim(),
             newYearMsgBn: (sm.newYearMsgBn || `নতুন বছরকে স্বাগতম ${safeYr}`).trim(),
             ...heNyExtraNormalize(sm),
+            ...(typeof sm.nyBarEnabled === "boolean" ? { nyBarEnabled: sm.nyBarEnabled } : {}),
             updatedAt: Date.now()
         };
         lastSeasonalSig = JSON.stringify(payload);
@@ -240,9 +248,10 @@
             newYearAnims: normalizeAnimList(data.newYearAnims),
             newYearMsgEn: (typeof data.newYearMsgEn === "string" && data.newYearMsgEn.trim()) ? data.newYearMsgEn.trim() : `Welcome to ${safeYr}`,
             newYearMsgBn: (typeof data.newYearMsgBn === "string" && data.newYearMsgBn.trim()) ? data.newYearMsgBn.trim() : `নতুন বছরকে স্বাগতম ${safeYr}`,
-            ...heNyExtraNormalize(data)
+            ...heNyExtraNormalize(data),
+            ...(typeof data.nyBarEnabled === "boolean" ? { nyBarEnabled: data.nyBarEnabled } : {})
         };
-        const sig = `${next.winter}|${next.newYear}|${next.newYearTarget}|${next.newYearAnims.join(",")}|${next.newYearMsgEn}|${next.newYearMsgBn}|${next.snowAmount}|${next.snowSpeed}|${next.snowMaxHeight}|${next.snowPlay}` + JSON.stringify(heNyExtraNormalize(next));
+        const sig = `${next.nyBarEnabled}|${next.winter}|${next.newYear}|${next.newYearTarget}|${next.newYearAnims.join(",")}|${next.newYearMsgEn}|${next.newYearMsgBn}|${next.snowAmount}|${next.snowSpeed}|${next.snowMaxHeight}|${next.snowPlay}` + JSON.stringify(heNyExtraNormalize(next));
         if (sig === lastSeasonalSig) return;
         lastSeasonalSig = sig;
         const sm = ensureSeasonalObject();
@@ -294,7 +303,8 @@
     /* ===== NEW YEAR v3: ADMIN PICKERS (celebration style, sound, length) ===== */
     let previewCelebrateMode = false;
     let draftSound = null, draftDays = null, draftCountStyle = null, draftCountVoice = null, draftGreetVoice = null;
-    const getDraftStyle = () => normalizeAnimList(getDraftAnims())[0];
+    const getDraftStyles = () => normalizeAnimList(getDraftAnims());
+    const getDraftStyle = () => getDraftStyles()[0];
     const getDraftSound = () => draftSound || nyExtra().nySound;
     const getDraftDays = () => draftDays || nyExtra().nyCelebDays;
     const getDraftCountStyle = () => draftCountStyle || nyExtra().nyCountStyle;
@@ -303,17 +313,21 @@
 
     function renderTemplateGrid() {
         const bn = isBn();
-        const curStyle = getDraftStyle(), curSound = getDraftSound(), curDays = getDraftDays();
+        const curStyles = getDraftStyles(), curSound = getDraftSound(), curDays = getDraftDays();
         const curCountStyle = getDraftCountStyle(), curCountVoice = getDraftCountVoice(), curGreetVoice = getDraftGreetVoice();
         const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
 
         const styleLbl = document.getElementById("admNyStyleLabel");
         if (styleLbl) {
-            const s = NY_STYLE_BY_ID[curStyle];
             styleLbl.textContent = bn
-                ? `উদযাপনের স্টাইল (${toBnDigits(NY_STYLES.length)}টি) — সিলেক্টেড: ${s.bn}`
-                : `Celebration Style (${NY_STYLES.length}) — Selected: ${s.en}`;
+                ? `উদযাপনের স্টাইল (${toBnDigits(NY_STYLES.length)}টি, যেকোনো কয়েকটা বেছে নিন) — সিলেক্টেড: ${toBnDigits(curStyles.length)}টি`
+                : `Celebration Styles (${NY_STYLES.length}, pick any) — Selected: ${curStyles.length}`;
         }
+        setTxt("admLblNyBar", bn ? "কাঁচের কাউন্টডাউন বার (ওয়েবসাইটের একদম নিচে)" : "Glass Countdown Bar (bottom of website)");
+        const _barChk = document.getElementById("admNyBarEnable");
+        if (_barChk) _barChk.checked = nyBarVisible(getSeasonalState());
+        const _barRow = document.getElementById("admNyBarRow");
+        if (_barRow) _barRow.title = bn ? "ওয়েবসাইটের নিচে ছোট কাঁচের কাউন্টডাউন বার দেখান" : "Show the small glass countdown bar at the bottom of the website";
         setTxt("admNySoundLabel", bn ? "উদযাপনের সাউন্ড (সাইটের সাউন্ড বন্ধ থাকলেও বাজবে):" : "Celebration Sound (plays even when site sound is off):");
         setTxt("admNyDaysLabel", bn ? "নতুন বছর আসার পর উদযাপন কতদিন চলবে:" : "Celebration length after the New Year arrives:");
         setTxt("admNyCountStyleLabel", bn ? "কাউন্টডাউন স্টাইল (১০টি, ১০ থেকে ১):" : "Countdown Style (10 styles, 10 to 1):");
@@ -327,20 +341,20 @@
             if (!grid.dataset.built) {
                 grid.dataset.built = "1";
                 grid.innerHTML = NY_STYLES.map(s => `
-                <label class="he-ny-tpl-item" data-id="${s.id}">
-                    <input type="radio" name="heNyStylePick" value="${s.id}" onchange="selectHeNyStyle('${s.id}')">
+                <label class="he-ny-tpl-item" data-id="${s.id}" title="${s.en}">
+                    <input type="checkbox" name="heNyStylePick" value="${s.id}" onchange="selectHeNyStyle('${s.id}')">
                     <span class="he-ny-tpl-dot" style="background:${s.dot};"></span>
                     <span class="he-ny-tpl-name" data-en="${s.en}" data-bn="${s.bn}">${bn ? s.bn : s.en}</span>
                 </label>
             `).join("");
             }
             grid.querySelectorAll(".he-ny-tpl-item").forEach(lbl => {
-                const on = lbl.dataset.id === curStyle;
+                const on = curStyles.indexOf(lbl.dataset.id) !== -1;
                 const cb = lbl.querySelector("input");
                 const nm = lbl.querySelector(".he-ny-tpl-name");
                 if (cb) cb.checked = on;
                 lbl.classList.toggle("is-checked", on);
-                if (nm) nm.textContent = bn ? nm.dataset.bn : nm.dataset.en;
+                if (nm) { nm.textContent = bn ? nm.dataset.bn : nm.dataset.en; lbl.title = bn ? nm.dataset.bn : nm.dataset.en; }
             });
         }
 
@@ -473,7 +487,15 @@
 
     window.selectHeNyStyle = function (id) {
         if (!VALID_IDS.has(id)) return;
-        draftAnims = [id];
+        const cur = getDraftStyles();
+        const at = cur.indexOf(id);
+        if (at === -1) cur.push(id);
+        else if (cur.length > 1) cur.splice(at, 1);
+        else if (typeof showToast === "function") {
+            /* the last selected style stays: an empty set would leave the celebration with nothing to show */
+            showToast(isBn() ? "অন্তত একটা স্টাইল সিলেক্ট থাকতেই হবে স্যার।" : "At least one style must stay selected.", 3500);
+        }
+        draftAnims = cur;
         renderTemplateGrid();
         onHeNyAnimPreviewChange();
     };
@@ -1228,6 +1250,7 @@
         let canvas = null, ctx = null, W = 0, H = 0, dpr = 1, S = 1, dprCap = 2;
         let raf = 0, sleepT = 0, last = 0, mode = "off", paused = false;
         let style = NY_STYLE_BY_ID[NY_DEFAULT_STYLE];
+        let styleList = [style], styleIdx = 0, styleT = 0;   /* custom multi-select: several styles take turns */
         let bright = true, alphaMul = 1, dimOn = false;
         let q = 1, ema = 16.7, fcount = 0;
         let bursts = [], loose = [], rockets = [], paper = [], floaters = [], ledges = [];
@@ -1518,6 +1541,7 @@
 
             /* spawning */
             if (mode !== "drain") {
+                rotateStyles(dt);
                 const sec = dt / 1000;
                 accShell += shellRate() * sec; accPaper += paperRate() * sec; accExtra += extraRate() * sec;
                 let guard = 0;
@@ -1791,6 +1815,7 @@
                     sleepT = setTimeout(function () {
                         sleepT = 0;
                         if (mode === "off" || paused) return;
+                        rotateStyles(wait);
                         const sec = wait / 1000;
                         accShell += shellRate() * sec; accPaper += paperRate() * sec; accExtra += extraRate() * sec;
                         last = performance.now(); raf = requestAnimationFrame(frame);
@@ -1839,6 +1864,20 @@
             }
         }
 
+        /* several selected styles take turns: about every 2.6 s in the big show and the
+           admin preview loop, about every 7 s in the lighter continuing modes.
+           One selected style behaves exactly as before. */
+        function rotateStyles(ms) {
+            if (styleList.length < 2) return;
+            styleT += ms;
+            const every = (mode === "big" || mode === "loop") ? 2600 : 7000;
+            if (styleT < every) return;
+            styleT = 0;
+            styleIdx = (styleIdx + 1) % styleList.length;
+            style = styleList[styleIdx];
+            if (accShell < 0.6) accShell = 0.6;
+            if (accExtra < 0.6) accExtra = 0.6;
+        }
         function kick() {
             if (mode === "off" || paused || raf || !ctx) return;
             if (sleepT) { clearTimeout(sleepT); sleepT = 0; }
@@ -1863,13 +1902,20 @@
                 canvas = c; ctx = c.getContext("2d");
                 resize();
             },
-            setStyle(id) {
-                const s = NY_STYLE_BY_ID[id] || NY_STYLE_BY_ID[NY_DEFAULT_STYLE];
-                if (s === style) return;
-                style = s; accShell = 0.6; accPaper = 0; accExtra = 0.6;
+            setStyles(ids) {
+                const list = [];
+                (Array.isArray(ids) ? ids : [ids]).forEach(id => {
+                    const st = NY_STYLE_BY_ID[id];
+                    if (st && list.indexOf(st) === -1) list.push(st);
+                });
+                if (!list.length) list.push(NY_STYLE_BY_ID[NY_DEFAULT_STYLE]);
+                if (list.length === styleList.length && list.every((st, i) => st === styleList[i])) return;
+                styleList = list; styleIdx = 0; styleT = 0; style = list[0];
+                accShell = 0.6; accPaper = 0; accExtra = 0.6;
                 if (isPreview) { bursts = []; loose = []; rockets = []; paper = []; floaters = []; }
                 kick();
             },
+            setStyle(id) { this.setStyles([id]); },
             setDim(on) { dimOn = !!on; refreshTheme(); },
             setMode(m, idleCb) {
                 if (m === "drain") onIdle = idleCb || null;
@@ -1904,7 +1950,7 @@
             },
             resize() { if (mode !== "off") { resize(); kick(); } },
             mode() { return mode; },
-            stats() { return { mode: mode, q: q, ema: ema, dpr: dpr, sparks: sparkCount(), paper: paper.length, settled: paper.filter(p => p.st === 1).length, floaters: floaters.length, ledges: ledges.length, raf: !!raf, sleeping: !!sleepT, listening: listening, style: style.id, frames: fcount }; }
+            stats() { return { mode: mode, q: q, ema: ema, dpr: dpr, sparks: sparkCount(), paper: paper.length, settled: paper.filter(p => p.st === 1).length, floaters: floaters.length, ledges: ledges.length, raf: !!raf, sleeping: !!sleepT, listening: listening, style: style.id, styles: styleList.map(st => st.id), frames: fcount }; }
         };
     }
 
@@ -2303,6 +2349,7 @@
     /* ---------- site controller ---------- */
     const siteFx = createNyFx({ settle: true });
     const prevFx = createNyFx({ preview: true });
+    window.heNyDebug = { site: () => siteFx.stats(), preview: () => prevFx.stats() };
     const siteNyEngine = { resize() { siteFx.resize(); } };
     const prevNyEngine = { resize() { prevFx.resize(); } };
     let nyTimerId = null, nyFineT = 0, nyPhase = "off", nyBigKey = null, nyBigRunning = false, nyTestRunning = false;
@@ -2404,7 +2451,7 @@
             return;
         }
         siteFx.attach(nyFrontCanvas);
-        siteFx.setStyle(o.styleId || st.newYearAnims[0]);
+        siteFx.setStyles(o.styleIds || st.newYearAnims);
         siteFx.startBig(nyBigDone);
     }
     function nyBigDone() {
@@ -2420,7 +2467,7 @@
             return;
         }
         if (live) {
-            siteFx.setStyle(st.newYearAnims[0]);
+            siteFx.setStyles(st.newYearAnims);
             siteFx.setMode("light");
             return;
         }
@@ -2438,17 +2485,17 @@
         nyPhase = p;
         document.body.classList.toggle("he-ny-ended", p === "ended");
         if (nyTestRunning) return;
-        const styleId = st.newYearAnims[0];
+        const styleIds = st.newYearAnims;
         if (p === "countdown") {
             nyBigKey = null;
             if (nyBigRunning) nyStopAll();
             if (nyDraining) return;
             if (nyReduced()) { siteFx.stop(); return; }
             siteFx.attach(document.getElementById("heNewYearCanvas"));
-            siteFx.setStyle(styleId);
+            siteFx.setStyles(styleIds);
             siteFx.setMode("ambient");
         } else if (p === "window") {
-            const key = st.newYearTarget + "|" + styleId;
+            const key = st.newYearTarget + "|" + styleIds.join(",");
             if (nyBigKey === null || nyBigKey.split("|")[0] !== String(st.newYearTarget)) {
                 if (document.hidden) { nyPendingBig = true; return; }
                 nyPendingBig = false;
@@ -2464,7 +2511,7 @@
             } else if (!nyBigRunning && !nyReduced()) {
                 nyEnsureLayer();
                 siteFx.attach(nyFrontCanvas);
-                siteFx.setStyle(styleId);
+                siteFx.setStyles(styleIds);
                 if (siteFx.mode() !== "light") siteFx.setMode("light");
             }
         } else {
@@ -2478,7 +2525,7 @@
 
     function updateNewYearCountdown() {
         const st = getSeasonalState();
-        if (!st.newYear) return;
+        if (!st.newYear && !nyBarVisible(st)) return;
         const banner = document.getElementById("heNewYearBanner");
         const textEl = document.getElementById("heNewYearText");
         const timerEl = document.getElementById("heNewYearTimer");
@@ -2488,7 +2535,9 @@
         const hasBanner = !!(banner && textEl && timerEl && subEl);
 
         // বাংলায় ট্রান্সলেট করলেও উপরে সবসময় ইংরেজিতে HAPPY NEW YEAR 2027 থাকবে (ইমোজি ছাড়া)
-        if (hasBanner) nySetText(textEl, `HAPPY NEW YEAR ${st.newYearTarget}`);
+        if (hasBanner) nySetText(textEl, (win.active || win.past)
+            ? (bn ? `শুভ নববর্ষ ${toBnDigits(st.newYearTarget)}` : `HAPPY NEW YEAR ${st.newYearTarget}`)
+            : (bn ? `নতুন বছর ${toBnDigits(st.newYearTarget)} আসতে বাকি` : `Countdown to New Year ${st.newYearTarget}`));
 
         if (win.active) {
             if (hasBanner) {
@@ -2498,7 +2547,7 @@
                 nySetText(subEl, bn ? st.newYearMsgBn : st.newYearMsgEn);
             }
             if (nyLastCount >= 0 && !nyTestRunning) nyHideCount();
-            nyRunPhase("window", st);
+            if (st.newYear) nyRunPhase("window", st);
             return;
         }
 
@@ -2510,7 +2559,7 @@
 
         if (win.past) {
             if (hasBanner) nySetText(timerEl, bn ? st.newYearMsgBn : st.newYearMsgEn);
-            nyRunPhase("ended", st);
+            if (st.newYear) nyRunPhase("ended", st);
             return;
         }
 
@@ -2519,12 +2568,9 @@
         const hrs = Math.floor((totalSec % 86400) / 3600);
         const mins = Math.floor((totalSec % 3600) / 60);
         const secs = totalSec % 60;
-        if (hasBanner) {
-            nySetText(timerEl, bn
-                ? `${toBnDigits(days)}দি : ${fmtNum(hrs)}ঘ : ${fmtNum(mins)}মি : ${fmtNum(secs)}সে`
-                : `${days}d : ${fmtNum(hrs)}h : ${fmtNum(mins)}m : ${fmtNum(secs)}s`);
-        }
-        nyRunPhase("countdown", st);
+        if (hasBanner) nySetText(timerEl, nyMsFormat(win.diff));
+        if (st.newYear) nyRunPhase("countdown", st);
+        nyMsStart();
 
         /* last minute: decode the chosen voice ahead of time so "ten" starts exactly on its second */
         if (!nyTestRunning && win.diff > NY_LAST_SECS * 1000 && win.diff <= 70000) {
@@ -2550,17 +2596,57 @@
     /* the clock: one tick per real second, re-aimed at the device clock every time, so it can never drift.
        Each tick lands just after a whole second of the wall clock (..:50.0, ..:51.0 ... 00:00:00.0);
        the number shown is always worked out from the clock itself, never from how many ticks have passed. */
+    /* glass bar live milliseconds: DOM writes throttled to ~20/sec, rAF pauses
+       by itself when the tab is hidden; stops outside the countdown phase.
+       Any unit at zero drops out entirely (days, then hours, then minutes). */
+    let nyMsRaf = 0, nyMsLastWrite = 0;
+    function nyMsFormat(diff) {
+        const bn = isBn();
+        const totalMs = Math.max(0, diff);
+        const days = Math.floor(totalMs / 86400000);
+        const hrs = Math.floor((totalMs % 86400000) / 3600000);
+        const mins = Math.floor((totalMs % 3600000) / 60000);
+        const secs = Math.floor((totalMs % 60000) / 1000);
+        const ms = Math.floor(totalMs % 1000);
+        const parts = [];
+        if (days > 0) parts.push(bn ? toBnDigits(days) + "দি" : days + "d");
+        if (hrs > 0) parts.push(fmtNum(hrs) + (bn ? "ঘ" : "h"));
+        if (mins > 0) parts.push(fmtNum(mins) + (bn ? "মি" : "m"));
+        parts.push(fmtNum(secs) + (bn ? "সে" : "s"));
+        parts.push(fmtNum(ms, 3) + (bn ? "মিসে" : "ms"));
+        return parts.join(" : ");
+    }
+    function nyMsStop() { if (nyMsRaf) cancelAnimationFrame(nyMsRaf); nyMsRaf = 0; }
+    function nyMsStart() {
+        if (nyMsRaf) return;
+        const step = function (now) {
+            nyMsRaf = 0;
+            const st = getSeasonalState();
+            if (!nyBarVisible(st) || document.hidden) return;
+            const win = nyWindow(st.newYearTarget);
+            if (win.active || win.past || win.diff <= 0) return;
+            if (now - nyMsLastWrite >= 50) {
+                nyMsLastWrite = now;
+                const timerEl = document.getElementById("heNewYearTimer");
+                if (timerEl) nySetText(timerEl, nyMsFormat(win.diff));
+            }
+            nyMsRaf = requestAnimationFrame(step);
+        };
+        nyMsRaf = requestAnimationFrame(step);
+    }
+    if (typeof window !== "undefined") window.heNyMsFormat = nyMsFormat;
     function nyArmTick() {
         if (nyTimerId) { clearTimeout(nyTimerId); nyTimerId = null; }
         const st = getSeasonalState();
-        if (!st.newYear || nyPhase === "ended") return;
+        if ((!st.newYear && !nyBarVisible(st)) || nyPhase === "ended") return;
         const d = new Date(st.newYearTarget, 0, 1, 0, 0, 0).getTime() - Date.now();
         const wait = d > 0 ? (d % 1000 || 1000) : 1000 - ((-d) % 1000);
         nyTimerId = setTimeout(nyTick, wait + 4);
     }
     function nyTick() {
         nyTimerId = null;
-        if (!getSeasonalState().newYear) return;
+        const _st = getSeasonalState();
+        if (!_st.newYear && !nyBarVisible(_st)) return;
         updateNewYearCountdown();
         nyArmTick();
     }
@@ -2598,7 +2684,7 @@
         }
         if (prevVisible && !nyReduced() && !document.hidden) {
             prevFx.attach(cv);
-            prevFx.setStyle(getDraftStyle());
+            prevFx.setStyles(getDraftStyles());
             prevFx.setMode(previewCelebrateMode ? "loop" : "ambient");
             prevFx.refreshTheme();
         } else {
@@ -2626,7 +2712,7 @@
         const yr = parseInt(yrInp && yrInp.value, 10);
         const o = {
             test: true,
-            styleId: getDraftStyle(),
+            styleIds: getDraftStyles(),
             soundId: getDraftSound(),
             year: (!isNaN(yr) && yr >= 2020 && yr <= 2100) ? yr : st.newYearTarget,
             msg: isBn() ? ((bnInp && bnInp.value.trim()) || st.newYearMsgBn) : ((enInp && enInp.value.trim()) || st.newYearMsgEn)
@@ -2693,6 +2779,8 @@
 
     function setNewYearActive(on) {
         document.body.classList.toggle("he-newyear-on", on);
+        document.body.classList.toggle("he-ny-bar-on", nyBarVisible(getSeasonalState()));
+        if (!on && nyBarVisible(getSeasonalState())) { updateNewYearCountdown(); if (!nyTimerId) nyArmTick(); }
         if (on) {
             updateNewYearCountdown();
             if (!nyTimerId) nyArmTick();
@@ -2715,9 +2803,27 @@
         if (siteFx.mode() !== "off") siteFx.pause(h);
         nySound.hidden(h);
         if (h) prevFx.stop(); else if (prevFx.mode() === "off" && prevVisible && prevIO) nySyncPreview();
-        if (!h && getSeasonalState().newYear) { updateNewYearCountdown(); if (nyPhase !== "off") nyArmTick(); }   /* back on this tab: show the right number at once and re-aim at the clock */
+        if (!h && (getSeasonalState().newYear || nyBarVisible(getSeasonalState()))) { updateNewYearCountdown(); if (nyPhase !== "off") nyArmTick(); }   /* back on this tab: show the right number at once and re-aim at the clock */
     });
 
+    window.admToggleNyBar = async function (checked) {
+        const on = !!checked;
+        const sm = ensureSeasonalObject();
+        sm.nyBarEnabled = on;
+        if (typeof logHeActivity === "function") {
+            logHeActivity("Edit", "New Year Mode", "Glass Countdown Bar",
+                on ? "Glass Countdown Bar turned ON (কাঁচের কাউন্টডাউন বার চালু) — small glass bar at the bottom counts down to Target Year " + getSeasonalState().newYearTarget + ", on all devices"
+                   : "Glass Countdown Bar turned OFF (কাঁচের কাউন্টডাউন বার বন্ধ) — bottom glass countdown bar hidden, on all devices");
+        }
+        applyHeSeasonalModes();
+        const ok = await pushSeasonalDirect(sm);
+        if (typeof showHeAdminFeedback === "function") {
+            showHeAdminFeedback(ok
+                ? (isBn() ? (on ? "কাঁচের কাউন্টডাউন বার চালু হয়েছে — সব ডিভাইসে সেভ হয়েছে" : "কাঁচের কাউন্টডাউন বার বন্ধ হয়েছে — সব ডিভাইসে সেভ হয়েছে")
+                          : (on ? "Glass Countdown Bar turned ON — saved on all devices" : "Glass Countdown Bar turned OFF — saved on all devices"))
+                : (isBn() ? "সেভ হয়নি, আবার চেষ্টা করুন" : "Save failed, please try again"), ok);
+        }
+    };
     window.applyHeSeasonalModes = function () {
         const st = getSeasonalState();
         setWinterActive(st.winter);
@@ -2808,7 +2914,7 @@ function mapAnimIdsToMeta(ids) {
 
         sm.newYearTarget = val;
         const beforeX = nyExtra(sm);
-        sm.newYearAnims = [getDraftStyle()];
+        sm.newYearAnims = getDraftStyles();
         Object.assign(sm, nyExtra({ nySound: getDraftSound(), nyCelebDays: getDraftDays(), nyCountStyle: getDraftCountStyle(), nyCountVoice: getDraftCountVoice(), nyGreetVoice: getDraftGreetVoice() }));
         const afterX = nyExtra(sm);
         draftAnims = null; draftSound = null; draftDays = null; draftCountStyle = null; draftCountVoice = null; draftGreetVoice = null;
@@ -2833,7 +2939,7 @@ function mapAnimIdsToMeta(ids) {
         }
         if (addedIds.length || removedIds.length) {
             const nm = (id) => { const s = NY_STYLE_BY_ID[id]; return s ? (bn ? s.bn : s.en) : String(id || ""); };
-            editDiffs.push({ label: bn ? "উদযাপনের স্টাইল" : "Celebration Style", before: nm(before.newYearAnims[0]), after: nm(after.newYearAnims[0]) });
+            editDiffs.push({ label: bn ? "উদযাপনের স্টাইল" : "Celebration Styles", before: before.newYearAnims.map(nm).join(", "), after: after.newYearAnims.map(nm).join(", ") });
         }
         if (beforeX.nySound !== afterX.nySound) {
             const sn = (id) => { const s = NY_SOUNDS.find(x => x.id === id); return s ? (bn ? s.bn : s.en) : String(id); };
@@ -2859,7 +2965,7 @@ function mapAnimIdsToMeta(ids) {
             logHeActivity(
                 "Edit",
                 "New Year Settings",
-                `New Year ${after.newYearTarget} • Style: ${(NY_STYLE_BY_ID[after.newYearAnims[0]] || {}).en || after.newYearAnims[0]}`,
+                `New Year ${after.newYearTarget} • Styles: ${after.newYearAnims.map(id => (NY_STYLE_BY_ID[id] || {}).en || id).join(", ")}`,
                 `Added: ${addedIds.length} | Removed: ${removedIds.length} | EN: "${after.newYearMsgEn}" | BN: "${after.newYearMsgBn}"`,
                 {
                     editDiffs: editDiffs,
