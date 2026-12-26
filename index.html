@@ -11252,6 +11252,7 @@ function updateWelcomeProCenterPlayUI() {
     const btn = document.getElementById('welcomeProCenterPlayBtn');
     if (!btn) return;
     btn.style.display = (!welcomeProIsPlaying && !welcomeProIsEnded) ? 'flex' : 'none';
+    if (typeof heFbGuardSync === 'function') heFbGuardSync('welcome');
 }
 let welcomeProIgnorePausedUntil = 0;
 function welcomeProTogglePlayPause() {
@@ -11278,6 +11279,7 @@ function welcomeProTogglePlayPause() {
                 welcomeFbController.play();
                 try { welcomeFbController.unmute(); welcomeFbController.setVolume(1); } catch(e) {}
                 welcomeProIsPlaying = true;
+                if (typeof heFbGuardAfterPlay === 'function') heFbGuardAfterPlay('welcome');
                 if (wasEnded) {
                     setTimeout(() => {
                         try {
@@ -11486,6 +11488,7 @@ function ensureWelcomeFbBinding() {
         window.FB.Event.subscribe('xfbml.ready', function(msg) {
             if (msg.type === 'video' && msg.id === 'welcomeActiveFbVideoPlayer') {
                 welcomeFbController = msg.instance;
+                if (typeof heFbGuardBind === 'function') heFbGuardBind('welcome', msg.instance);
                 welcomeProHasStarted = false;
                 const markStarted = heBindFbAutoplayWithSound(
                     msg.instance,
@@ -11656,11 +11659,16 @@ function openWelcomeVideoModal(index) {
                 }
             }
         });
+    } else if (isFb && fbHref && slot && typeof heFbSdkWait === 'function' && heFbSdkWait(slot, () => { const m = document.getElementById('welcomeVideoModal'); if (m && m.classList.contains('active')) openWelcomeVideoModal(index); })) {
+        slot.innerHTML = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#000;color:#fff;font:600 15px system-ui,sans-serif;">Loading\u2026</div>';
+        const cbWait = document.getElementById('welcomeProCenterPlayBtn'); if (cbWait) cbWait.style.display = 'none';
     } else if (slot) {
         if (shieldEl) shieldEl.style.pointerEvents = 'none';
         slot.innerHTML = `<iframe src="${embedUrl}" title="Full Episode Video" frameborder="0"
             allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen; webkit-fullscreen; mozfullscreen"
             allowfullscreen webkitallowfullscreen mozallowfullscreen></iframe>`;
+        if (typeof heFbSandboxRawEmbed === 'function') heFbSandboxRawEmbed(slot);
+        const cbEl = document.getElementById('welcomeProCenterPlayBtn'); if (cbEl) cbEl.style.display = 'none';
     }
     if (typeof SOUNDS !== 'undefined' && SOUNDS.imageOpen) SOUNDS.imageOpen();
 }
@@ -14346,6 +14354,12 @@ function heFbGuardDef(key) {
         live: () => rockPlayerMounted && !rockIsEnded, shield: 'rockTapShield', center: 'rockCenterPausePlayBtn',
         refresh: () => { updateRockCenterPauseUI(); updateRockScrubUI(); }
     };
+    if (key === 'welcome') return {
+        ctl: () => welcomeFbController, playing: () => welcomeProIsPlaying, setPlaying: (v) => { welcomeProIsPlaying = v; },
+        live: () => { const m = document.getElementById('welcomeVideoModal'); return !!(m && m.classList.contains('active')) && !welcomeProIsEnded; },
+        shield: 'welcomeProTapShield', center: 'welcomeProCenterPlayBtn',
+        refresh: () => { updateWelcomeProCenterPlayUI(); updateWelcomeProBarUI(); }
+    };
     return {
         ctl: () => bhFullFbController, playing: () => bhFullIsPlaying, setPlaying: (v) => { bhFullIsPlaying = v; },
         live: () => bhFullPlayerMounted && !bhFullIsEnded, shield: 'bhFullTapShield', center: 'bhFullCenterPausePlayBtn',
@@ -16668,9 +16682,9 @@ document.addEventListener('DOMContentLoaded', function() {
                                 <input type="range" id="admSnowAmount" min="1" max="10" step="1" value="5" oninput="onHeSnowSettingInput()" />
                                 <div class="he-snow-row">
                                     <label class="he-ny-label" for="admSnowSpeed" id="admSnowSpeedLabel">Build-up speed</label>
-                                    <span class="he-snow-val" id="admSnowSpeedVal">5 / 10</span>
+                                    <span class="he-snow-val" id="admSnowSpeedVal">110%</span>
                                 </div>
-                                <input type="range" id="admSnowSpeed" min="1" max="10" step="1" value="5" oninput="onHeSnowSettingInput()" />
+                                <input type="range" id="admSnowSpeed" min="20" max="600" step="1" value="110" oninput="onHeSnowSettingInput()" />
                                 <div class="he-snow-row">
                                     <label class="he-ny-label" for="admSnowMaxHeight" id="admSnowMaxHeightLabel">Maximum build-up height</label>
                                     <span class="he-snow-val" id="admSnowMaxHeightVal">16 px</span>
@@ -17932,7 +17946,7 @@ let heLiveConfig = {
         newYearMsgEn: "Welcome to " + (new Date().getFullYear() + 1),
         newYearMsgBn: "নতুন বছরকে স্বাগতম " + (new Date().getFullYear() + 1),
         snowAmount: 5,
-        snowSpeed: 5,
+        snowSpeed: 110,
         snowMaxHeight: 16,
         snowPlay: true
     }
@@ -17941,6 +17955,17 @@ let heLiveConfig = {
 function heSnowNum(v, min, max, def) {
     const n = Math.round(Number(v));
     return (isFinite(n) && n >= min && n <= max) ? n : def;
+}
+/* Build-up speed is a percentage of the v3.2 default speed (100% = v3.2 slider 5).
+   Admin range 20%-600%; unset/invalid = 110% (v3.3 default, 10% faster than v3.2).
+   An old saved 1-10 slider value converts to the percentage that meant the same speed in v3.2,
+   so a saved setting never silently jumps. */
+function heSnowSpeedPct(v) {
+    const n = Number(v);
+    if (!isFinite(n) || n <= 0) return 110;
+    if (n === 5) return 110;   /* the old default itself: it follows the new default (+10%) */
+    if (n <= 10) return Math.round(100 * Math.pow(2, (Math.max(1, n) - 5) / 2.5));
+    return Math.min(600, Math.max(20, Math.round(n)));
 }
 const HE_BASE_SHORTS = (typeof originalFeedData !== "undefined") ? originalFeedData.slice() : [];
 const HE_BASE_FULL_EPS = (typeof welcomeVideoData !== "undefined") ? welcomeVideoData.slice() : [];
@@ -20701,7 +20726,7 @@ function normalizeHeConfig(raw) {
                 ? r.seasonalModes.newYearMsgBn
                 : ("নতুন বছরকে স্বাগতম " + ((r.seasonalModes && parseInt(r.seasonalModes.newYearTarget, 10)) || (new Date().getFullYear() + 1))),
             snowAmount: heSnowNum(r.seasonalModes && r.seasonalModes.snowAmount, 1, 10, 5),
-            snowSpeed: heSnowNum(r.seasonalModes && r.seasonalModes.snowSpeed, 1, 10, 5),
+            snowSpeed: heSnowSpeedPct(r.seasonalModes && r.seasonalModes.snowSpeed),
             snowMaxHeight: heSnowNum(r.seasonalModes && r.seasonalModes.snowMaxHeight, 6, 40, 16),
             snowPlay: !(r.seasonalModes && r.seasonalModes.snowPlay === false),
             ...heNyExtraNormalize(r.seasonalModes)
@@ -28127,7 +28152,7 @@ heLogoSpotlightTimer = setTimeout(() => {
         const s = (src && typeof src === "object") ? src : {};
         return {
             snowAmount: snowNum(s.snowAmount, 1, 10, 5),
-            snowSpeed: snowNum(s.snowSpeed, 1, 10, 5),
+            snowSpeed: heSnowSpeedPct(s.snowSpeed),
             snowMaxHeight: snowNum(s.snowMaxHeight, 6, 40, 16),
             snowPlay: s.snowPlay !== false
         };
@@ -28445,19 +28470,19 @@ heLogoSpotlightTimer = setTimeout(() => {
             [".social-container .social-box", "box", 0.55], [".menu-btn", "round", 0.5], ["#bhReelCloseBtn", "round", 0.5],
             [".header-wrapper:not(.he-modal-brand-header) .custom-logo-placeholder", "box", 0.6]
         ];
-        let cfg = { amount: 5, speed: 5, maxH: 16, play: true };
+        let cfg = { amount: 5, speed: 110, maxH: 16, play: true };
         let on = false, raf = 0, lastT = 0, t0 = 0, now = 0, W = 0, H = 0, dpr = 1;
         let pageLayer = null, fixLayer = null, cv = null, ctx = null, styleEl = null;
         let flakes = [], parts = [], fliers = [], visible = new Set(), all = new Map(), io = null, mo = null, ground = null;
         let scanAt = 0, measureAt = 0, measureUntil = 0, slow = 0, skip = false, lowQ = false, theme = "dark", windPh = 0;
-        let obs = [], hold = null, ptr = { x: 0, y: 0, vx: 0, vy: 0, t: 0 }, look = { x: 0, y: 0, on: false }, listeners = [], seedN = 1;
+        let obs = [], ro = null, hold = null, ptr = { x: 0, y: 0, vx: 0, vy: 0, t: 0 }, look = { x: 0, y: 0, on: false }, listeners = [], seedN = 1;
         const rnd = (a, b) => a + Math.random() * (b - a);
         const clamp = (v, a, b) => (v < a ? a : (v > b ? b : v));
         const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
         const vnoise = (x, seed) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return hash(i + seed * 57.3) * (1 - u) + hash(i + 1 + seed * 57.3) * u; };
         const reduced = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
         function readTheme() { const c = document.body.classList; theme = c.contains("light-mode") ? "light" : (c.contains("honey-mode") ? "honey" : "dark"); }
-        const speedMul = () => Math.pow(2, (cfg.speed - 5) / 2.5);
+        const speedMul = () => cfg.speed / 100;   /* v3.3: cfg.speed is a percentage (110 = 10% faster than the v3.2 default) */
         const flakeTarget = () => { const base = (W * H) / 312000 * (10 + 10 * cfg.amount); return Math.round(clamp(base, 10, 150) * (lowQ ? 0.5 : 1)); };
 
         /* ---------- surfaces (top edges that catch snow) ---------- */
@@ -28531,7 +28556,8 @@ heLogoSpotlightTimer = setTimeout(() => {
             if (r.width < 8 || r.height < 4) { S.hidden = true; if (S.cv) { S.cv.style.display = "none"; S.strip.style.display = "none"; } for (const it of S.items) it.el.style.display = "none"; return; }
             S.hidden = false;
             const px = S.fixed ? r.left : r.left + window.scrollX, py = S.fixed ? r.top : r.top + window.scrollY;
-            if (Math.abs(r.width - S.w) > 1 || !S.h) shapeSurface(S, r.width, r.height);
+            const radNow = Math.min(parseFloat(getComputedStyle(S.host).borderTopLeftRadius) || 0, r.width / 2, r.height / 2);
+            if (Math.abs(r.width - S.w) > 1 || !S.h || Math.abs(radNow - (S.rad || 0)) > 1) shapeSurface(S, r.width, r.height);   /* v3.3: a late-applied UI style changing the corner radius reshapes the pile edge too */
             if (S.mul > 1.5) {   /* the Full Episode / BAAHUBALI 2D / Rock Song bar: may grow up to a little below the reels above it */
                 const wrap = S.host.closest(".he-dual-switch-wrap") || S.host; let prev = wrap.previousElementSibling, gap = 60;
                 while (prev && prev.getBoundingClientRect().height < 2) prev = prev.previousElementSibling;
@@ -28595,7 +28621,7 @@ heLogoSpotlightTimer = setTimeout(() => {
                     c.quadraticCurveTo(X(j - 1), Y(j - 1), x1, Y(j - 1) + Math.min(2, h[j - 1]));
                     c.quadraticCurveTo(x1 + 0.5, by + S.e[j - 1], x1, by + S.e[j - 1] + 0.5);
                     if (theme !== "dark" && smx > 0.9) c.stroke();   /* no heavy outline around a still-thin film */
-                    for (let q = j - 1; q >= i; q--) { const u = Math.min(UNDER, h[q] * 0.28) * (0.6 + 0.4 * vnoise(q / 9, S.seed + 2)); c.lineTo(X(q), by + S.e[q] + u); }
+                    for (let q = j - 1; q >= i; q--) { const u = Math.min(UNDER, 0.8 + h[q] * 0.28) * (0.6 + 0.4 * vnoise(q / 9, S.seed + 2)); c.lineTo(X(q), by + S.e[q] + u); }   /* v3.3: even the thinnest film overlaps the edge a little, so it visibly rests on it */
                     c.closePath(); c.fill();
                     i = j;
                 }
@@ -29027,6 +29053,13 @@ heLogoSpotlightTimer = setTimeout(() => {
             cv = document.createElement("canvas"); cv.id = "heSnowAir"; ctx = cv.getContext("2d");
             document.body.appendChild(pageLayer); document.body.appendChild(fixLayer); fixLayer.appendChild(cv);
             io = new IntersectionObserver(onIO, { rootMargin: "120px 0px 120px 0px" });
+            /* v3.3: re-anchor every visible pile the moment the layout shifts (late images/fonts/config
+               on a slow phone), instead of waiting for the next timed measure — settled snow must rest
+               exactly on the element's top edge, never float above it. */
+            if (typeof ResizeObserver !== "undefined") { ro = new ResizeObserver(() => { if (on) for (const S of visible) measure(S); }); ro.observe(document.body); }
+            listen(window, "load", () => { measureAt = 0; }, { passive: true });
+            listen(document, "load", () => { measureAt = 0; }, { passive: true, capture: true });
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measureAt = 0; });
             resize();
             ground = makeSurface(document.body, "ground", 0.8); ground.fixed = true; ground.vis = true; ground.clipEl = null; visible.add(ground); ensureDom(ground); measure(ground);
             listen(window, "resize", resize, { passive: true });
@@ -29044,13 +29077,13 @@ heLogoSpotlightTimer = setTimeout(() => {
             if (!on) return; on = false; wRunning = false;
             cancelAnimationFrame(raf); if (hold) { try { unbindHold(); } catch (e) {} hold = null; } setHolding(false);
             for (const l of listeners) l[0].removeEventListener(l[1], l[2], l[3]); listeners = [];
-            if (io) io.disconnect(); io = null; for (const m of obs) m.disconnect(); obs = [];
+            if (io) io.disconnect(); io = null; if (ro) ro.disconnect(); ro = null; for (const m of obs) m.disconnect(); obs = [];
             if (pageLayer) pageLayer.remove(); if (fixLayer) fixLayer.remove();
             pageLayer = fixLayer = cv = ctx = ground = null; flakes = []; parts = []; fliers = []; visible = new Set(); all = new Map();
         }
         function configure(s) {
             if (!s) return;
-            cfg.amount = clamp(+s.snowAmount || 5, 1, 10); cfg.speed = clamp(+s.snowSpeed || 5, 1, 10); cfg.maxH = clamp(+s.snowMaxHeight || 16, 6, 40); cfg.play = s.snowPlay !== false;
+            cfg.amount = clamp(+s.snowAmount || 5, 1, 10); cfg.speed = heSnowSpeedPct(s.snowSpeed); cfg.maxH = clamp(+s.snowMaxHeight || 16, 6, 40); cfg.play = s.snowPlay !== false;
             if (on) { for (const S of visible) { S.dirty = true; for (const it of S.items) it.el.style.pointerEvents = cfg.play ? "" : "none"; } }
         }
         return { start: start, stop: stop, configure: configure, _dbg: () => ({ on: on, visible: visible, all: all, flakes: flakes, parts: parts, fliers: fliers, ground: ground, cfg: cfg, lowQ: lowQ, hold: hold }) };
@@ -30411,7 +30444,7 @@ function mapAnimIdsToMeta(ids) {
         const play = document.getElementById("admSnowPlay");
         return normalizeSnow({
             snowAmount: num("admSnowAmount", 5),
-            snowSpeed: num("admSnowSpeed", 5),
+            snowSpeed: num("admSnowSpeed", 110),
             snowMaxHeight: num("admSnowMaxHeight", 16),
             snowPlay: play ? play.checked : true
         });
@@ -30428,7 +30461,7 @@ function mapAnimIdsToMeta(ids) {
         setTxt("admSnowPlayLabel", "Let visitors roll snowballs & build snowmen", "ভিজিটররা স্নোবল ও স্নোম্যান বানাতে পারবে");
         setTxt("admBtnSaveSnow", "Save Snow Settings & Sync All Devices", "তুষারের সেটিং সেভ ও সব ডিভাইসে সিঙ্ক করুন");
         setTxt("admSnowAmountVal", `${v.snowAmount} / 10`, `${d(v.snowAmount)} / ${d(10)}`);
-        setTxt("admSnowSpeedVal", `${v.snowSpeed} / 10`, `${d(v.snowSpeed)} / ${d(10)}`);
+        setTxt("admSnowSpeedVal", `${v.snowSpeed}%`, `${d(v.snowSpeed)}%`);
         setTxt("admSnowMaxHeightVal", `${v.snowMaxHeight} px`, `${d(v.snowMaxHeight)} px`);
         setVal("admSnowAmount", v.snowAmount);
         setVal("admSnowSpeed", v.snowSpeed);
@@ -30452,15 +30485,15 @@ function mapAnimIdsToMeta(ids) {
         const onOff = (v) => (v ? "ON" : "OFF");
         const editDiffs = [];
         if (before.snowAmount !== after.snowAmount) editDiffs.push({ label: bn ? "তুষার পড়ার পরিমাণ" : "Snowfall amount", before: String(before.snowAmount), after: String(after.snowAmount) });
-        if (before.snowSpeed !== after.snowSpeed) editDiffs.push({ label: bn ? "জমার গতি" : "Build-up speed", before: String(before.snowSpeed), after: String(after.snowSpeed) });
+        if (before.snowSpeed !== after.snowSpeed) editDiffs.push({ label: bn ? "জমার গতি" : "Build-up speed", before: before.snowSpeed + "%", after: after.snowSpeed + "%" });
         if (before.snowMaxHeight !== after.snowMaxHeight) editDiffs.push({ label: bn ? "সর্বোচ্চ উচ্চতা" : "Maximum height", before: before.snowMaxHeight + " px", after: after.snowMaxHeight + " px" });
         if (before.snowPlay !== after.snowPlay) editDiffs.push({ label: bn ? "স্নোবল ও স্নোম্যান" : "Snowballs & snowmen", before: onOff(before.snowPlay), after: onOff(after.snowPlay) });
         if (typeof logHeActivity === "function") {
             logHeActivity(
                 "Edit",
                 "Winter Snow Settings",
-                `Snow ${after.snowAmount}/10 • Build-up ${after.snowSpeed}/10 • Max ${after.snowMaxHeight}px • Play ${onOff(after.snowPlay)}`,
-                `Before: ${before.snowAmount}/10, ${before.snowSpeed}/10, ${before.snowMaxHeight}px, Play ${onOff(before.snowPlay)}`,
+                `Snow ${after.snowAmount}/10 • Build-up ${after.snowSpeed}% • Max ${after.snowMaxHeight}px • Play ${onOff(after.snowPlay)}`,
+                `Before: ${before.snowAmount}/10, ${before.snowSpeed}%, ${before.snowMaxHeight}px, Play ${onOff(before.snowPlay)}`,
                 { editDiffs: editDiffs }
             );
         }
