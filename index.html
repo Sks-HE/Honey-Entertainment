@@ -6548,6 +6548,17 @@ body.honey-mode .he-select-toggle-btn.active {
 }
 .he-preview-item {
     position: relative;
+}
+.he-preview-item.he-drag-ghost {
+    position: fixed;
+}
+/* v3.1 — the card that follows the finger while dragging (Move) must float above the page. This rule is more
+   specific than ".he-preview-item" above, whose "position: relative" otherwise wins over ".he-drag-ghost"
+   (same specificity, later in the file): the dragged card then landed in the normal page flow at the very
+   bottom, widened the page past the screen on phones, the grid re-flowed under the finger and the item
+   dropped on the wrong card (or not at all). The rule above is the fix. */
+.he-preview-item {
+    position: relative;
     border-radius: 12px;
     overflow: hidden;
     background: rgba(0, 0, 0, 0.35);
@@ -8752,6 +8763,29 @@ body.he-winter-on .post-caption {
     height: 0;
     z-index: 95;
     pointer-events: none;
+}
+/* v3.1 — phones only: snow lying on something that sits past the right edge of the screen (for example a card in a
+   sideways-scrolling row) made the whole page a little wider than the screen, and that pushed the three-dot button
+   partly off the screen. The snow layer is now cut at the screen edge, so the page keeps its true width. */
+@media (max-width: 900px) {
+    #heSnowPageLayer {
+        width: 100%;
+        overflow-x: hidden;
+        overflow-x: clip;
+    }
+}
+/* v3.1 — Winter Mode ON: a thing the snow lands on does not move by itself (the snow lying on it stays put and the phone
+   has less to do). Only self-running loops are stopped; everything a visitor starts (tap, press, hover, the three-dot
+   turn, logo pop-up, caption lift) and the reels row are untouched. Winter Mode OFF: nothing here applies. */
+body.he-winter-on .he-dual-switch-shell,
+body.he-winter-on .btn-premium,
+body.he-winter-on .search-wrapper,
+body.he-winter-on .menu-btn::before,
+body.he-winter-on .social-container .social-box::before,
+body.he-winter-on .thank-you-bar .thank-you-text,
+body.he-winter-on .search-wrapper #heSearchTypingText,
+body.he-winter-on .search-wrapper #heSearchTypingText * {
+    animation: none !important;
 }
 #heSnowFixLayer {
     position: fixed;
@@ -19475,7 +19509,7 @@ function submitHeEditModal() {
                 isNew: isNewVal
             };
             if (typeof item._addedIdx === "number" && heLiveConfig.addedShorts[item._addedIdx]) {
-                Object.assign(heLiveConfig.addedShorts[item._addedIdx], patch);
+                heOrderRekey("shortsOrder", heShortOrderKey(item), heShortOrderKey(Object.assign({}, item, patch))); Object.assign(heLiveConfig.addedShorts[item._addedIdx], patch);
             } else {
                 const rawKey = item._baseKey || getHeShortKey(item);
                 const key = toHeSafeKey(rawKey);
@@ -19573,7 +19607,7 @@ function submitHeEditModal() {
                 embedCode: codeVal || item.embedCode || ""
             };
             if (typeof item._addedIdx === "number" && heLiveConfig.addedBaahubaliShorts[item._addedIdx]) {
-                Object.assign(heLiveConfig.addedBaahubaliShorts[item._addedIdx], patch);
+                heOrderRekey("baahubaliOrder", heBhOrderKey(item), heBhOrderKey(Object.assign({}, item, patch))); Object.assign(heLiveConfig.addedBaahubaliShorts[item._addedIdx], patch);
             } else {
                 const rawKey = item._baseKey || getHeBhKey(item);
                 const key = toHeSafeKey(rawKey);
@@ -19670,8 +19704,8 @@ function submitHeEditModal() {
         } else if (type === "bhFull") {
             const nextThumb = thumbVal || BAAHUBALI_FULL_EPISODE_THUMB;
             const nextEmbed = codeVal || BAAHUBALI_FULL_EPISODE_EMBED_CODE;
-            heLiveConfig.bhFullThumb = nextThumb;
-            heLiveConfig.bhFullEmbed = nextEmbed;
+            heLiveConfig.baahubaliFullThumb = nextThumb;
+            heLiveConfig.baahubaliFullEmbed = nextEmbed;
             heLiveConfig.bhFullFullscreenEnabled = fsToggleVal;
             heLiveConfig.bhFullPopupEnabled = popToggleVal;
             BAAHUBALI_FULL_EPISODE_THUMB = nextThumb;
@@ -19768,6 +19802,7 @@ function toggleHeSelectAll(type) {
 }
 function heDeleteSelectedItems(type) {
     const indices = Array.from(heSelectedIndices[type] || []).sort((a, b) => b - a);
+    heOrderSafeBulkIndices(type, indices);
     if (!indices.length) return;
     requestHeDeleteWithConfirm(async () => {
         const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
@@ -19869,7 +19904,7 @@ function renderHePreviewGrid(type) {
     }
 
     const isSelMode = !!heSelectModeState[type];
-    const canDragGallery = (type === "gallery" && !isSelMode && items.length > 1);
+    const canDragGallery = ((type === "gallery" || type === "shorts" || type === "fullEp" || type === "baahubali") && !isSelMode && items.length > 1);
     const selSet = heSelectedIndices[type] || new Set();
     const countTxt = isBN ? `মোট ${items.length}টি আইটেম` : `Total ${items.length} items`;
     const selectBtnTxt = isSelMode ? (isBN ? "বাতিল" : "Cancel") : (isBN ? "সিলেক্ট" : "Select");
@@ -19901,7 +19936,7 @@ function renderHePreviewGrid(type) {
     box.innerHTML = `<div class="he-preview-topbar"><div class="he-preview-count">${countTxt}</div>${items.length ? `<div class="he-preview-actions-right"><button type="button" class="he-select-toggle-btn ${allSelected ? 'active' : ''}" onclick="toggleHeSelectAll('${type}')" title="${selectAllTxt}">${selectAllTxt}</button><button type="button" class="he-select-toggle-btn ${isSelMode ? 'active' : ''}" onclick="toggleHeSelectMode('${type}')" title="${selectBtnTxt}">${selectBtnTxt}</button></div>` : ''}</div><div class="he-preview-grid">${cardsHtml}</div>${bulkBtnHtml}`;
     const newGrid = box.querySelector(".he-preview-grid");
     if (newGrid && prevScroll) newGrid.scrollTop = prevScroll;
-    if (canDragGallery && newGrid) bindHeGalleryDragDrop(newGrid);
+    if (canDragGallery && newGrid) { newGrid.dataset.heDragType = type; bindHeGalleryDragDrop(newGrid); }
 }
 
 function bindHeGalleryDragDrop(gridEl) {
@@ -19977,7 +20012,8 @@ function bindHeGalleryDragDrop(gridEl) {
         const wasActive = dragState.active;
         cleanupDrag();
         if (wasActive && Number.isInteger(fromIdx) && Number.isInteger(toIdx) && fromIdx !== toIdx) {
-            reorderHeGalleryPhotos(fromIdx, toIdx);
+            if (gridEl.dataset.heDragType && gridEl.dataset.heDragType !== "gallery") reorderHePreviewItems(gridEl.dataset.heDragType, fromIdx, toIdx);
+            else reorderHeGalleryPhotos(fromIdx, toIdx);
         }
     }
 
@@ -20029,6 +20065,210 @@ function reorderHeGalleryPhotos(fromIdx, toIdx) {
     refreshOpenHePreviews();
     saveHeLiveConfig();
     if (typeof SOUNDS !== "undefined" && SOUNDS.click) SOUNDS.click();
+}
+// ===== v3.1 MOVE: saved order for Reels / Full Episode / Baahubali 2D lists + Rock Song drag (admin only) =====
+// Visitors: heApplySavedOrder() returns the list untouched when no order is saved (one Array.isArray check).
+function heOrderHash(str) {
+    const s = String(str || "");
+    let h1 = 5381, h2 = 52711;
+    for (let i = 0; i < s.length; i++) {
+        const c = s.charCodeAt(i);
+        h1 = Math.imul(h1, 33) ^ c;
+        h2 = Math.imul(h2, 31) + c | 0;
+    }
+    return "o" + (h1 >>> 0).toString(36) + "_" + (h2 >>> 0).toString(36);
+}
+function heShortOrderKey(it) { return heOrderHash(it._baseKey || getHeShortKey(it)); }
+function heFullEpOrderKey(it) { return heOrderHash(it.id || ""); }
+function heBhOrderKey(it) { return heOrderHash(it._baseKey || getHeBhKey(it)); }
+// Items named in the saved order swap places among themselves; items the order does not know (added later) keep today's natural slot.
+function heApplySavedOrder(list, order, keyFn) {
+    if (!Array.isArray(order) || !order.length || !Array.isArray(list) || list.length < 2) return list;
+    const rank = new Map();
+    order.forEach((k, i) => { if (typeof k === "string" && !rank.has(k)) rank.set(k, i); });
+    const slots = [];
+    const known = [];
+    list.forEach((it, i) => {
+        const r = rank.get(keyFn(it));
+        if (r !== undefined) { slots.push(i); known.push({ it: it, r: r, i: i }); }
+    });
+    if (known.length < 2) return list;
+    known.sort((a, b) => (a.r - b.r) || (a.i - b.i));
+    const out = list.slice();
+    slots.forEach((s, j) => { out[s] = known[j].it; });
+    return out;
+}
+function heOrderRekey(orderKey, oldKey, newKey) {
+    const arr = heLiveConfig && heLiveConfig[orderKey];
+    if (!Array.isArray(arr) || oldKey === newKey) return;
+    const i = arr.indexOf(oldKey);
+    if (i >= 0) arr[i] = newKey;
+}
+// Bulk delete removes "added" entries by their stored index; after a reorder that index no longer follows the list order,
+// so make sure added entries are always removed highest index first.
+function heOrderSafeBulkIndices(type, indices) {
+    const list = type === "shorts" ? (typeof originalFeedData !== "undefined" ? originalFeedData : null)
+        : (type === "baahubali" ? (typeof baahubaliFbShortsList !== "undefined" ? baahubaliFbShortsList : null) : null);
+    if (!list) return;
+    const pos = [];
+    indices.forEach((idx, p) => { const it = list[idx]; if (it && typeof it._addedIdx === "number") pos.push(p); });
+    if (pos.length < 2) return;
+    const sorted = pos.map(p => indices[p]).sort((a, b) => list[b]._addedIdx - list[a]._addedIdx);
+    pos.forEach((p, j) => { indices[p] = sorted[j]; });
+}
+function reorderHePreviewItems(type, fromIdx, toIdx) {
+    const defs = {
+        shorts: { list: (typeof originalFeedData !== "undefined") ? originalFeedData : null, key: "shortsOrder", keyFn: heShortOrderKey, cat: "Reels Video" },
+        fullEp: { list: (typeof welcomeVideoData !== "undefined") ? welcomeVideoData : null, key: "fullEpOrder", keyFn: heFullEpOrderKey, cat: "Full Episodes" },
+        baahubali: { list: (typeof baahubaliFbShortsList !== "undefined") ? baahubaliFbShortsList : null, key: "baahubaliOrder", keyFn: heBhOrderKey, cat: "Baahubali 2D" }
+    };
+    const d = defs[type];
+    if (!d || !d.list || fromIdx === toIdx) return;
+    const list = d.list;
+    if (fromIdx < 0 || fromIdx >= list.length || toIdx < 0 || toIdx >= list.length) return;
+    const [moved] = list.splice(fromIdx, 1);
+    list.splice(toIdx, 0, moved);
+    heLiveConfig[d.key] = list.map(d.keyFn);
+    const thumb = (type === "fullEp" && typeof getWelcomeThumb === "function") ? getWelcomeThumb(moved) : (moved.thumb || "");
+    const embed = moved.fbEmbed || moved.embedCode || "";
+    const ytId = type === "shorts" ? (moved.ytId || "") : ((type === "fullEp" && !embed && moved.type !== "facebook") ? (moved.id || "") : "");
+    logHeActivity("Reorder", d.cat, moved.title || moved.caption || moved.ytId || moved.id || d.cat, `Position #${fromIdx + 1} → #${toIdx + 1}`, {
+        previewImg: thumb || "",
+        videoEmbed: embed,
+        videoType: embed ? "facebook" : (ytId ? "youtube" : ""),
+        videoId: ytId
+    });
+    applyHeLiveConfigToSite(heLiveConfig);
+    refreshOpenHePreviews();
+    saveHeLiveConfig();
+    if (typeof SOUNDS !== "undefined" && SOUNDS.click) SOUNDS.click();
+}
+function reorderHeRockVideos(fromIdx, toIdx) {
+    const vList = getHeRockVideosList().map(x => Object.assign({}, x));
+    if (fromIdx === toIdx || fromIdx < 0 || fromIdx >= vList.length || toIdx < 0 || toIdx >= vList.length) return;
+    const [moved] = vList.splice(fromIdx, 1);
+    vList.splice(toIdx, 0, moved);
+    heLiveConfig.rockVideos = vList;
+    if (vList[0]) {
+        heLiveConfig.rockSongEmbed = vList[0].embed || "";
+        heLiveConfig.rockSongThumb = vList[0].thumb || "";
+        heLiveConfig.rockFullscreenEnabled = Boolean(vList[0].allowFs);
+        heLiveConfig.rockPopupEnabled = Boolean(vList[0].allowPopup);
+        heLiveConfig.rockIsNew = Boolean(vList[0].isNew);
+        ROCK_SONG_EMBED_CODE = heLiveConfig.rockSongEmbed;
+        ROCK_SONG_THUMB = heLiveConfig.rockSongThumb;
+    }
+    logHeActivity("Reorder", "Rock Song", (moved && (moved.labelEn || moved.labelBn)) || "Rock Song", `Position #${fromIdx + 1} → #${toIdx + 1}`, {
+        previewImg: (moved && moved.thumb) || "",
+        videoEmbed: (moved && moved.embed) || "",
+        videoType: (moved && moved.embed) ? "facebook" : ""
+    });
+    applyHeLiveConfigToSite(heLiveConfig);
+    refreshOpenHePreviews();
+    saveHeLiveConfig();
+    if (typeof SOUNDS !== "undefined" && SOUNDS.click) SOUNDS.click();
+}
+// Same pointer-drag behaviour as bindHeGalleryDragDrop (ghost, drag-over, auto-scroll, mouse from the card, touch from the handle only), for the Rock Song cards.
+function bindHeRockMoveDrag() {
+    const listEl = document.getElementById("heRockPreviewList");
+    if (!listEl || listEl.dataset.heRockDragBound === "1") return;
+    listEl.dataset.heRockDragBound = "1";
+    let dragState = null;
+    function cleanupDrag() {
+        if (!dragState) return;
+        if (dragState.ghost && dragState.ghost.parentNode) dragState.ghost.parentNode.removeChild(dragState.ghost);
+        if (dragState.sourceCard) dragState.sourceCard.classList.remove("is-dragging");
+        if (dragState.overCard) dragState.overCard.classList.remove("drag-over");
+        window.removeEventListener("pointermove", onPointerMove);
+        window.removeEventListener("pointerup", onPointerUp);
+        window.removeEventListener("pointercancel", onPointerUp);
+        dragState = null;
+    }
+    function findScroller(el) {
+        let p = el.parentElement;
+        while (p && p !== document.body) {
+            const oy = getComputedStyle(p).overflowY;
+            if ((oy === "auto" || oy === "scroll") && p.scrollHeight > p.clientHeight + 1) return p;
+            p = p.parentElement;
+        }
+        return null;
+    }
+    function startVisualDrag(e) {
+        const rect = dragState.sourceCard.getBoundingClientRect();
+        const ghost = dragState.sourceCard.cloneNode(true);
+        ghost.className = "he-rock-admin-card he-drag-ghost";
+        ghost.style.width = rect.width + "px";
+        ghost.style.height = rect.height + "px";
+        ghost.style.left = rect.left + "px";
+        ghost.style.top = rect.top + "px";
+        ghost.style.margin = "0";
+        document.body.appendChild(ghost);
+        dragState.ghost = ghost;
+        dragState.offsetX = e.clientX - rect.left;
+        dragState.offsetY = e.clientY - rect.top;
+        dragState.sourceCard.classList.add("is-dragging");
+        dragState.scroller = findScroller(listEl);
+        dragState.active = true;
+    }
+    function onPointerMove(e) {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+        const dx = e.clientX - dragState.startX;
+        const dy = e.clientY - dragState.startY;
+        if (!dragState.active) {
+            if (Math.hypot(dx, dy) < 6) return;
+            startVisualDrag(e);
+        }
+        e.preventDefault();
+        if (dragState.ghost) {
+            dragState.ghost.style.left = (e.clientX - dragState.offsetX) + "px";
+            dragState.ghost.style.top = (e.clientY - dragState.offsetY) + "px";
+        }
+        if (dragState.scroller) {
+            const sr = dragState.scroller.getBoundingClientRect();
+            if (e.clientY < sr.top + 36) dragState.scroller.scrollTop -= 10;
+            else if (e.clientY > sr.bottom - 36) dragState.scroller.scrollTop += 10;
+        }
+        const elUnder = document.elementFromPoint(e.clientX, e.clientY);
+        const targetCard = elUnder ? elUnder.closest(".he-rock-admin-card[data-rock-idx]") : null;
+        if (dragState.overCard && dragState.overCard !== targetCard) {
+            dragState.overCard.classList.remove("drag-over");
+            dragState.overCard = null;
+        }
+        if (targetCard && targetCard !== dragState.sourceCard && listEl.contains(targetCard)) {
+            targetCard.classList.add("drag-over");
+            dragState.overCard = targetCard;
+            dragState.toIdx = parseInt(targetCard.getAttribute("data-rock-idx"), 10);
+        } else if (!targetCard || targetCard === dragState.sourceCard) {
+            dragState.toIdx = null;
+        }
+    }
+    function onPointerUp(e) {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+        const fromIdx = dragState.fromIdx;
+        const toIdx = dragState.toIdx;
+        const wasActive = dragState.active;
+        cleanupDrag();
+        if (wasActive && Number.isInteger(fromIdx) && Number.isInteger(toIdx) && fromIdx !== toIdx) {
+            reorderHeRockVideos(fromIdx, toIdx);
+        }
+    }
+    listEl.addEventListener("dragstart", (e) => { e.preventDefault(); });
+    listEl.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0 && e.pointerType === "mouse") return;
+        if (e.target.closest(".he-icon-action-btn, .he-mini-btn")) return;
+        const handle = e.target.closest(".he-drag-handle");
+        const card = e.target.closest(".he-rock-admin-card[data-rock-idx]");
+        if (!card || !handle && e.pointerType !== "mouse") return;
+        if (listEl.querySelectorAll(".he-rock-admin-card[data-rock-idx]").length < 2) return;
+        if (handle) e.preventDefault();
+        const fromIdx = parseInt(card.getAttribute("data-rock-idx"), 10);
+        if (!Number.isInteger(fromIdx)) return;
+        cleanupDrag();
+        dragState = { pointerId: e.pointerId, sourceCard: card, fromIdx: fromIdx, toIdx: null, startX: e.clientX, startY: e.clientY, offsetX: 0, offsetY: 0, ghost: null, overCard: null, scroller: null, active: false };
+        window.addEventListener("pointermove", onPointerMove, { passive: false });
+        window.addEventListener("pointerup", onPointerUp);
+        window.addEventListener("pointercancel", onPointerUp);
+    });
 }
 function refreshOpenHePreviews() {
     if (document.getElementById("hePreviewShorts")?.classList.contains("open")) renderHePreviewGrid("shorts");
@@ -20212,7 +20452,7 @@ if (typeof originalFeedData !== "undefined") {
             });
         }
         originalFeedData.length = 0;
-        originalFeedData.push(...rebuiltShorts);
+        originalFeedData.push(...heApplySavedOrder(rebuiltShorts, cfg.shortsOrder, heShortOrderKey));
         if (typeof videoFeedData !== "undefined") {
             videoFeedData.length = 0;
             videoFeedData.push(...originalFeedData, ...originalFeedData, ...originalFeedData);
@@ -20252,7 +20492,7 @@ if (typeof originalFeedData !== "undefined") {
             });
         }
         welcomeVideoData.length = 0;
-        welcomeVideoData.push(...rebuiltFull);
+        welcomeVideoData.push(...heApplySavedOrder(rebuiltFull, cfg.fullEpOrder, heFullEpOrderKey));
         if (typeof renderWelcomeVideoGrid === "function") renderWelcomeVideoGrid();
     }
 
@@ -20273,7 +20513,7 @@ if (typeof originalFeedData !== "undefined") {
             });
         }
         baahubaliFbShortsList.length = 0;
-        baahubaliFbShortsList.push(...rebuiltBh);
+        baahubaliFbShortsList.push(...heApplySavedOrder(rebuiltBh, cfg.baahubaliOrder, heBhOrderKey));
         if (typeof renderDynamicBaahubaliShortsStack === "function") renderDynamicBaahubaliShortsStack();
     }
     if (typeof cfg.baahubaliFullThumb === "string") {
@@ -20422,6 +20662,11 @@ function normalizeHeConfig(raw) {
         editedPhotos: sanitizeHeKeyMap(r.editedPhotos),
        photoMeta: sanitizeHeKeyMap(r.photoMeta),
         galleryOrder: toArr(r.galleryOrder),
+        shortsOrder: toArr(r.shortsOrder),
+        fullEpOrder: toArr(r.fullEpOrder),
+        baahubaliOrder: toArr(r.baahubaliOrder),
+        searchPlaceholderEn: typeof r.searchPlaceholderEn === "string" ? r.searchPlaceholderEn : "",
+        searchPlaceholderBn: typeof r.searchPlaceholderBn === "string" ? r.searchPlaceholderBn : "",
         filterBar: toArr(r.filterBar),
         dualBtnStyle: (r.dualBtnStyle && typeof r.dualBtnStyle === "object") ? r.dualBtnStyle : {},
         uiStyles: (r.uiStyles && typeof r.uiStyles === "object") ? r.uiStyles : {},
@@ -21370,9 +21615,9 @@ function renderHeRockAdminLivePreview() {
             <div class="he-rock-admin-card" data-rock-idx="${i}">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
                     <div style="display:flex;align-items:center;gap:8px;">
-                        <span class="he-rock-drag-handle" title="${isBN ? "উপরে-নিচে টেনে ক্রম পরিবর্তন করুন" : "Drag up/down to reorder"}">⠿</span>
                        <div class="bh-full-ep-label" style="margin:0;display:inline-flex;">${String(pill).replace(/</g, "&lt;")}</div>
                         <button type="button" class="he-icon-action-btn" onclick="openHeEditModal('rockSong', ${i})" title="${isBN ? "এই ভিডিও এডিট করুন" : "Edit this video"}">✏️</button>
+                        ${vList.length > 1 ? `<button type="button" class="he-drag-handle" style="position:relative;top:auto;left:auto;flex:0 0 auto;" onclick="event.stopPropagation();" title="${isBN ? "টেনে ধরে স্থান পরিবর্তন করুন" : "Drag to reorder"}" aria-label="${isBN ? "টেনে ধরে স্থান পরিবর্তন করুন" : "Drag to reorder"}">⠿</button>` : ""}
                     </div>
                     <button type="button" class="he-mini-btn danger" onclick="admDeleteRockVideoAt(${i})" title="${isBN ? "মুছে ফেলুন" : "Delete"}">🗑️</button>
                 </div>
@@ -21395,7 +21640,7 @@ function renderHeRockAdminLivePreview() {
         </div>
         <div id="heRockPreviewList">${cardsHtml}</div>
     `;
-    bindHeRockDragDrop();
+    bindHeRockMoveDrag();
 }
 
 function bindHeRockDragDrop() {
@@ -28204,7 +28449,7 @@ heLogoSpotlightTimer = setTimeout(() => {
         let pageLayer = null, fixLayer = null, cv = null, ctx = null, styleEl = null;
         let flakes = [], parts = [], fliers = [], visible = new Set(), all = new Map(), io = null, mo = null, ground = null;
         let scanAt = 0, measureAt = 0, measureUntil = 0, slow = 0, skip = false, lowQ = false, theme = "dark", windPh = 0;
-        let obs = [], hold = null, ptr = { x: 0, y: 0, vx: 0, vy: 0, t: 0 }, listeners = [], seedN = 1;
+        let obs = [], hold = null, ptr = { x: 0, y: 0, vx: 0, vy: 0, t: 0 }, look = { x: 0, y: 0, on: false }, listeners = [], seedN = 1;
         const rnd = (a, b) => a + Math.random() * (b - a);
         const clamp = (v, a, b) => (v < a ? a : (v > b ? b : v));
         const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -28426,11 +28671,12 @@ heLogoSpotlightTimer = setTimeout(() => {
             }
             for (let k = parts.length - 1; k >= 0; k--) {
                 const p = parts[k]; p.t += dt;
+                if (p.o) { const o = p.o; o.a += o.w * dt; p.py = p.y; p.x = o.cx + Math.cos(o.a) * o.r; p.y = o.cy + Math.sin(o.a) * o.r; if (p.t >= o.t) { const v = o.w * o.r * rnd(1.25, 1.9); p.vx = -Math.sin(o.a) * v + Math.cos(o.a) * 26; p.vy = Math.cos(o.a) * v + Math.sin(o.a) * 26; p.o = null; } continue; }
                 p.vy += p.g * dt; p.vx *= (1 - 1.6 * dt); p.py = p.y; p.x += p.vx * dt; p.y += p.vy * dt;
                 let dead = p.t > p.life + 0.9 || p.y > H + 10;
                 if (!dead && p.vy > 0 && p.t > 0.08 && !p.c) {
                     for (const S of visible) {
-                        if (S.hidden || !S.h) continue; const lx = p.x - sx(S); if (lx < 0 || lx > S.w) continue;
+                        if (S.hidden || !S.h || S === p.ns) continue; const lx = p.x - sx(S); if (lx < 0 || lx > S.w) continue;
                         const i = clamp(Math.floor(lx / CW), 0, S.n - 1), top = sy(S) + S.e[i] - S.h[i];
                         if (p.y >= top && p.py < top + 4 && S.tp[i] > 0.12) { deposit(S, lx, p.s * p.s * 0.8, KPACK, 1); dead = true; break; }
                     }
@@ -28497,10 +28743,32 @@ heLogoSpotlightTimer = setTimeout(() => {
             }
             if (n > 1) {
                 const r = b[n - 1].r, y = it.cy[n - 1], er = Math.max(0.9, r * 0.095).toFixed(1);
-                s += "<g" + fade("he-sn-eyes", lag) + ' fill="#24242a"><circle cx="' + (-r * 0.34).toFixed(1) + '" cy="' + (y - r * 0.2).toFixed(1) + '" r="' + er + '"/><circle cx="' + (r * 0.3).toFixed(1) + '" cy="' + (y - r * 0.2).toFixed(1) + '" r="' + er + '"/></g>';
-                s += "<path" + fade("he-sn-nose", lag + 35) + ' fill="#f08a2e" d="M' + (-r * 0.04).toFixed(1) + " " + (y - r * 0.02).toFixed(1) + "L" + (r * 0.72).toFixed(1) + " " + (y + r * 0.16).toFixed(1) + "L" + (-r * 0.02).toFixed(1) + " " + (y + r * 0.24).toFixed(1) + 'Z"/>';
+                s += "<g" + fade("he-sn-eyes", lag) + ' fill="#24242a"><circle cx="0" cy="0" r="' + er + '"/><circle cx="0" cy="0" r="' + er + '"/></g>';
+                s += "<path" + fade("he-sn-nose", lag + 35) + ' fill="#f08a2e" d="M0 0"/>';   /* eyes and carrot nose are placed by poseFace(): they look at the pointer */
             }
             it.el.innerHTML = s + "</svg>"; it.hw = hw; it.hgt = hgt;
+            if (n > 1) { const g = it.el.querySelector(".he-sn-eyes"); it.eL = g.firstChild; it.eR = g.lastChild; it.nz = it.el.querySelector(".he-sn-nose"); if (it.gx === undefined) { it.gx = 0.6; it.gy = 0.08; } poseFace(it); } else { it.eL = it.eR = it.nz = null; }
+        }
+        /* ---------- gaze: every snowman looks at the pointer (last touch on phones), each from its own place ---------- */
+        function poseFace(it) {
+            const n = it.balls.length, r = it.balls[n - 1].r, y = it.cy[n - 1], gx = it.gx, gy = it.gy, sq = 1 - 0.22 * Math.abs(gx);
+            const ex = gx * r * 0.26, ey = y - r * 0.2 + gy * r * 0.2, bx = gx * r * 0.24, by = y + r * 0.1 + gy * r * 0.2, br = r * 0.12, m = Math.hypot(gx, gy) || 1e-6;
+            const tx = bx + gx * r * 0.62, ty = by + gy * r * 0.62, px = -gy / m * br, py = gx / m * br, f = (v) => v.toFixed(2);
+            it.eL.setAttribute("cx", f(ex - r * 0.32 * sq)); it.eL.setAttribute("cy", f(ey)); it.eR.setAttribute("cx", f(ex + r * 0.32 * sq)); it.eR.setAttribute("cy", f(ey));
+            it.nz.setAttribute("d", "M" + f(bx - br) + " " + f(by) + "a" + f(br) + " " + f(br) + " 0 1 0 " + f(br * 2) + " 0a" + f(br) + " " + f(br) + " 0 1 0 " + f(-br * 2) + " 0ZM" + f(bx + px) + " " + f(by + py) + "L" + f(tx) + " " + f(ty) + "L" + f(bx - px) + " " + f(by - py) + "Z");
+            it.pgx = gx; it.pgy = gy;
+        }
+        function gazeOne(it, hx, hy, k) {
+            if (!it.nz || !look.on) return;
+            const n = it.balls.length, r = it.balls[n - 1].r, dx = look.x - hx, dy = look.y - (hy + it.cy[n - 1]), d = Math.hypot(dx, dy), m = d / (d + r * 2.2), q = d > 0.01 ? m / d : 0;
+            it.gx += (dx * q - it.gx) * k; it.gy += (clamp(dy * q, -0.75, 0.75) - it.gy) * k;
+            if (Math.abs(it.gx - it.pgx) > 0.004 || Math.abs(it.gy - it.pgy) > 0.004) poseFace(it);
+        }
+        function stepGaze(dt) {
+            if (!look.on) return; const k = 1 - Math.exp(-dt * 13);
+            for (const S of visible) { if (!S.items.length || S.hidden) continue; for (const it of S.items) if (it.nz) { const p = viewXY(it); gazeOne(it, p[0], p[1], k); } }
+            if (hold && hold.it) gazeOne(hold.it, hold.it.x, hold.it.y, k);
+            for (let j = 0; j < fliers.length; j++) gazeOne(fliers[j].it, fliers[j].it.x, fliers[j].it.y, k);
         }
         function makeItem(balls) {
             const it = { balls: balls, el: document.createElement("div"), S: null, lx: 0, x: 0, y: 0 };
@@ -28693,10 +28961,10 @@ heLogoSpotlightTimer = setTimeout(() => {
             }
         }
         function viewXY2(S, lx) { return sy(S) + S.e[clamp(Math.floor(lx / CW), 0, S.n - 1)]; }
-        function shed(S) {   /* the surface turned over (three-dot button rotating): everything on it falls off */
-            if (!S.h) return; const X = sx(S), Y = sy(S);
-            for (let i = 0; i < S.n; i++) { if (S.h[i] > 0.4) { const c = Math.min(3, Math.ceil(S.h[i] * 0.25)); for (let q = 0; q < c; q++) parts.push({ x: X + i * CW, y: Y + S.e[i] - rnd(0, S.h[i]), vx: rnd(-40, 40) + (i * CW - S.w / 2) * 2.2, vy: rnd(-30, 40), s: rnd(0.9, 2.6), life: 1.6, t: 0, c: null, g: 700 }); } S.h[i] = 0; S.den[i] = KPACK; }
-            for (const it of S.items.slice()) { const p = viewXY(it); unrest(it); it.x = p[0]; it.y = p[1]; it.el.classList.add("he-sn-air"); fixLayer.appendChild(it.el); fliers.push({ it: it, vx: rnd(-60, 60), vy: -40 }); }
+        function shed(S, dir) {   /* the three-dot button turns: the snow rides round with it and is flung off the way it turned */
+            if (!S.h) return; dir = dir < 0 ? -1 : 1; const X = sx(S), Y = sy(S), R = S.w / 2, cx = X + R, cy = Y + R, w = dir * 5.6;
+            for (let i = 0; i < S.n; i++) { if (S.h[i] > 0.4) { const c = Math.min(4, Math.ceil(S.h[i] * 0.4)), lead = dir > 0 ? 1 - i / S.n : i / S.n; for (let q = 0; q < c; q++) { const x0 = X + i * CW, y0 = Y + S.e[i] - rnd(0, S.h[i]); parts.push({ x: x0, y: y0, vx: 0, vy: 0, s: rnd(1.1, 2.9), life: 1.6, t: 0, c: null, g: 760, ns: S, o: { cx: cx, cy: cy, r: Math.hypot(x0 - cx, y0 - cy), a: Math.atan2(y0 - cy, x0 - cx), w: w, t: 0.05 + lead * 0.2 + rnd(0, 0.07) } }); } } S.h[i] = 0; S.den[i] = KPACK; }
+            for (const it of S.items.slice()) { const p = viewXY(it); unrest(it); it.x = p[0]; it.y = p[1]; it.el.classList.add("he-sn-air"); fixLayer.appendChild(it.el); fliers.push({ it: it, vx: dir * rnd(150, 240), vy: -70 }); }
             S.dirty = true;
         }
         function blow(x, y, vx, vy) {   /* bottom-of-screen pile: the pointer blows it away */
@@ -28714,7 +28982,7 @@ heLogoSpotlightTimer = setTimeout(() => {
         function scan() {
             for (const [sel, kind, mul] of HOSTS) {
                 const l = document.querySelectorAll(sel);
-                for (let i = 0; i < l.length; i++) { const el = l[i]; if (!all.has(el)) { const S = makeSurface(el, kind, mul); S.last = t0; all.set(el, S); io.observe(el); if (kind === "round" && typeof MutationObserver !== "undefined") { S.act = el.classList.contains("active"); const m = new MutationObserver(() => { const a = el.classList.contains("active"); if (a !== S.act) { S.act = a; if (on) shed(S); } }); m.observe(el, { attributes: true, attributeFilter: ["class"] }); obs.push(m); } } }
+                for (let i = 0; i < l.length; i++) { const el = l[i]; if (!all.has(el)) { const S = makeSurface(el, kind, mul); S.last = t0; all.set(el, S); io.observe(el); if (kind === "round" && typeof MutationObserver !== "undefined") { S.act = el.classList.contains("active"); const m = new MutationObserver(() => { const a = el.classList.contains("active"); if (a !== S.act) { S.act = a; if (on) shed(S, a ? 1 : -1); } }); m.observe(el, { attributes: true, attributeFilter: ["class"] }); obs.push(m); } } }
             }
             const b = document.querySelectorAll(".bubble"); for (let i = 0; i < b.length; i++) b[i].remove();
         }
@@ -28740,7 +29008,7 @@ heLogoSpotlightTimer = setTimeout(() => {
             if (lowQ) { skip = !skip; if (skip && !hold && !fliers.length) { frame.acc = (frame.acc || 0) + dt; return; } dt += frame.acc || 0; frame.acc = 0; }
             if (now > scanAt) { scanAt = now + 2500; scan(); readTheme(); }
             if (now > measureAt || now < measureUntil) { measureAt = now + 450; for (const S of visible) { measure(S); if (!S.hidden && S.kind !== "ground" && Math.random() < 0.3) for (let q = 0; q < 6; q++) { const i = (Math.random() * S.n) | 0; if (S.h[i] > capAt(S, i) + 1.5 && S.h[i] < cfg.maxH * S.mul * 1.25) { S.h[i] -= 0.3; S.dirty = true; } } } }
-            stepAir(dt); stepFliers(dt);
+            stepAir(dt); stepFliers(dt); stepGaze(dt);
             for (const S of visible) if (S.dirty && S.cv && !S.hidden) draw(S);
             drawAir();
         }
@@ -28759,6 +29027,9 @@ heLogoSpotlightTimer = setTimeout(() => {
             listen(document, "scroll", (e) => { if (e.target !== document) measureUntil = performance.now() + 250; }, { passive: true, capture: true });
             listen(document, "pointermove", (e) => { if (!hold) { const ox = ptr.x, ot = ptr.t; trackPtr(e); blow(e.clientX, e.clientY, ptr.vx, ptr.vy); } }, { passive: true });
             listen(document, "touchmove", (e) => { const tt = e.touches[0]; if (tt && !hold) blow(tt.clientX, tt.clientY, 0, -100); }, { passive: true });
+            { const lk = (e) => { look.x = e.clientX; look.y = e.clientY; look.on = true; }, lt = (e) => { const tt = e.touches && e.touches[0]; if (tt) { look.x = tt.clientX; look.y = tt.clientY; look.on = true; } };
+              listen(document, "pointermove", lk, { passive: true, capture: true }); listen(document, "pointerdown", lk, { passive: true, capture: true });
+              listen(document, "touchstart", lt, { passive: true, capture: true }); listen(document, "touchmove", lt, { passive: true, capture: true }); }
             listen(document, "pointerover", () => { measureUntil = performance.now() + 380; }, { passive: true });
             listen(document, "click", () => { measureUntil = performance.now() + 700; scanAt = 0; }, { passive: true, capture: true });
             raf = requestAnimationFrame(frame);
@@ -29838,7 +30109,7 @@ heLogoSpotlightTimer = setTimeout(() => {
             return;
         }
 
-        const totalSec = Math.floor(Math.max(0, win.diff) / 1000);
+        const totalSec = Math.ceil(Math.max(0, win.diff) / 1000);   /* seconds still to go, counted like the big numbers: 10 at 23:59:50, 1 at 23:59:59 */
         const days = Math.floor(totalSec / 86400);
         const hrs = Math.floor((totalSec % 86400) / 3600);
         const mins = Math.floor((totalSec % 3600) / 60);
@@ -29860,9 +30131,23 @@ heLogoSpotlightTimer = setTimeout(() => {
                 if (!nyDraining && !nyBigRunning) nyRemoveLayer();
             }
         }
-        if (win.diff > 0 && win.diff <= (NY_LAST_SECS + 2) * 1000 && !nyFineT) {
-            nyFineT = setTimeout(function () { nyFineT = 0; if (getSeasonalState().newYear) updateNewYearCountdown(); }, (win.diff % 1000) + 12);
-        }
+    }
+    /* the clock: one tick per real second, re-aimed at the device clock every time, so it can never drift.
+       Each tick lands just after a whole second of the wall clock (..:50.0, ..:51.0 ... 00:00:00.0);
+       the number shown is always worked out from the clock itself, never from how many ticks have passed. */
+    function nyArmTick() {
+        if (nyTimerId) { clearTimeout(nyTimerId); nyTimerId = null; }
+        const st = getSeasonalState();
+        if (!st.newYear || nyPhase === "ended") return;
+        const d = new Date(st.newYearTarget, 0, 1, 0, 0, 0).getTime() - Date.now();
+        const wait = d > 0 ? (d % 1000 || 1000) : 1000 - ((-d) % 1000);
+        nyTimerId = setTimeout(nyTick, wait + 4);
+    }
+    function nyTick() {
+        nyTimerId = null;
+        if (!getSeasonalState().newYear) return;
+        updateNewYearCountdown();
+        nyArmTick();
     }
 
     function updateNyPreviewBanner() {
@@ -29955,11 +30240,12 @@ heLogoSpotlightTimer = setTimeout(() => {
         nyTestRunning = true;
         nyEnsureLayer();
         if (nyMsgEl) nyMsgEl.classList.remove("is-on", "is-out");
-        let n = NY_LAST_SECS;
+        const endAt = Date.now() + NY_LAST_SECS * 1000;   /* timed from the clock, like the real one: every number stays exactly one real second */
         const step = function () {
             nyTestT = 0;
             if (!nyTestRunning) return;
-            if (n > 0) { nyLastCount = n; nyShowCount(n); n--; nyTestT = setTimeout(step, 1000); }
+            const left = endAt - Date.now(), n = Math.ceil(left / 1000);
+            if (left > 0) { if (n !== nyLastCount) { nyLastCount = n; nyShowCount(n); } nyTestT = setTimeout(step, (left % 1000 || 1000) + 4); }
             else {
                 nyTestRunning = false;
                 nyHideCount(); nySetDim(false);
@@ -29973,8 +30259,8 @@ heLogoSpotlightTimer = setTimeout(() => {
     function setNewYearActive(on) {
         document.body.classList.toggle("he-newyear-on", on);
         if (on) {
-            if (!nyTimerId) nyTimerId = setInterval(updateNewYearCountdown, 1000);
             updateNewYearCountdown();
+            if (!nyTimerId) nyArmTick();
         } else {
             if (nyTimerId) { clearInterval(nyTimerId); nyTimerId = null; }
             if (nyFineT) { clearTimeout(nyFineT); nyFineT = 0; }
@@ -29994,7 +30280,7 @@ heLogoSpotlightTimer = setTimeout(() => {
         if (siteFx.mode() !== "off") siteFx.pause(h);
         nySound.hidden(h);
         if (h) prevFx.stop(); else if (prevFx.mode() === "off" && prevVisible && prevIO) nySyncPreview();
-        if (!h && nyPendingBig && getSeasonalState().newYear) updateNewYearCountdown();
+        if (!h && getSeasonalState().newYear) { updateNewYearCountdown(); if (nyPhase !== "off") nyArmTick(); }   /* back on this tab: show the right number at once and re-aim at the clock */
     });
 
     window.applyHeSeasonalModes = function () {
