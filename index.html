@@ -9111,7 +9111,7 @@ html.he-snow-holding * {
     bottom: 18px;
     left: 50%;
     transform: translateX(-50%);
-    z-index: 28;
+    z-index: 1095; /* v3.10: above every snow layer (fixed snow layer is 1090) so flakes pass behind the glass bar and never cover its writing; still below modals/admin/cover/celebration */
     pointer-events: none;
     display: none;
     flex-direction: column;
