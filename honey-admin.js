@@ -3084,6 +3084,7 @@ function normalizeHeConfig(raw) {
         siteNameLine1: r.siteNameLine1 || "",
         siteNameLine2: r.siteNameLine2 || "",
         coverUrl: r.coverUrl || "",
+        coverFsEnabled: r.coverFsEnabled !== false,
         wallpapers: normalizeHeWallpapers(r.wallpapers, r.coverUrl || ""),
         addedShorts: toArr(r.addedShorts),
         deletedShorts: toArr(r.deletedShorts),
@@ -3151,6 +3152,7 @@ function normalizeHeConfig(raw) {
             snowSpeed: heSnowSpeedPct(r.seasonalModes && r.seasonalModes.snowSpeed),
             snowMaxHeight: heSnowNum(r.seasonalModes && r.seasonalModes.snowMaxHeight, 6, 40, 16),
             snowPlay: !(r.seasonalModes && r.seasonalModes.snowPlay === false),
+            ...(r.seasonalModes && typeof r.seasonalModes.nyBarEnabled === "boolean" ? { nyBarEnabled: r.seasonalModes.nyBarEnabled } : {}),
             ...heNyExtraNormalize(r.seasonalModes)
         }
     };
