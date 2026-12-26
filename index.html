@@ -105,6 +105,19 @@ document.documentElement.classList.add('he-booting');
                 pl.as = 'image';
                 pl.href = parsed.logoUrl;
                 document.head.appendChild(pl);
+                // ট্যাবের লোগো: এই লোগো+নির্বাচিত অংশের জন্য আগে তৈরি আইকন থাকলে শুরুতেই বসিয়ে দাও
+                var lc0 = (parsed.logoCrop && typeof parsed.logoCrop === 'object') ? parsed.logoCrop : {};
+                var z0 = Number(lc0.zoom), x0 = Number(lc0.x), y0 = Number(lc0.y);
+                z0 = isFinite(z0) ? Math.round(Math.min(3.5, Math.max(1, z0)) * 100) / 100 : 1.5;
+                x0 = isFinite(x0) ? Math.round(Math.min(100, Math.max(0, x0)) * 10) / 10 : 50;
+                y0 = isFinite(y0) ? Math.round(Math.min(100, Math.max(0, y0)) * 10) / 10 : 50;
+                var ci = JSON.parse(localStorage.getItem('he_tab_icon_v1') || 'null');
+                if (ci && ci.k === parsed.logoUrl + '|' + z0 + '|' + x0 + '|' + y0 && typeof ci.href === 'string' && ci.href) {
+                    document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(function(l) {
+                        l.href = ci.href;
+                        if (ci.href.indexOf('data:image/png') === 0) l.setAttribute('type', 'image/png');
+                    });
+                }
             }
         }
     } catch (e) {}
@@ -20440,14 +20453,89 @@ function admDeleteGalleryPhoto(idx) {
         showHeAdminFeedback(ok ? (isBN ? "✅ গ্যালারির ছবি রিসাইকেল বিনে পাঠানো হয়েছে!" : "✅ Gallery photo moved to Recycle Bin!") : getHeAdminLang().syncFail, ok);
     });
 }
+// ===== ট্যাবের ছোট লোগো (favicon): সাইটের লোগোতে ছবির যে অংশটা দেখা যায়, ট্যাবেও হুবহু সেই অংশ =====
+// সেটিংটা shared config (logoUrl + logoCrop) থেকে আসে, তাই অ্যাডমিন এক ডিভাইসে লোগো বদলালে
+// live sync-এ খোলা থাকা অন্য ডিভাইসেও, আর নতুন দর্শকের কাছেও, ট্যাবের লোগো নিজে নিজে বদলে যাবে।
+let heTabIconWantedKey = "";
+let heTabIconDoneKey = "";
+let heTabIconBuildingKey = "";
+function heTabIconKey(url, lc) { return url + "|" + lc.zoom + "|" + lc.x + "|" + lc.y; }
+function setHeTabIconHref(href) {
+    document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(link => {
+        if (link.getAttribute("href") !== href) link.href = href;
+        if (href.startsWith("data:image/png")) link.setAttribute("type", "image/png");
+        else link.removeAttribute("type");
+    });
+}
+function updateHeTabIcon(url, lc) {
+    try {
+        if (!url || !lc) return;
+        const key = heTabIconKey(url, lc);
+        heTabIconWantedKey = key;
+        if (key === heTabIconDoneKey) return;
+        try {
+            const cached = JSON.parse(localStorage.getItem("he_tab_icon_v1") || "null");
+            if (cached && cached.k === key && typeof cached.href === "string" && cached.href) {
+                heTabIconDoneKey = key;
+                setHeTabIconHref(cached.href);
+                return;
+            }
+        } catch (e) {}
+        const build = () => {
+            if (heTabIconWantedKey !== key || heTabIconDoneKey === key || heTabIconBuildingKey === key) return;
+            heTabIconBuildingKey = key;
+            const finish = (href) => {
+                if (heTabIconBuildingKey === key) heTabIconBuildingKey = "";
+                if (heTabIconWantedKey !== key) return;
+                heTabIconDoneKey = key;
+                setHeTabIconHref(href);
+                try { localStorage.setItem("he_tab_icon_v1", JSON.stringify({ k: key, href: href })); } catch (e) {}
+            };
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+            img.decoding = "async";
+            img.onload = () => {
+                try {
+                    if (!img.naturalWidth || !img.naturalHeight) throw new Error("no size");
+                    const N = 128;
+                    const cv = document.createElement("canvas");
+                    cv.width = N; cv.height = N;
+                    const ctx = cv.getContext("2d");
+                    const r = N * 0.2; // সাইটের লোগোর গোল কোণ (60px বাক্সে 12px radius)
+                    ctx.beginPath();
+                    ctx.moveTo(r, 0);
+                    ctx.lineTo(N - r, 0); ctx.arcTo(N, 0, N, r, r);
+                    ctx.lineTo(N, N - r); ctx.arcTo(N, N, N - r, N, r);
+                    ctx.lineTo(r, N); ctx.arcTo(0, N, 0, N - r, r);
+                    ctx.lineTo(0, r); ctx.arcTo(0, 0, r, 0, r);
+                    ctx.closePath(); ctx.clip();
+                    // লোগোর img-এর হিসাব হুবহু: object-fit:cover + object-position:x% y%,
+                    // তার উপর transform-origin:x% y% থেকে scale(zoom)
+                    const px = lc.x / 100, py = lc.y / 100;
+                    const k = Math.max(N / img.naturalWidth, N / img.naturalHeight);
+                    const dw = img.naturalWidth * k, dh = img.naturalHeight * k;
+                    ctx.translate(px * N, py * N);
+                    ctx.scale(lc.zoom, lc.zoom);
+                    ctx.translate(-px * N, -py * N);
+                    ctx.drawImage(img, (N - dw) * px, (N - dh) * py, dw, dh);
+                    finish(cv.toDataURL("image/png"));
+                } catch (e) { finish(url); }
+            };
+            // ছবির হোস্ট canvas-এ পড়তে না দিলে (CORS নেই) পুরো ছবিটাই ট্যাবে যাবে, আগের মতো
+            img.onerror = () => finish(url);
+            img.src = url;
+        };
+        // পেজ খোলার কাজে বাধা নয়: ফাঁকা সময়ে একবারই তৈরি হয়, তারপর cache থেকে আসে
+        if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(build, { timeout: 3000 });
+        else setTimeout(build, 800);
+    } catch (e) {}
+}
 function applyHeLiveConfigToSite(cfg) {
     if (!cfg) return;
     if (cfg.logoUrl) {
         document.querySelectorAll(".custom-logo-placeholder img").forEach(img => {
             if (img.getAttribute("src") !== cfg.logoUrl) img.src = cfg.logoUrl;
         });
-        const fav = document.querySelector('link[rel="icon"]');
-        if (fav && fav.getAttribute("href") !== cfg.logoUrl) fav.href = cfg.logoUrl;
     }
     const lc = (typeof normalizeHeLogoCrop === "function") ? normalizeHeLogoCrop(cfg.logoCrop) : { zoom: 1.5, x: 50, y: 50 };
     document.querySelectorAll(".custom-logo-placeholder img").forEach(img => {
@@ -20455,6 +20543,9 @@ function applyHeLiveConfigToSite(cfg) {
         img.style.transformOrigin = `${lc.x}% ${lc.y}%`;
         img.style.transform = `scale(${lc.zoom})`;
     });
+    // ট্যাবের ছোট লোগো: দেখানো লোগো আর একই নির্বাচিত অংশ (logoCrop) অনুযায়ী
+    const shownLogoImg = document.querySelector(".header-wrapper:not(.he-modal-brand-header) .custom-logo-placeholder img");
+    updateHeTabIcon(cfg.logoUrl || (shownLogoImg ? shownLogoImg.src : ""), lc);
     if (cfg.siteNameLine1 || cfg.siteNameLine2) {
         const l1 = cfg.siteNameLine1 || "HONEY";
         const l2 = cfg.siteNameLine2 || "ENTERTAINMENT";
@@ -28598,8 +28689,11 @@ heLogoSpotlightTimer = setTimeout(() => {
             S.maxh = mx;
             const need = Math.ceil(mx) + S.below + 4;
             const k = Math.min(dpr, 2);
-            if (need > S.ch || need < S.ch - 14 || !S.cv.width) {
-                S.ch = need + 6; S.cv.width = Math.ceil((S.w + PADX * 2) * k); S.cv.height = Math.ceil(S.ch * k);
+            /* v3.4: the bitmap must be remade when the draw scale changes too (slow phone drops to
+               lowQ, dpr 1.5 -> 1): drawing at the new scale into the old bitmap shrank the band to
+               2/3 and lifted its bottom off the element's top edge — the floating snow. */
+            if (need > S.ch || need < S.ch - 14 || !S.cv.width || S.k !== k || S.cw !== S.w) {
+                S.ch = need + 6; S.k = k; S.cw = S.w; S.cv.width = Math.ceil((S.w + PADX * 2) * k); S.cv.height = Math.ceil(S.ch * k);
                 S.cv.style.width = (S.w + PADX * 2) + "px"; S.cv.style.height = S.ch + "px";
             }
             const c = S.cx; c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, S.w + PADX * 2, S.ch);
@@ -29029,6 +29123,7 @@ heLogoSpotlightTimer = setTimeout(() => {
             W = window.innerWidth; H = window.innerHeight; dpr = Math.min(window.devicePixelRatio || 1, lowQ ? 1 : 1.5);
             cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             measureAt = 0;
+            for (const S of visible) S.dirty = true;   /* v3.4: redraw bands at the new scale at once */
         }
         function frame(t) {
             if (!on) return; raf = requestAnimationFrame(frame);
