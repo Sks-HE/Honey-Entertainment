@@ -9138,9 +9138,14 @@ html.he-snow-holding * {
     background: linear-gradient(135deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.05) 45%, rgba(255, 255, 255, 0.16) 100%);
     pointer-events: none;
 }
-body.he-newyear-on #heNewYearBanner {
+body.he-ny-bar-on #heNewYearBanner {
     display: inline-flex;
+    background: linear-gradient(135deg, rgba(255,255,255,.38), rgba(255,255,255,.10) 45%, rgba(255,255,255,.22));
+    border: 1px solid rgba(255,255,255,.65);
+    backdrop-filter: blur(26px) saturate(200%);
+    -webkit-backdrop-filter: blur(26px) saturate(200%);
 }
+#heNewYearBanner .he-ny-timer { font-variant-numeric: tabular-nums; letter-spacing: .4px; }
 body.honey-mode #heNewYearBanner {
     background: rgba(255, 251, 235, 0.24);
     border: 1.5px solid rgba(255, 255, 255, 0.78);
@@ -9917,6 +9922,7 @@ function ensureFeedFbBinding() {
         window.FB.Event.subscribe('xfbml.ready', function(msg) {
             if (msg.type === 'video' && msg.id === 'feedActiveFbVideoPlayer') {
                 feedFbController = msg.instance;
+                if (typeof heFbGuardBind === 'function') heFbGuardBind('feed', msg.instance);
                 isFeedVideoPlaying = true;
                 let hasStarted = false;
                 try {
@@ -10253,10 +10259,13 @@ function toggleShortPlayPause() {
         if (feedYtFallbackIframe) { sendYtIframeCmd(feedYtFallbackIframe, 'pauseVideo'); }
         isFeedVideoPlaying = false;
         if (wrapper) wrapper.classList.add('is-paused');
+        if (typeof heFbGuardSync === 'function') heFbGuardSync('feed');
         showPlayPauseIcon(true);
     } else {
         if (feedFbController) {
-            try { feedFbController.unmute(); feedFbController.setVolume(1); feedFbController.play(); } catch(e) {}
+            try { feedFbController.play(); } catch(e) {}
+            try { feedFbController.unmute(); feedFbController.setVolume(1); } catch(e) {}
+            if (typeof heFbGuardAfterPlay === 'function') heFbGuardAfterPlay('feed');
         }
         if (feedYtPlayer) {
             try { feedYtPlayer.unMute(); feedYtPlayer.setVolume(100); feedYtPlayer.playVideo(); } catch(e) {}
@@ -10643,6 +10652,7 @@ function ensureGalleryFbBinding() {
         window.FB.Event.subscribe('xfbml.ready', function(msg) {
             if (msg && msg.type === 'video' && msg.id === 'heGalleryFbAudioPlayer') {
                 heGalleryFbController = msg.instance;
+                if (typeof heFbGuardBind === 'function') heFbGuardBind('gallery', msg.instance);
                 const sSec = heGalleryFbTargetRange.start || 0;
                 const eSec = heGalleryFbTargetRange.end || 0;
                 if (typeof heBindFbAutoplayWithSound === 'function') {
@@ -10741,6 +10751,7 @@ function toggleYtPlayPause() {
                 heGalleryFbController.play();
                 try { heGalleryFbController.unmute(); heGalleryFbController.setVolume(1); } catch (e) {}
                 isYtPlaying = true;
+                if (typeof heFbGuardAfterPlay === 'function') heFbGuardAfterPlay('gallery');
             }
         } catch (e) {}
         updatePlayPauseUI();
@@ -14598,6 +14609,24 @@ function heFbGuardDef(key) {
         shield: 'welcomeProTapShield', center: 'welcomeProCenterPlayBtn',
         refresh: () => { updateWelcomeProCenterPlayUI(); updateWelcomeProBarUI(); }
     };
+    if (key === 'feed') return {
+        ctl: () => feedFbController, playing: () => isFeedVideoPlaying, setPlaying: (v) => { isFeedVideoPlaying = v; },
+        live: () => { const o = document.getElementById('videoOverlay'); return !!(o && o.classList.contains('active')); },
+        shield: 'videoFeedTapLayer', center: null,
+        refresh: () => { const w = document.querySelector('.short-player-wrapper'); if (w) w.classList.toggle('is-paused', !isFeedVideoPlaying); }
+    };
+    if (key === 'bhReels') return {
+        ctl: () => bhActiveFbController, playing: () => isCurrentBhPlaying, setPlaying: (v) => { isCurrentBhPlaying = v; },
+        live: () => !!isBhReelsOverlayOpen,
+        shield: 'bhReelSwipeLayer', center: null,
+        refresh: () => {}
+    };
+    if (key === 'gallery') return {
+        ctl: () => heGalleryFbController, playing: () => isYtPlaying, setPlaying: (v) => { isYtPlaying = v; },
+        live: () => { const o = document.getElementById('fullscreenOverlay'); return !!(o && o.style.display === 'flex'); },
+        shield: null, center: null,
+        refresh: () => { if (typeof updatePlayPauseUI === 'function') updatePlayPauseUI(); }
+    };
     return {
         ctl: () => bhFullFbController, playing: () => bhFullIsPlaying, setPlaying: (v) => { bhFullIsPlaying = v; },
         live: () => bhFullPlayerMounted && !bhFullIsEnded, shield: 'bhFullTapShield', center: 'bhFullCenterPausePlayBtn',
@@ -14617,6 +14646,7 @@ function heFbGuardBind(key, inst) {
         inst.subscribe('startedPlaying', function() {
             if (heFbGuardState[key] !== st) return;
             st.startAt = Date.now();
+            try { heFbGuardDef(key).setPlaying(true); } catch (e) {}
             if (st.ok) return;
             const seq = ++st.seq;
             let tries = 0, last = -1;
@@ -14639,14 +14669,27 @@ function heFbGuardBind(key, inst) {
 }
 function heFbGuardAfterPlay(key) {
     const st = heFbGuardState[key], d = heFbGuardDef(key);
-    if (!st || st.ok || d.ctl() !== st.inst) return;
+    if (!st || d.ctl() !== st.inst) return;
     const t = Date.now();
-    setTimeout(function() {
-        if (heFbGuardState[key] !== st || st.ok || d.ctl() !== st.inst || !d.live() || !d.playing()) return;
-        if (st.startAt >= t && st.pauseAt < st.startAt) return;
+    let last = -1;
+    try { last = Number(st.inst.getCurrentPosition()); } catch (e) {}
+    const check = function (final) {
+        if (heFbGuardState[key] !== st || d.ctl() !== st.inst || !d.live() || !d.playing()) return;
+        let pos = -1;
+        try { pos = Number(st.inst.getCurrentPosition()); } catch (e) {}
+        const started = st.startAt >= t && st.pauseAt < st.startAt;
+        const advancing = last >= 0 && pos - last > 0.2;
+        if (started && advancing) { st.ok = true; heFbGuardSync(key); return; }
+        if (started && !final) { setTimeout(function () { check(true); }, 1400); return; }
+        if (started && pos < 0) return;
+        // Facebook refused this resume: restore the paused state and re-arm
+        // direct centre-tap mode so the next tap reaches Facebook itself.
+        st.ok = false;
         d.setPlaying(false);
         d.refresh();
-    }, 1600);
+        heFbGuardSync(key);
+    };
+    setTimeout(function () { check(false); }, 1600);
 }
 /* Facebook SDK not loaded yet when Play is pressed: wait for it (poster + spinner stay) instead of
    dropping straight to the bare embed, whose taps go to Facebook's own buttons and links. */
@@ -16346,6 +16389,7 @@ function ensureFbSdkAutoplayBinding() {
         window.FB.Event.subscribe('xfbml.ready', function(msg) {
             if (msg.type === 'video' && msg.id === 'bhActiveFbVideoPlayer') {
                 bhActiveFbController = msg.instance;
+                if (typeof heFbGuardBind === 'function') heFbGuardBind('bhReels', msg.instance);
                 isCurrentBhPlaying = true;
 
                 // যদি কোনো কারণে ব্রাউজার আনমিউট অটোপ্লে ব্লক করতে চায়, তবে সাথে সাথে প্লে চালু রাখবে
@@ -16540,9 +16584,12 @@ function toggleBhActiveReelPlayPause() {
     if (isCurrentBhPlaying) {
         try { bhActiveFbController.pause(); } catch (e) {}
         isCurrentBhPlaying = false;
+        if (typeof heFbGuardSync === 'function') heFbGuardSync('bhReels');
     } else {
-        try { bhActiveFbController.unmute(); bhActiveFbController.play(); } catch (e) {}
+        try { bhActiveFbController.play(); } catch (e) {}
+        try { bhActiveFbController.unmute(); bhActiveFbController.setVolume(1); } catch (e) {}
         isCurrentBhPlaying = true;
+        if (typeof heFbGuardAfterPlay === 'function') heFbGuardAfterPlay('bhReels');
     }
 }
 
@@ -16890,6 +16937,10 @@ document.addEventListener('DOMContentLoaded', function() {
                                 </div>
                             </div>
                         </div>
+                        <label class="he-check-row" id="admCoverFsRow" style="margin-top:10px;" title="Visitors can right-click or long-press (5 seconds) to see the cover photo full screen">
+                            <input type="checkbox" id="admCoverFsEnable" checked onchange="admToggleCoverFullscreen(this.checked)">
+                            <span id="admLblCoverFs">Cover Photo Full Screen (Right-click / Long-press)</span>
+                        </label>
                         <div class="he-action-btn-row" style="margin-top:12px;">
                             <button type="button" class="he-btn-primary" id="admBtnSaveCover" onclick="admSaveCoverPhoto()" title="Save &amp; sync wallpaper settings for this mode">Save Mode Wallpaper</button>
                             <button type="button" class="he-del-btn-no" id="admBtnResetWp" onclick="admResetModeWallpaper()" title="Reset this mode back to the default wallpaper">Reset Default</button>
@@ -16951,6 +17002,10 @@ document.addEventListener('DOMContentLoaded', function() {
                                 </div>
                             </div>
 
+                            <label class="he-check-row" id="admNyBarRow" style="margin-top:8px;" title="Show the small glass countdown bar at the bottom of the website">
+                                <input type="checkbox" id="admNyBarEnable" onchange="admToggleNyBar(this.checked)">
+                                <span id="admLblNyBar">Glass Countdown Bar (bottom of website)</span>
+                            </label>
                             <div class="he-ny-row" style="flex-wrap:wrap;">
                                 <div style="flex:1;min-width:200px;display:flex;flex-direction:column;gap:4px;">
                                     <label class="he-ny-label" for="admNyMsgEnInput" id="admNyMsgEnLabel">New Year Arrival Message (English):</label>
@@ -18446,6 +18501,294 @@ const prevWrap = document.createElement("div");
     <span id="heNewYearSub" style="display:none;"></span>
 </div>
 
+<!-- ===== COVER PHOTO FULLSCREEN (v3.9): custom right-click / long-press menu ===== -->
+<style id="heCoverFsStyle">
+#heCoverFsOverlay{position:fixed;inset:0;z-index:100050;background:#000;display:none;align-items:center;justify-content:center;overflow:hidden;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#heCoverFsOverlay.active{display:flex}
+#heCoverFsOverlay img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;pointer-events:none;-webkit-user-drag:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#heCoverFsClose{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;z-index:2;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.45);color:#fff;font-size:22px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#heCoverFsClose:hover{background:rgba(0,0,0,.7)}
+#heCoverMenu{position:fixed;z-index:100060;min-width:210px;max-width:min(86vw,320px);padding:6px;border-radius:14px;background:rgba(18,18,22,.96);border:1px solid rgba(255,255,255,.16);box-shadow:0 18px 50px rgba(0,0,0,.55);display:none;font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#heCoverMenu.active{display:block;animation:heCoverMenuIn .14s ease-out}
+@keyframes heCoverMenuIn{from{opacity:0;transform:translateY(4px) scale(.98)}to{opacity:1;transform:none}}
+#heCoverMenu button{display:flex;align-items:center;justify-content:space-between;gap:18px;width:100%;padding:11px 13px;border:0;border-radius:9px;background:transparent;color:#fff;font:inherit;font-size:14.5px;font-weight:600;text-align:left;cursor:pointer}
+#heCoverMenu button:hover,#heCoverMenu button:active{background:rgba(255,255,255,.12)}
+#heCoverMenu .he-cover-menu-key{font-size:11px;font-weight:700;letter-spacing:.4px;color:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.25);border-radius:5px;padding:1px 6px;flex:none}
+</style>
+<div id="heCoverFsOverlay" role="dialog" aria-modal="true" aria-label="Cover Photo">
+    <img id="heCoverFsImg" src="" alt="Cover Photo" draggable="false">
+    <button type="button" id="heCoverFsClose" aria-label="Back" title="Back (Esc)">&#10005;</button>
+</div>
+<div id="heCoverMenu" role="menu"><button type="button" id="heCoverMenuBtn" role="menuitem"></button></div>
+<script id="heCoverFsScript">
+(function () {
+    'use strict';
+    var overlay = document.getElementById('heCoverFsOverlay');
+    var fsImg = document.getElementById('heCoverFsImg');
+    var closeBtn = document.getElementById('heCoverFsClose');
+    var menu = document.getElementById('heCoverMenu');
+    var menuBtn = document.getElementById('heCoverMenuBtn');
+    if (!overlay || !fsImg || !menu || !menuBtn) return;
+
+    var LONG_PRESS_MS = 5000;      // mobile: full 5 seconds before the menu opens
+    var FS_LONG_PRESS_MS = 450;    // in fullscreen: Back menu comes at once on long-press
+    var menuMode = null;           // 'cover' | 'back' | null
+    var touch = null;              // active touch tracking {x,y,timer,fired}
+    var suppressNextClick = false;
+
+    function isBN() { return (typeof currentLang !== 'undefined' && currentLang === 'BN'); }
+    function isOpen() { return overlay.classList.contains('active'); }
+    function menuOpen() { return menu.classList.contains('active'); }
+    function el(id) { return document.getElementById(id); }
+    function hasActive(id) { var e = el(id); return !!(e && e.classList.contains('active')); }
+    function flag(thunk) { try { return !!thunk(); } catch (e) { return false; } }
+
+    // Which of the four pages is showing right now (null = anywhere else).
+    function currentPage() {
+        if (hasActive('rockSongPage')) return 'rock';
+        if (hasActive('baahubaliPage')) return 'baahubali';
+        if (hasActive('welcomePage')) return 'fullepisode';
+        var main = el('mainContent');
+        if (main && !main.classList.contains('hidden')) return 'home';
+        return null;
+    }
+
+    // States where right-click / long-press keep the old "disabled" behaviour:
+    // a video open or playing, a collection photo fullscreen, admin/modals open.
+    function isBlockedState() {
+        var fo = el('fullscreenOverlay');
+        if (fo && fo.style.display === 'flex') return true;               // collection photo fullscreen
+        if (hasActive('videoOverlay') || hasActive('baahubaliReelsOverlay') ||
+            hasActive('welcomeVideoModal')) return true;                  // video surfaces open
+        if (flag(function(){return rockPopupActive;}) || flag(function(){return bhFullPopupActive;}) ||
+            flag(function(){return isWelcomePopupMode;})) return true;                      // popup players
+        if (flag(function(){return rockIsPlaying;}) || flag(function(){return bhFullIsPlaying;}) ||
+            flag(function(){return welcomeProIsPlaying;})) return true;                     // inline video playing
+        if (hasActive('heAdminDashboardModal') || hasActive('hePinModal') ||
+            hasActive('heEditItemModal') || hasActive('heDeleteConfirmModal') ||
+            hasActive('heActivityDetailModal') || hasActive('heActivityDeleteModal') ||
+            hasActive('heLogoSpotlightOverlay') || hasActive('photoDetailsMenu')) return true;
+        return false;
+    }
+
+    // The wallpaper the admin set for the current mode ('' = none set).
+    function adminCoverSet() {
+        try {
+            if (typeof heLiveConfig === 'undefined' || !heLiveConfig) return false;
+            var mode = (typeof getHeActiveSiteMode === 'function') ? getHeActiveSiteMode() : 'honey';
+            var wps = (typeof normalizeHeWallpapers === 'function')
+                ? normalizeHeWallpapers(heLiveConfig.wallpapers, heLiveConfig.coverUrl) : null;
+            var cfg = wps ? (wps[mode] || wps.honey) : null;
+            if (cfg) {
+                if (cfg.customEnabled && cfg.slides.some(function (u) { return u && u.trim(); })) return true;
+                if (cfg.single && cfg.single.trim()) return true;
+            }
+            return mode === 'honey' && !!(heLiveConfig.coverUrl && String(heLiveConfig.coverUrl).trim());
+        } catch (e) { return false; }
+    }
+
+    // The wallpaper showing at this exact moment (slideshow-aware).
+    function currentCoverUrl() {
+        var a = el('heCoverImgA'), b = el('heCoverImgB');
+        var active = null;
+        if (a && a.classList.contains('he-slide-active')) active = a;
+        else if (b && b.classList.contains('he-slide-active')) active = b;
+        else active = a || b;
+        var src = active ? (active.currentSrc || active.getAttribute('src') || '') : '';
+        return src;
+    }
+
+    function coverFsEnabled() {
+        try { return !(typeof heLiveConfig !== 'undefined' && heLiveConfig && heLiveConfig.coverFsEnabled === false); }
+        catch (e) { return true; }
+    }
+    function eligible() {
+        return coverFsEnabled() && !isOpen() && !isBlockedState() && !!currentPage() && adminCoverSet() && !!currentCoverUrl();
+    }
+
+    function hideMenu() { menu.classList.remove('active'); menuMode = null; }
+
+    function showMenu(mode, x, y, withKeyHint) {
+        menuMode = mode;
+        var label = mode === 'back' ? 'Back'
+            : (isBN() ? 'কভার ফটো সম্পূর্ণ পেজে দেখুন' : 'Cover Photo Full Screen');
+        menuBtn.textContent = '';
+        var span = document.createElement('span');
+        span.textContent = label;
+        menuBtn.appendChild(span);
+        if (mode === 'back' && withKeyHint) {
+            var key = document.createElement('span');
+            key.className = 'he-cover-menu-key';
+            key.textContent = 'ESC';
+            menuBtn.appendChild(key);
+        }
+        menuBtn.setAttribute('title', label);
+        menu.classList.add('active');
+        var w = menu.offsetWidth, h = menu.offsetHeight;
+        var left = Math.max(8, Math.min(x, window.innerWidth - w - 8));
+        var top = Math.max(8, Math.min(y, window.innerHeight - h - 8));
+        menu.style.left = left + 'px';
+        menu.style.top = top + 'px';
+    }
+
+    function openCover() {
+        var url = currentCoverUrl();
+        if (!url) return;
+        hideMenu();
+        fsImg.src = url;
+        overlay.classList.add('active');
+        document.body.style.overflow = 'hidden';
+        if (typeof pushHeHistoryLayer === 'function') pushHeHistoryLayer('heCoverFullscreen');
+    }
+
+    function closeCover() {
+        if (!isOpen()) return;
+        hideMenu();
+        overlay.classList.remove('active');
+        fsImg.removeAttribute('src');
+        var fo = el('fullscreenOverlay');
+        if (!fo || fo.style.display !== 'flex') document.body.style.overflow = '';
+        // Manual close (cross / Back / Esc): consume the history layer we pushed.
+        // From popstate this is a no-op inside popHeHistoryIfManual.
+        if (typeof popHeHistoryIfManual === 'function') popHeHistoryIfManual();
+    }
+    // ---- Admin on/off control (Branding -> Wallpaper drawer), default ON ----
+  function syncAdmCoverFs() {
+    var chk = document.getElementById('admCoverFsEnable');
+    var lbl = document.getElementById('admLblCoverFs');
+    var row = document.getElementById('admCoverFsRow');
+    if (chk) chk.checked = coverFsEnabled();
+    if (lbl) lbl.textContent = isBN() ? 'কভার ফটো সম্পূর্ণ পেজে দেখুন (রাইট-ক্লিক / লং-প্রেস)' : 'Cover Photo Full Screen (Right-click / Long-press)';
+    if (row) row.title = isBN() ? 'ভিজিটর রাইট-ক্লিক বা ৫ সেকেন্ড লং-প্রেস করে কভার ফটো সম্পূর্ণ পেজে দেখতে পারবে' : 'Visitors can right-click or long-press (5 seconds) to see the cover photo full screen';
+  }
+  window.admToggleCoverFullscreen = async function (checked) {
+    var on = !!checked;
+    try {
+      heLiveConfig.coverFsEnabled = on;
+      if (typeof logHeActivity === 'function') {
+        logHeActivity('Edit', 'Wallpaper', 'Cover Photo Full Screen',
+          on ? 'Cover Photo Full Screen turned ON (কভার ফটো সম্পূর্ণ পেজে দেখুন চালু) — right-click / 5-second long-press menu enabled on Homepage, Bahubali 2D, Full Episode and Rock Song pages, on all devices'
+             : 'Cover Photo Full Screen turned OFF (কভার ফটো সম্পূর্ণ পেজে দেখুন বন্ধ) — right-click / long-press menu disabled everywhere, on all devices');
+      }
+      if (typeof applyHeLiveConfigToSite === 'function') applyHeLiveConfigToSite(heLiveConfig);
+      var ok = (typeof saveHeLiveConfig === 'function') ? await saveHeLiveConfig() : false;
+      if (typeof showHeAdminFeedback === 'function') {
+        showHeAdminFeedback(ok
+          ? (isBN() ? (on ? 'কভার ফটো সম্পূর্ণ পেজে দেখুন চালু হয়েছে — সব ডিভাইসে সেভ হয়েছে' : 'কভার ফটো সম্পূর্ণ পেজে দেখুন বন্ধ হয়েছে — সব ডিভাইসে সেভ হয়েছে')
+                    : (on ? 'Cover Photo Full Screen turned ON — saved on all devices' : 'Cover Photo Full Screen turned OFF — saved on all devices'))
+          : (isBN() ? 'সেভ হয়নি, আবার চেষ্টা করুন' : 'Save failed, please try again'), ok);
+      }
+    } catch (e) { syncAdmCoverFs(); }
+  };
+  ['selectHeWpAdminMode', 'applyHeAdminLanguageUI', 'populateAdminControls'].forEach(function (name) {
+    var orig = window[name];
+    if (typeof orig === 'function') window[name] = function () { var r = orig.apply(this, arguments); syncAdmCoverFs(); return r; };
+  });
+  var drawerBtn = document.getElementById('admWpDrawerBtn');
+  if (drawerBtn) drawerBtn.addEventListener('click', syncAdmCoverFs);
+  syncAdmCoverFs();
+  window.heCloseCoverFullscreen = closeCover;
+    window.heCoverFullscreenOpen = isOpen;
+
+    menuBtn.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        if (menuMode === 'back') closeCover();
+        else if (menuMode === 'cover') openCover();
+    });
+    closeBtn.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation(); closeCover();
+    });
+
+    // Esc / phone back: cover fullscreen (or its menu) closes first, back to
+    // exactly where the visitor was; everything else keeps its old behaviour.
+    if (typeof window.handleUniversalBackAction === 'function') {
+        var origBack = window.handleUniversalBackAction;
+        window.handleUniversalBackAction = function () {
+            if (isOpen()) { closeCover(); return true; }
+            if (menuOpen()) { hideMenu(); return true; }
+            return origBack();
+        };
+    }
+
+    function isDesktopPointer(e) {
+        if (e && e.pointerType) return e.pointerType === 'mouse' || e.pointerType === 'pen';
+        return !(/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent));
+    }
+
+    // Right-click: capture phase so this runs before the old disabled-toast
+    // handler. In eligible states the browser menu and the toast both stay
+    // away and our menu shows instead; everywhere else nothing changes.
+    document.addEventListener('contextmenu', function (e) {
+        var t = e.target;
+        if (t && t.closest && t.closest('#heCoverMenu')) { e.preventDefault(); return; }
+        if (isOpen()) {
+            e.preventDefault(); e.stopPropagation();
+            showMenu('back', e.clientX, e.clientY, isDesktopPointer(e));
+            return;
+        }
+        if (!eligible()) return; // old behaviour: disabled toast, browser menu blocked
+        // Keep the existing exceptions: typing fields and selected caption text.
+        if (t && t.closest && t.closest('.search-input, .he-input, .he-textarea, .he-font-search, .he-sec-input')) return;
+        var sel = (window.getSelection ? window.getSelection().toString().trim() : '');
+        if (t && t.closest && t.closest('.post-caption') && sel.length > 0) return;
+        e.preventDefault(); e.stopPropagation();
+        if (touch) return; // touch long-press: menu comes only after the full 5 seconds
+        showMenu('cover', e.clientX, e.clientY, false);
+    }, true);
+
+    // Mobile long-press. Passive listeners only: scrolling, taps, snow play
+    // and video controls are never touched. Movement or release cancels.
+    function cancelTouch() {
+        if (touch && touch.timer) clearTimeout(touch.timer);
+        touch = null;
+    }
+    document.addEventListener('touchstart', function (e) {
+        if (!e.touches || e.touches.length !== 1) { cancelTouch(); return; }
+        var t = e.touches[0];
+        var target = e.target;
+        if (target && target.closest && target.closest('#heCoverMenu, #heCoverFsClose')) return;
+        var inFs = isOpen();
+        if (!inFs && !eligible()) return;
+        if (target && target.closest && target.closest('.search-input, .he-input, .he-textarea, .he-font-search, .he-sec-input')) return;
+        cancelTouch();
+        var rec = { x: t.clientX, y: t.clientY, timer: null, fired: false };
+        touch = rec;
+        rec.timer = setTimeout(function () {
+            rec.fired = true;
+            suppressNextClick = true;
+            if (inFs) { if (isOpen()) showMenu('back', rec.x, rec.y, false); }
+            else if (eligible()) showMenu('cover', rec.x, rec.y, false);
+        }, inFs ? FS_LONG_PRESS_MS : LONG_PRESS_MS);
+    }, { passive: true, capture: true });
+    document.addEventListener('touchmove', function (e) {
+        if (!touch || !e.touches || !e.touches.length) return;
+        var t = e.touches[0];
+        if (Math.abs(t.clientX - touch.x) > 12 || Math.abs(t.clientY - touch.y) > 12) cancelTouch();
+    }, { passive: true, capture: true });
+    document.addEventListener('touchend', cancelTouch, { passive: true, capture: true });
+    document.addEventListener('touchcancel', cancelTouch, { passive: true, capture: true });
+
+    // A tap/click anywhere else closes the menu; the click that ends a
+    // long-press must not fall through to whatever is underneath.
+    document.addEventListener('click', function (e) {
+        if (suppressNextClick) {
+            suppressNextClick = false;
+            if (!(e.target && e.target.closest && e.target.closest('#heCoverMenu'))) {
+                e.preventDefault(); e.stopPropagation(); return;
+            }
+        }
+        if (menuOpen() && !(e.target && e.target.closest && e.target.closest('#heCoverMenu'))) hideMenu();
+    }, true);
+    var menuShownAt = 0;
+    var _showMenu = showMenu;
+    showMenu = function (mode, x, y, k) { menuShownAt = Date.now(); _showMenu(mode, x, y, k); };
+    window.addEventListener('scroll', function (e) {
+        if (e.target !== document) return; // inner scrollers (reels row etc.) must not kill the menu
+        if (menuOpen() && Date.now() - menuShownAt > 350) hideMenu();
+    }, { passive: true, capture: true });
+    window.addEventListener('resize', function () { if (menuOpen()) hideMenu(); });
+})();
+</script>
 <script id="heSeasonalModesScript" src="honey-seasonal.js"></script>
 </body>
 </html>
