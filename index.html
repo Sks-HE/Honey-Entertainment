@@ -78,7 +78,7 @@
 <link rel="preconnect" href="https://i.ibb.co" crossorigin>
 <link rel="dns-prefetch" href="https://i.ibb.co">
 <link rel="preconnect" href="https://honey-65aad-default-rtdb.asia-southeast1.firebasedatabase.app">
-<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Inter:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Orbitron:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Inter:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Orbitron:wght@500;700&display=block" rel="stylesheet" media="print" onload="this.media='all'">
 <script src="https://www.youtube.com/iframe_api" defer></script>
 <style id="he-boot-gate-css">
 html.he-booting #mainContent,
@@ -3550,7 +3550,7 @@ height: 22px !important;
     }
 }
 /* ===== PREMIUM DUAL-SWITCH PANEL (ONE SHELL, TWO TWIN SWITCHES) ===== */
-@import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&display=block');
 
 .he-dual-switch-wrap {
     width: 100%;
@@ -18531,6 +18531,25 @@ const prevWrap = document.createElement("div");
 #heSearchEditMenu button{display:flex;align-items:center;gap:5px;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:#fff;font:inherit;font-size:13.5px;font-weight:600;white-space:nowrap;cursor:pointer}
 #heSearchEditMenu button:hover,#heSearchEditMenu button:active{background:rgba(255,255,255,.12)}
 #heSearchEditMenu .he-search-max{font-size:9.5px;font-weight:700;letter-spacing:.3px;color:rgba(255,255,255,.55)}
+/* Emoji picker (v3.13): big panel that grows out of the Emoji button, with a
+   speech-bubble tail pointing back to it. No cross mark; an outside tap closes. */
+#heEmojiPanel{position:fixed;z-index:100062;width:min(90vw,360px);height:min(44vh,380px);display:none;flex-direction:column;border-radius:18px;background:rgba(18,18,22,.97);border:1px solid rgba(255,255,255,.16);box-shadow:0 22px 60px rgba(0,0,0,.6);font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#heEmojiPanel.active{display:flex;animation:heEmojiIn .18s ease-out}
+@keyframes heEmojiIn{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
+#heEmojiTail{position:absolute;top:-7px;width:14px;height:14px;background:rgba(18,18,22,.97);border-left:1px solid rgba(255,255,255,.16);border-top:1px solid rgba(255,255,255,.16);transform:rotate(45deg);border-top-left-radius:3px}
+#heEmojiPanel.above #heEmojiTail{top:auto;bottom:-7px;transform:rotate(225deg)}
+#heEmojiPanel.above{animation-name:heEmojiInUp}
+@keyframes heEmojiInUp{from{opacity:0;transform:translateY(6px) scale(.97)}to{opacity:1;transform:none}}
+#heEmojiScroll{overflow-y:auto;overscroll-behavior:contain;padding:10px 10px 14px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+#heEmojiScroll h4{margin:12px 4px 6px;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:rgba(255,255,255,.5)}
+#heEmojiScroll h4:first-child{margin-top:2px}
+.he-emoji-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:2px}
+.he-emoji-grid button{border:0;background:transparent;border-radius:10px;padding:5px 0;font-size:27px;line-height:1.25;cursor:pointer;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif}
+.he-emoji-grid button:hover,.he-emoji-grid button:active{background:rgba(255,255,255,.13)}
+#heEmojiLoading{padding:26px 10px;text-align:center;color:rgba(255,255,255,.65);font-size:14px;font-weight:600}
+#heSearchEditMenu{z-index:100063}
+#heSearchEditMenu button,.he-emoji-grid button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@media (max-width:520px){#heSearchEditMenu button{padding:8px 7px;font-size:12.5px;gap:3px}#heSearchEditMenu .he-search-max{font-size:8.5px}}
 </style>
 <div id="heCoverFsOverlay" role="dialog" aria-modal="true" aria-label="Cover Photo">
     <img id="heCoverFsImg" src="" alt="Cover Photo" draggable="false">
@@ -18538,6 +18557,7 @@ const prevWrap = document.createElement("div");
 </div>
 <div id="heCoverMenu" role="menu"><button type="button" id="heCoverMenuBtn" role="menuitem"></button></div>
 <div id="heSearchEditMenu" role="menu"></div>
+<div id="heEmojiPanel" role="dialog" aria-label="Emoji"><div id="heEmojiTail"></div><div id="heEmojiScroll"></div></div>
 <script id="heCoverFsScript">
 (function () {
     'use strict';
@@ -18665,14 +18685,42 @@ const prevWrap = document.createElement("div");
         var inp = searchInputEl();
         return !!(inp && t === inp);
     }
-    function hideSearchMenu() { if (searchMenu) searchMenu.classList.remove('active'); }
+    function hideSearchMenu() { if (searchMenu) searchMenu.classList.remove('active'); maybeReleaseKeyboard(); }
     function searchMenuOpen() { return !!(searchMenu && searchMenu.classList.contains('active')); }
-    function showSearchMenu(x, y) {
+    var searchMenuShownAt = 0;
+    // v3.14 (phone): while the bar / Emoji panel is open the keyboard must
+    // never pop up. Tapping a bar button used to blur the input, then the
+    // action called focus() and the keyboard rose again and again. On touch
+    // the input is held read-only while the bar/panel is open: focus and
+    // selection stay, but no keyboard can appear. It is released when the
+    // bar/panel is closed and the visitor next taps the typing area (or the
+    // input loses focus), so normal typing/keyboard returns. Desktop is
+    // untouched: kbHold only ever turns on for a touch-opened bar.
+    var kbHold = false;
+    function holdKeyboard() {
+        var inp = searchInputEl(); if (!inp) return;
+        kbHold = true;
+        inp.readOnly = true; // set before any focus(): read-only never raises a keyboard
+    }
+    function maybeReleaseKeyboard() {
+        // Deliberately does NOT release on hide: the action runs right after
+        // hiding and focuses the input, so releasing here would pop the
+        // keyboard straight back up. The hold ends on blur or on the next
+        // genuine tap on the typing area (listeners below).
+    }
+    function focusSearch() {
+        var inp = searchInputEl(); if (!inp) return;
+        if (kbHold) inp.readOnly = true;
+        try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); }
+    }
+    function showSearchMenu(x, y, viaTouch) {
+        if (viaTouch) holdKeyboard();
         if (!searchMenu) return;
+        searchMenuShownAt = Date.now();
         hideMenu();
         var labels = isBN()
-            ? [['paste', 'পেস্ট'], ['copy', 'কপি'], ['cut', 'কাট'], ['all', 'সব সিলেক্ট করুন']]
-            : [['paste', 'Paste'], ['copy', 'Copy'], ['cut', 'Cut'], ['all', 'Select All']];
+            ? [['paste', 'পেস্ট'], ['copy', 'কপি'], ['cut', 'কাট'], ['all', 'সব সিলেক্ট করুন'], ['emoji', 'ইমোজি']]
+            : [['paste', 'Paste'], ['copy', 'Copy'], ['cut', 'Cut'], ['all', 'Select All'], ['emoji', 'Emoji']];
         searchMenu.textContent = '';
         labels.forEach(function (pair) {
             var b = document.createElement('button');
@@ -18689,10 +18737,25 @@ const prevWrap = document.createElement("div");
                 b.appendChild(mx);
             }
             b.setAttribute('title', pair[1]);
+            var actedAt = 0;
+            var act = function () {
+                actedAt = Date.now();
+                if (pair[0] === 'emoji') { toggleEmojiPanel(b); return; }
+                hideSearchMenu(); hideEmojiPanel();
+                doSearchEdit(pair[0]);
+            };
+            // Phone: act the instant the finger lands (no click delay) and
+            // stop the tap stealing focus from the input, which is what kept
+            // dismissing and re-raising the keyboard. Desktop keeps click.
+            b.addEventListener('pointerdown', function (e) {
+                if (e.pointerType !== 'touch') return;
+                e.preventDefault(); e.stopPropagation();
+                act();
+            });
             b.addEventListener('click', function (e) {
                 e.preventDefault(); e.stopPropagation();
-                hideSearchMenu();
-                doSearchEdit(pair[0]);
+                if (Date.now() - actedAt < 700) return; // already done on pointerdown
+                act();
             });
             searchMenu.appendChild(b);
         });
@@ -18704,7 +18767,7 @@ const prevWrap = document.createElement("div");
     function insertIntoSearch(text) {
         var inp = searchInputEl(); if (!inp) return;
         var ins = String(text == null ? '' : text).slice(0, 50); // paste cap: max 50
-        inp.focus();
+        focusSearch();
         var a = (typeof inp.selectionStart === 'number') ? inp.selectionStart : inp.value.length;
         var b = (typeof inp.selectionEnd === 'number') ? inp.selectionEnd : inp.value.length;
         inp.value = inp.value.slice(0, a) + ins + inp.value.slice(b);
@@ -18712,19 +18775,24 @@ const prevWrap = document.createElement("div");
         inp.dispatchEvent(new Event('input', { bubbles: true }));
     }
     function copySearchText(text) {
-        var done = function () {};
+        // Fast path first (v3.14): execCommand copies synchronously inside
+        // the tap, with no promise/permission round-trip. Only if it refuses
+        // do we fall back to the async Clipboard API.
+        if (legacyCopy(text)) return;
         if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).then(done, function () { legacyCopy(text); });
-        } else legacyCopy(text);
+            navigator.clipboard.writeText(text).then(function () {}, function () {});
+        }
     }
     function legacyCopy(text) {
-        var inp = searchInputEl(); if (!inp) return;
+        var inp = searchInputEl(); if (!inp) return false;
         var a = inp.selectionStart, b = inp.selectionEnd, v = inp.value;
-        inp.focus();
+        focusSearch();
         if (text !== v.slice(a, b)) { inp.value = text; inp.select(); }
-        try { document.execCommand('copy'); } catch (e) {}
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) {}
         if (inp.value !== v) { inp.value = v; }
         try { inp.setSelectionRange(a, b); } catch (e) {}
+        return ok;
     }
     function doSearchEdit(act) {
         var inp = searchInputEl(); if (!inp) return;
@@ -18732,15 +18800,15 @@ const prevWrap = document.createElement("div");
         var b = (typeof inp.selectionEnd === 'number') ? inp.selectionEnd : 0;
         var sel = inp.value.slice(a, b);
         if (act === 'all') {
-            inp.focus();
+            focusSearch();
             try { inp.setSelectionRange(0, inp.value.length); } catch (e) { inp.select(); }
             return;
         }
-        if (act === 'copy') { copySearchText(sel || inp.value); inp.focus(); return; }
+        if (act === 'copy') { copySearchText(sel || inp.value); focusSearch(); return; }
         if (act === 'cut') {
             var cutText = sel || inp.value;
             copySearchText(cutText);
-            inp.focus();
+            focusSearch();
             if (sel) {
                 inp.value = inp.value.slice(0, a) + inp.value.slice(b);
                 try { inp.setSelectionRange(a, a); } catch (e) {}
@@ -18757,7 +18825,7 @@ const prevWrap = document.createElement("div");
     }
     function legacyPaste() {
         var inp = searchInputEl(); if (!inp) return;
-        inp.focus();
+        focusSearch();
         var before = inp.value;
         try {
             if (document.execCommand('paste') && inp.value !== before) {
@@ -18772,6 +18840,143 @@ const prevWrap = document.createElement("div");
             }
         } catch (e) {}
     }
+
+    // ---- Emoji picker (v3.13) ----
+    // The emoji list lives in honey-emoji.js and loads ONLY when the Emoji
+    // button is first tapped (same lazy pattern as the audio packs), so the
+    // page itself stays light. Big emojis, grouped, scrollable; tapping one
+    // inserts it at the cursor and the panel stays open for the next one.
+    // No cross mark: a tap anywhere outside closes it.
+    var emojiPanel = document.getElementById('heEmojiPanel');
+    var emojiScroll = document.getElementById('heEmojiScroll');
+    var emojiTail = document.getElementById('heEmojiTail');
+    var emojiLoadPromise = null, emojiBuilt = false;
+    function emojiPanelOpen() { return !!(emojiPanel && emojiPanel.classList.contains('active')); }
+    function hideEmojiPanel() { if (emojiPanel) emojiPanel.classList.remove('active'); maybeReleaseKeyboard(); }
+    function loadEmojiData() {
+        if (window.__HE_EMOJI) return Promise.resolve(window.__HE_EMOJI);
+        if (emojiLoadPromise) return emojiLoadPromise;
+        emojiLoadPromise = new Promise(function (resolve, reject) {
+            var s = document.createElement('script');
+            s.src = 'honey-emoji.js';
+            s.onload = function () {
+                if (window.__HE_EMOJI) resolve(window.__HE_EMOJI);
+                else { emojiLoadPromise = null; reject(new Error('empty')); }
+            };
+            s.onerror = function () { emojiLoadPromise = null; reject(new Error('missing')); };
+            document.head.appendChild(s);
+        });
+        return emojiLoadPromise;
+    }
+    function buildEmojiGrid(groups) {
+        if (emojiBuilt || !emojiScroll) return;
+        emojiBuilt = true;
+        emojiScroll.textContent = '';
+        // Chunk-render one category at a time as it nears the viewport, so
+        // opening and scrolling stay smooth even with thousands of emojis.
+        groups.forEach(function (g) {
+            var h = document.createElement('h4'); h.textContent = g[0];
+            var grid = document.createElement('div'); grid.className = 'he-emoji-grid';
+            grid.dataset.emojis = g[1];
+            emojiScroll.appendChild(h); emojiScroll.appendChild(grid);
+        });
+        var fill = function (grid) {
+            if (!grid.dataset.emojis) return;
+            var list = grid.dataset.emojis.split(' ');
+            delete grid.dataset.emojis;
+            var frag = document.createDocumentFragment();
+            list.forEach(function (em) {
+                var b = document.createElement('button');
+                b.type = 'button'; b.textContent = em; b.title = em;
+                b.setAttribute('aria-label', em);
+                frag.appendChild(b);
+            });
+            grid.appendChild(frag);
+        };
+        if ('IntersectionObserver' in window) {
+            var io = new IntersectionObserver(function (entries) {
+                entries.forEach(function (en) {
+                    if (en.isIntersecting) { fill(en.target); io.unobserve(en.target); }
+                });
+            }, { root: emojiScroll, rootMargin: '320px 0px' });
+            emojiScroll.querySelectorAll('.he-emoji-grid').forEach(function (g) { io.observe(g); });
+        } else {
+            emojiScroll.querySelectorAll('.he-emoji-grid').forEach(fill);
+        }
+    }
+    function positionEmojiPanel(btn) {
+        if (!emojiPanel || !btn) return;
+        var r = btn.getBoundingClientRect();
+        if (!r.width && searchMenu) r = searchMenu.getBoundingClientRect();
+        var pw = emojiPanel.offsetWidth, ph = emojiPanel.offsetHeight;
+        var left = Math.max(8, Math.min(r.left + r.width / 2 - pw / 2, window.innerWidth - pw - 8));
+        var below = r.bottom + 10;
+        var above = below + ph > window.innerHeight - 8 && r.top - ph - 10 >= 8;
+        emojiPanel.classList.toggle('above', above);
+        emojiPanel.style.left = left + 'px';
+        emojiPanel.style.top = (above ? r.top - ph - 10 : Math.min(below, window.innerHeight - ph - 8)) + 'px';
+        if (emojiTail) {
+            var tx = r.left + r.width / 2 - left - 7;
+            emojiTail.style.left = Math.max(14, Math.min(tx, pw - 28)) + 'px';
+        }
+    }
+    function toggleEmojiPanel(btn) {
+        if (!emojiPanel) return;
+        if (emojiPanelOpen()) { hideEmojiPanel(); return; }
+        emojiPanel.classList.add('active');
+        positionEmojiPanel(btn);
+        if (emojiBuilt) return;
+        if (emojiScroll) {
+            emojiScroll.textContent = '';
+            var ld = document.createElement('div');
+            ld.id = 'heEmojiLoading';
+            ld.textContent = isBN() ? 'ইমোজি আসছে…' : 'Loading emojis…';
+            emojiScroll.appendChild(ld);
+        }
+        loadEmojiData().then(function (groups) {
+            buildEmojiGrid(groups);
+            positionEmojiPanel(btn);
+        }, function () {
+            hideEmojiPanel();
+            if (typeof showToast === 'function') {
+                showToast(isBN()
+                    ? 'স্যার, honey-emoji.js ফাইলটা পাওয়া যাচ্ছে না। ওই ফাইলটা আপলোড করলেই ইমোজি আসবে।'
+                    : 'honey-emoji.js file is missing. Upload that file and emojis will appear.', 4200);
+            }
+        });
+    }
+    if (emojiScroll) {
+        emojiScroll.addEventListener('pointerdown', function (e) {
+            if (e.pointerType === 'touch') e.preventDefault(); // keep input focus/selection; panel scroll is unaffected
+        });
+        emojiScroll.addEventListener('click', function (e) {
+            var b = e.target && e.target.closest ? e.target.closest('button') : null;
+            if (!b || !b.textContent) return;
+            e.preventDefault(); e.stopPropagation();
+            // Insert at the cursor, one by one; panel stays open. The 50-char
+            // cap is for Paste only, so emoji insertion is not capped.
+            var inp = searchInputEl(); if (!inp) return;
+            var a = (typeof inp.selectionStart === 'number') ? inp.selectionStart : inp.value.length;
+            var c = (typeof inp.selectionEnd === 'number') ? inp.selectionEnd : inp.value.length;
+            inp.value = inp.value.slice(0, a) + b.textContent + inp.value.slice(c);
+            focusSearch(); // read-only-held on phone: caret moves, keyboard stays down
+            try { inp.setSelectionRange(a + b.textContent.length, a + b.textContent.length); } catch (err) {}
+            inp.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+    }
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && emojiPanelOpen()) { hideEmojiPanel(); }
+    }, true);
+    (function () {
+        var inp = searchInputEl(); if (!inp) return;
+        inp.addEventListener('blur', function () {
+            if (kbHold && !searchMenuOpen() && !emojiPanelOpen()) { inp.readOnly = false; kbHold = false; }
+        });
+        inp.addEventListener('pointerdown', function () {
+            // Bar/panel already closed: this tap means "let me type" again.
+            if (kbHold && !searchMenuOpen() && !emojiPanelOpen()) { inp.readOnly = false; kbHold = false; }
+        }, true);
+    })();
 
     function hideMenu() { menu.classList.remove('active'); menuMode = null; }
 
@@ -18873,6 +19078,7 @@ const prevWrap = document.createElement("div");
         window.handleUniversalBackAction = function () {
             if (isOpen()) { closeCover(); return true; }
             if (menuOpen()) { hideMenu(); return true; }
+            if (emojiPanelOpen()) { hideEmojiPanel(); return true; }
             if (searchMenuOpen()) { hideSearchMenu(); return true; }
             return origBack();
         };
@@ -18888,7 +19094,7 @@ const prevWrap = document.createElement("div");
     // away and our menu shows instead; everywhere else nothing changes.
     document.addEventListener('contextmenu', function (e) {
         var t = e.target;
-        if (t && t.closest && t.closest('#heCoverMenu, #heSearchEditMenu')) { e.preventDefault(); return; }
+        if (t && t.closest && t.closest('#heCoverMenu, #heSearchEditMenu, #heEmojiPanel')) { e.preventDefault(); return; }
         if (isOpen()) {
             e.preventDefault(); e.stopPropagation();
             showMenu('back', e.clientX, e.clientY, isDesktopPointer(e));
@@ -18899,7 +19105,8 @@ const prevWrap = document.createElement("div");
         if (isSearchTarget(t)) {
             e.preventDefault(); e.stopPropagation();
             if (touch && touch.search) { touch.ctxAt = Date.now(); return; }
-            showSearchMenu(e.clientX, e.clientY);
+            showSearchMenu(e.clientX, e.clientY,
+                !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches));
             return;
         }
         // Snow play: a contextmenu fired while a finger is gathering/carrying
@@ -18927,7 +19134,7 @@ const prevWrap = document.createElement("div");
         if (!e.touches || e.touches.length !== 1) { cancelTouch(); return; }
         var t = e.touches[0];
         var target = e.target;
-        if (target && target.closest && target.closest('#heCoverMenu, #heSearchEditMenu, #heCoverFsClose')) return;
+        if (target && target.closest && target.closest('#heCoverMenu, #heSearchEditMenu, #heEmojiPanel, #heCoverFsClose')) return;
         // Snow play surface: never start the cover timer here, so gathering,
         // carrying, stacking and clearing snow can never be interrupted.
         if (isSnowTarget(target)) { snowTouch = true; cancelTouch(); return; }
@@ -18944,7 +19151,7 @@ const prevWrap = document.createElement("div");
             rec.fired = true;
             suppressNextClick = true;
             if (inFs) { if (isOpen()) showMenu('back', rec.x, rec.y, false); }
-            else if (rec.search) showSearchMenu(rec.x, rec.y);
+            else if (rec.search) showSearchMenu(rec.x, rec.y, true);
             else if (!snowHolding() && eligibleAt(target, rec.sx, rec.sy)) showMenu('cover', rec.x, rec.y, false);
         }, inFs ? FS_LONG_PRESS_MS : (onSearch ? FS_LONG_PRESS_MS : LONG_PRESS_MS));
     }, { passive: true, capture: true });
@@ -18981,7 +19188,8 @@ const prevWrap = document.createElement("div");
             }
         }
         if (menuOpen() && !(e.target && e.target.closest && e.target.closest('#heCoverMenu'))) hideMenu();
-        if (searchMenuOpen() && !(e.target && e.target.closest && e.target.closest('#heSearchEditMenu'))) hideSearchMenu();
+        if (emojiPanelOpen() && !(e.target && e.target.closest && e.target.closest('#heEmojiPanel, #heSearchEditMenu'))) hideEmojiPanel();
+        if (searchMenuOpen() && !(e.target && e.target.closest && e.target.closest('#heSearchEditMenu, #heEmojiPanel'))) { hideSearchMenu(); hideEmojiPanel(); }
     }, true);
     var menuShownAt = 0;
     var _showMenu = showMenu;
@@ -18989,9 +19197,9 @@ const prevWrap = document.createElement("div");
     window.addEventListener('scroll', function (e) {
         if (e.target !== document) return; // inner scrollers (reels row etc.) must not kill the menu
         if (menuOpen() && Date.now() - menuShownAt > 350) hideMenu();
-        if (searchMenuOpen() && Date.now() - menuShownAt > 350) hideSearchMenu();
+        if (searchMenuOpen() && !emojiPanelOpen() && Date.now() - searchMenuShownAt > 350) { hideSearchMenu(); }
     }, { passive: true, capture: true });
-    window.addEventListener('resize', function () { if (menuOpen()) hideMenu(); hideSearchMenu(); });
+    window.addEventListener('resize', function () { if (menuOpen()) hideMenu(); hideSearchMenu(); hideEmojiPanel(); });
 })();
 </script>
 <script id="heSeasonalModesScript" src="honey-seasonal.js"></script>
