@@ -78,8 +78,30 @@
 <link rel="preconnect" href="https://i.ibb.co" crossorigin>
 <link rel="dns-prefetch" href="https://i.ibb.co">
 <link rel="preconnect" href="https://honey-65aad-default-rtdb.asia-southeast1.firebasedatabase.app">
+<link rel="dns-prefetch" href="https://scontent.fjsr8-2.fna.fbcdn.net">
+<link rel="dns-prefetch" href="https://www.youtube.com">
+<link rel="dns-prefetch" href="https://connect.facebook.net">
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Inter:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Orbitron:wght@500;700&display=block" rel="stylesheet" media="print" onload="this.media='all'">
-<script src="https://www.youtube.com/iframe_api" defer></script>
+<script>
+/* v3.17 loading: the YouTube API is only needed when a song/video is
+   played, so it loads on the first touch/click or when the page is idle —
+   not while the wallpaper, logo and first thumbnails are arriving. */
+(function () {
+    var done = false;
+    function loadYt() {
+        if (done) return; done = true;
+        var s = document.createElement('script');
+        s.src = 'https://www.youtube.com/iframe_api';
+        s.async = true;
+        document.head.appendChild(s);
+    }
+    ['pointerdown', 'touchstart', 'keydown'].forEach(function (ev) {
+        window.addEventListener(ev, loadYt, { once: true, passive: true });
+    });
+    if ('requestIdleCallback' in window) requestIdleCallback(loadYt, { timeout: 4000 });
+    else window.addEventListener('load', function () { setTimeout(loadYt, 2500); });
+})();
+</script>
 <style id="he-boot-gate-css">
 html.he-booting #mainContent,
 html.he-booting .bottom-cover-photo-wrap,
@@ -104,7 +126,27 @@ document.documentElement.classList.add('he-booting');
                 pl.rel = 'preload';
                 pl.as = 'image';
                 pl.href = parsed.logoUrl;
+                pl.fetchPriority = 'high';
                 document.head.appendChild(pl);
+                /* v3.17 loading: wallpaper and the front thumbnails start
+                   downloading in the head, before the page body is parsed,
+                   so they are on screen the moment the page shows. */
+                try {
+                    var seen = {}, queue = [];
+                    var wp = (parsed.wallpapers && parsed.wallpapers.honey) || {};
+                    var cover = (wp.customEnabled && wp.slides && wp.slides[0]) || wp.single || parsed.coverUrl || '';
+                    if (cover) queue.push(cover);
+                    if (parsed.rockSongThumb) queue.push(parsed.rockSongThumb);
+                    (parsed.addedShorts || []).slice(0, 4).forEach(function (s) { if (s && s.thumb) queue.push(s.thumb); });
+                    (parsed.addedFullEpisodes || []).slice(0, 3).forEach(function (s) { if (s && s.thumb) queue.push(s.thumb); });
+                    (parsed.addedPhotos || []).slice(0, 3).forEach(function (s) { if (s && s.img) queue.push(s.img); });
+                    queue.slice(0, 8).forEach(function (u) {
+                        if (!u || seen[u]) return; seen[u] = 1;
+                        var l = document.createElement('link');
+                        l.rel = 'preload'; l.as = 'image'; l.href = u; l.fetchPriority = 'high';
+                        document.head.appendChild(l);
+                    });
+                } catch (e2) {}
                 // ট্যাবের লোগো: এই লোগো+নির্বাচিত অংশের জন্য আগে তৈরি আইকন থাকলে শুরুতেই বসিয়ে দাও
                 var lc0 = (parsed.logoCrop && typeof parsed.logoCrop === 'object') ? parsed.logoCrop : {};
                 var z0 = Number(lc0.zoom), x0 = Number(lc0.x), y0 = Number(lc0.y);
@@ -131,7 +173,7 @@ document.documentElement.classList.add('he-booting');
         .then(function(r) { return r.ok ? r.json() : null; })
         .catch(function() { return null; })
         .finally(function() { if (timer) clearTimeout(timer); });
-    setTimeout(function() { document.documentElement.classList.remove('he-booting'); }, hasLocal ? 200 : 900);
+    setTimeout(function() { document.documentElement.classList.remove('he-booting'); }, hasLocal ? 60 : 900);
 })();
 </script>
 <style>
@@ -9273,7 +9315,7 @@ body.light-mode #heNewYearBanner {
 </svg>
 </button>
 <div class="bottom-cover-photo-wrap" aria-hidden="true">
-    <img id="heCoverImgA" class="he-slide-active" src="" alt="Cover Photo" draggable="false">
+    <img id="heCoverImgA" class="he-slide-active" src="" alt="Cover Photo" draggable="false" fetchpriority="high" decoding="async">
     <img id="heCoverImgB" class="he-slide-hidden" src="" alt="Cover Photo" draggable="false">
 </div>
 <!-- ===== ROCK SONG PAGE ===== -->
@@ -9285,7 +9327,7 @@ body.light-mode #heNewYearBanner {
             </svg>
         </button>
         <div class="custom-logo-placeholder">
-            <img src="https://i.pinimg.com/736x/bc/38/0b/bc380b8ba3de65f7b3804331c148ce2a.jpg" alt="Logo">
+            <img src="https://i.pinimg.com/736x/bc/38/0b/bc380b8ba3de65f7b3804331c148ce2a.jpg" alt="Logo" fetchpriority="high" decoding="async">
         </div>
         <h1 class="text-4xl font-black shimmer-text tracking-tighter leading-tight">HONEY<br>ENTERTAINMENT</h1>
     </header>
@@ -9318,7 +9360,7 @@ body.light-mode #heNewYearBanner {
             </svg>
         </button>
         <div class="custom-logo-placeholder">
-            <img src="https://i.pinimg.com/736x/bc/38/0b/bc380b8ba3de65f7b3804331c148ce2a.jpg" alt="Logo">
+            <img src="https://i.pinimg.com/736x/bc/38/0b/bc380b8ba3de65f7b3804331c148ce2a.jpg" alt="Logo" fetchpriority="high" decoding="async">
         </div>
         <h1 class="text-4xl font-black shimmer-text tracking-tighter leading-tight">HONEY<br>ENTERTAINMENT</h1>
     </header>
@@ -9393,7 +9435,7 @@ body.light-mode #heNewYearBanner {
             </svg>
         </button>
         <div class="custom-logo-placeholder">
-            <img src="https://i.pinimg.com/736x/bc/38/0b/bc380b8ba3de65f7b3804331c148ce2a.jpg" alt="Logo">
+            <img src="https://i.pinimg.com/736x/bc/38/0b/bc380b8ba3de65f7b3804331c148ce2a.jpg" alt="Logo" fetchpriority="high" decoding="async">
         </div>
         <h1 class="text-4xl font-black shimmer-text tracking-tighter leading-tight">HONEY<br>ENTERTAINMENT</h1>
     </header>
@@ -9501,7 +9543,7 @@ body.light-mode #heNewYearBanner {
 <div id="mainContent" class="app-container main-content">
 <header class="header-wrapper">
 <div class="custom-logo-placeholder">
-<img src="https://i.pinimg.com/736x/bc/38/0b/bc380b8ba3de65f7b3804331c148ce2a.jpg" alt="Logo">
+<img src="https://i.pinimg.com/736x/bc/38/0b/bc380b8ba3de65f7b3804331c148ce2a.jpg" alt="Logo" fetchpriority="high" decoding="async">
 </div>
 <h1 class="text-4xl font-black shimmer-text tracking-tighter leading-tight">HONEY<br>ENTERTAINMENT</h1>
 </header>
@@ -9633,6 +9675,8 @@ function renderVideoFeed() {
             openVideoFeed(Number(item.dataset.origIdx) || 0);
         });
     });
+    window._heFeedSetW = 0;
+    if (container) { container._heCachedWidth = 0; container._heCachedLen = -1; container._heItems = null; }
     initFeedCarousel();
 }
 // ===== NEW SMOOTH CAROUSEL SYSTEM =====
@@ -9649,7 +9693,12 @@ let feedDragStartScrollLeft = 0;
 // ১. ঘূর্ণায়মান চাকার (3D Wheel) মতো স্মুথ স্কেল, আর্ক ও অপাসিটি আপডেট (Zero Reflow)
 function updateFeedScales() {
     if (!feedContainer) return;
-    const items = feedContainer.querySelectorAll('.feed-item');
+    /* v3.17: reuse the item list instead of querying the DOM every frame */
+    let items = feedContainer._heItems;
+    if (!items || !items.length || items[0].parentNode !== feedContainer) {
+        items = feedContainer.querySelectorAll('.feed-item');
+        feedContainer._heItems = items;
+    }
     if (!items.length) return;
     const cw = feedContainer.clientWidth;
     if (!cw) return;
@@ -9693,9 +9742,18 @@ function updateFeedScales() {
 }
 window.updateFeedScales = updateFeedScales;
 
+window._heFeedSetW = 0; window._heFeedSetWAt = 0;
 function getSingleFeedSetWidth() {
-    if (!feedContainer || !feedContainer.scrollWidth) return 0;
-    return feedContainer.scrollWidth / 3;
+    if (!feedContainer) return 0;
+    /* v3.17: reading scrollWidth every animation frame forced a full
+       layout each frame. Cache it; refresh at most twice a second and
+       whenever the feed re-renders (renderVideoFeed clears the cache). */
+    var nowMs = Date.now();
+    if (window._heFeedSetW > 0 && nowMs - window._heFeedSetWAt < 500) return window._heFeedSetW;
+    if (!feedContainer.scrollWidth) return 0;
+    window._heFeedSetW = feedContainer.scrollWidth / 3;
+    window._heFeedSetWAt = nowMs;
+    return window._heFeedSetW;
 }
 
 function wrapFeedWheelPosition() {
@@ -18611,6 +18669,50 @@ body.light-mode #heSearchEditMenu{background:linear-gradient(160deg,#fff7fa,#fff
 body.light-mode #heSearchEditMenu button{color:#1a1a1a}
 body.light-mode #heSearchEditMenu button:hover,body.light-mode #heSearchEditMenu button:active{background:rgba(219,39,119,.10);color:#9d174d}
 body.light-mode #heSearchEditMenu .he-search-max{color:rgba(131,24,67,.55)}
+/* Menu colours by mood (v3.17): the cover menu, the search bar and the
+   emoji panel are WHITE in every mood — Honey (default) warm white,
+   Dark pure white, Light rose-white — with dark text, so the Back bar in
+   fullscreen also reads in the opposite colour. No backdrop blur on the
+   panel or its sticky headings: blur over the moving snow was the main
+   emoji-scroll lag. */
+#heCoverMenu,#heSearchEditMenu{background:linear-gradient(160deg,#fffdf7,#fff7e8);border:1px solid rgba(217,119,6,.35);box-shadow:0 18px 50px rgba(120,53,15,.28)}
+#heCoverMenu button,#heSearchEditMenu button{color:#3b2403}
+#heCoverMenu button:hover,#heCoverMenu button:active,#heSearchEditMenu button:hover,#heSearchEditMenu button:active{background:rgba(217,119,6,.14);color:#92400e}
+#heCoverMenu .he-cover-menu-key{color:rgba(120,53,15,.65);border-color:rgba(217,119,6,.40)}
+#heSearchEditMenu .he-search-max{color:rgba(120,53,15,.60)}
+#heEmojiPanel{background:linear-gradient(165deg,#fffdf7,#fff6e3 60%);border:1px solid rgba(217,119,6,.35);box-shadow:0 24px 55px rgba(120,53,15,.30);backdrop-filter:none;-webkit-backdrop-filter:none;contain:layout paint}
+#heEmojiPanel::before{background:linear-gradient(90deg,transparent,rgba(217,119,6,.75),transparent)}
+#heEmojiTail{background:#fffdf7;border-left-color:rgba(217,119,6,.35);border-top-color:rgba(217,119,6,.35)}
+#heEmojiPanel.above #heEmojiTail{background:#fff6e3}
+#heEmojiScroll{scrollbar-color:rgba(217,119,6,.45) transparent;will-change:scroll-position}
+#heEmojiScroll::-webkit-scrollbar-thumb{background:rgba(217,119,6,.45)}
+#heEmojiScroll h4{color:#b45309;background:linear-gradient(180deg,rgba(255,253,247,.98),rgba(255,246,227,.94));backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom:1px solid rgba(217,119,6,.18)}
+.he-emoji-grid{content-visibility:auto;contain-intrinsic-size:auto 920px}
+.he-emoji-grid button{contain:layout paint}
+#heEmojiScroll{transform:translateZ(0)}
+.he-emoji-grid button:hover,.he-emoji-grid button:active{background:rgba(217,119,6,.16)}
+#heEmojiLoading{color:#92400e}
+body.dark-mode #heCoverMenu{background:#ffffff;border-color:rgba(0,0,0,.14);box-shadow:0 18px 50px rgba(0,0,0,.40)}
+body.dark-mode #heCoverMenu button{color:#1a1a1a}
+body.dark-mode #heCoverMenu button:hover,body.dark-mode #heCoverMenu button:active{background:rgba(0,0,0,.07);color:#1a1a1a}
+body.dark-mode #heCoverMenu .he-cover-menu-key{color:rgba(0,0,0,.50);border-color:rgba(0,0,0,.25)}
+body.light-mode #heCoverMenu{background:linear-gradient(160deg,#fff7fa,#ffffff);border-color:rgba(219,39,119,.28);box-shadow:0 18px 50px rgba(219,39,119,.20)}
+body.light-mode #heCoverMenu button{color:#1a1a1a}
+body.light-mode #heCoverMenu button:hover,body.light-mode #heCoverMenu button:active{background:rgba(219,39,119,.10);color:#9d174d}
+body.light-mode #heCoverMenu .he-cover-menu-key{color:rgba(131,24,67,.55);border-color:rgba(219,39,119,.35)}
+@media (min-width:761px){
+#heEmojiPanel{background:linear-gradient(165deg,#fffdf7,#fff6e3 60%);border:1px solid rgba(217,119,6,.35);box-shadow:0 24px 55px rgba(120,53,15,.30);backdrop-filter:none;-webkit-backdrop-filter:none}
+#heEmojiTail{background:#fffdf7;border-left-color:rgba(217,119,6,.35);border-top-color:rgba(217,119,6,.35)}
+#heEmojiPanel.above #heEmojiTail{background:#fff6e3}
+#heEmojiScroll h4{color:#b45309;background:linear-gradient(180deg,rgba(255,253,247,.98),rgba(255,246,227,.94));backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom:1px solid rgba(217,119,6,.18)}
+.he-emoji-grid button{transition:background .12s ease}
+.he-emoji-grid button:hover{background:rgba(217,119,6,.16);transform:none}
+.he-emoji-grid button:active{background:rgba(217,119,6,.24);transform:none}
+body.dark-mode #heEmojiPanel{background:#ffffff}
+body.dark-mode #heEmojiScroll h4{color:#525252;background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(255,255,255,.94))}
+body.light-mode #heEmojiPanel{background:linear-gradient(165deg,#fff7fa,#ffffff 60%)}
+body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180deg,rgba(255,247,250,.98),rgba(255,255,255,.94))}
+}
 </style>
 <div id="heCoverFsOverlay" role="dialog" aria-modal="true" aria-label="Cover Photo">
     <img id="heCoverFsImg" src="" alt="Cover Photo" draggable="false">
@@ -18953,7 +19055,15 @@ body.light-mode #heSearchEditMenu .he-search-max{color:rgba(131,24,67,.55)}
         }
     }
     function emojiPanelOpen() { return !!(emojiPanel && emojiPanel.classList.contains('active')); }
-    function hideEmojiPanel() { if (emojiPanel) emojiPanel.classList.remove('active'); maybeReleaseKeyboard(); }
+    var emojiPausedFeed = false;
+    function hideEmojiPanel() {
+        if (emojiPanel) emojiPanel.classList.remove('active');
+        if (emojiPausedFeed) {
+            emojiPausedFeed = false;
+            if (typeof startFeedAutoScroll === 'function') { try { startFeedAutoScroll(); } catch (e) {} }
+        }
+        maybeReleaseKeyboard();
+    }
     function loadEmojiData() {
         if (window.__HE_EMOJI) return Promise.resolve(window.__HE_EMOJI);
         if (emojiLoadPromise) return emojiLoadPromise;
@@ -18983,22 +19093,43 @@ body.light-mode #heSearchEditMenu .he-search-max{color:rgba(131,24,67,.55)}
         // opening and scrolling stay smooth even with thousands of emojis.
         groups.forEach(function (g) {
             var h = document.createElement('h4'); h.textContent = g[0];
-            var grid = document.createElement('div'); grid.className = 'he-emoji-grid';
-            grid.dataset.emojis = g[1];
-            emojiScroll.appendChild(h); emojiScroll.appendChild(grid);
+            emojiScroll.appendChild(h);
+            /* v3.17: split each category into small grids (~160 emojis).
+               One giant grid (People & Body ~1,800) forced the browser
+               to paint thousands of glyphs while scrolling; small grids
+               let content-visibility skip everything off screen. */
+            var all = g[1].split(' ');
+            for (var s0 = 0; s0 < all.length; s0 += 160) {
+                var grid = document.createElement('div'); grid.className = 'he-emoji-grid';
+                grid.dataset.emojis = all.slice(s0, s0 + 160).join(' ');
+                emojiScroll.appendChild(grid);
+            }
         });
         var fill = function (grid) {
             if (!grid.dataset.emojis) return;
             var list = grid.dataset.emojis.split(' ');
             delete grid.dataset.emojis;
-            var frag = document.createDocumentFragment();
-            list.forEach(function (em) {
-                var b = document.createElement('button');
-                b.type = 'button'; b.textContent = em; b.title = em;
-                b.setAttribute('aria-label', em);
-                frag.appendChild(b);
-            });
-            grid.appendChild(frag);
+            /* v3.17: fill in small slices between frames. One category
+               (People & Body with skin tones) is ~1,800 buttons; building
+               it in one go froze scrolling. Height is reserved up front
+               so the scroll position never jumps while slices land. */
+            var cols = Math.max(4, Math.floor((emojiScroll.clientWidth - 20) / 46)) || 8;
+            grid.style.minHeight = (Math.ceil(list.length / cols) * 46) + 'px';
+            var i = 0;
+            var slice = function () {
+                var frag = document.createDocumentFragment();
+                var end = Math.min(list.length, i + 220);
+                for (; i < end; i++) {
+                    var b = document.createElement('button');
+                    b.type = 'button'; b.textContent = list[i];
+                    b.setAttribute('aria-label', list[i]);
+                    frag.appendChild(b);
+                }
+                grid.appendChild(frag);
+                if (i < list.length) requestAnimationFrame(slice);
+                else grid.style.minHeight = '';
+            };
+            slice();
         };
         if ('IntersectionObserver' in window) {
             var io = new IntersectionObserver(function (entries) {
@@ -19042,6 +19173,12 @@ body.light-mode #heSearchEditMenu .he-search-max{color:rgba(131,24,67,.55)}
     function toggleEmojiPanel(btn) {
         if (!emojiPanel) return;
         if (emojiPanelOpen()) { hideEmojiPanel(); return; }
+        /* v3.17: the reels carousel repainting behind the panel made
+           emoji scrolling lag; pause it while the panel is open. */
+        if (typeof isFeedPaused !== 'undefined' && !isFeedPaused &&
+            typeof stopFeedAutoScroll === 'function') {
+            try { stopFeedAutoScroll(); emojiPausedFeed = true; } catch (e) {}
+        }
         emojiPanel.classList.add('active');
         positionEmojiPanel(btn);
         if (emojiBuilt) { refreshEmojiRecents(); return; }
@@ -19066,7 +19203,10 @@ body.light-mode #heSearchEditMenu .he-search-max{color:rgba(131,24,67,.55)}
     }
     if (emojiScroll) {
         emojiScroll.addEventListener('pointerdown', function (e) {
-            if (e.pointerType === 'touch') e.preventDefault(); // keep input focus/selection; panel scroll is unaffected
+            // Mouse only: keep input focus/selection. Touch must stay free
+            // for native scrolling (the read-only hold already keeps the
+            // keyboard down on the phone).
+            if (e.pointerType === 'mouse') e.preventDefault();
         });
         emojiScroll.addEventListener('click', function (e) {
             var b = e.target && e.target.closest ? e.target.closest('button') : null;
