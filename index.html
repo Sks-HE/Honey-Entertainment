@@ -18574,6 +18574,43 @@ const prevWrap = document.createElement("div");
 .he-emoji-grid button:focus-visible{outline:2px solid rgba(255,176,66,.8);outline-offset:-2px;background:rgba(255,170,60,.18)}
 #heEmojiLoading{color:rgba(255,217,160,.85)}
 }
+/* Emoji bar only (v3.16): scroll up-down only, never left-right; panel and
+   bar colours follow the site mood (Honey as before, Dark white, Light
+   rose-white). Nothing outside the emoji bar/panel is touched. */
+#heEmojiPanel{max-width:calc(100vw - 16px);touch-action:pan-y}
+#heEmojiScroll{overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y;box-sizing:border-box;width:100%}
+#heEmojiScroll h4,.he-emoji-grid{box-sizing:border-box;max-width:100%}
+.he-emoji-grid{overflow:hidden;overflow:clip}
+.he-emoji-grid button{min-width:0}
+/* Dark mood: white panel and bar */
+body.dark-mode #heEmojiPanel{background:#ffffff;border-color:rgba(0,0,0,.14);box-shadow:0 24px 60px rgba(0,0,0,.45)}
+body.dark-mode #heEmojiPanel::before{background:linear-gradient(90deg,transparent,rgba(0,0,0,.20),transparent)}
+body.dark-mode #heEmojiTail,body.dark-mode #heEmojiPanel.above #heEmojiTail{background:#ffffff;border-left-color:rgba(0,0,0,.14);border-top-color:rgba(0,0,0,.14)}
+body.dark-mode #heEmojiScroll{scrollbar-color:rgba(0,0,0,.30) transparent}
+body.dark-mode #heEmojiScroll::-webkit-scrollbar-thumb{background:rgba(0,0,0,.30)}
+body.dark-mode #heEmojiScroll h4{color:#525252;background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(255,255,255,.90));border-bottom-color:rgba(0,0,0,.08)}
+body.dark-mode .he-emoji-grid button:hover{background:rgba(0,0,0,.07)}
+body.dark-mode .he-emoji-grid button:active{background:rgba(0,0,0,.12)}
+body.dark-mode #heEmojiLoading{color:#525252}
+body.dark-mode #heSearchEditMenu{background:#ffffff;border-color:rgba(0,0,0,.14);box-shadow:0 18px 50px rgba(0,0,0,.40)}
+body.dark-mode #heSearchEditMenu button{color:#1a1a1a}
+body.dark-mode #heSearchEditMenu button:hover,body.dark-mode #heSearchEditMenu button:active{background:rgba(0,0,0,.07);color:#1a1a1a}
+body.dark-mode #heSearchEditMenu .he-search-max{color:rgba(0,0,0,.50)}
+/* Light (white) mood: soft rose-white panel and bar */
+body.light-mode #heEmojiPanel{background:linear-gradient(165deg,#fff7fa,#ffffff 60%);border-color:rgba(219,39,119,.28);box-shadow:0 24px 60px rgba(219,39,119,.22),0 4px 18px rgba(0,0,0,.10)}
+body.light-mode #heEmojiPanel::before{background:linear-gradient(90deg,transparent,rgba(219,39,119,.75),transparent)}
+body.light-mode #heEmojiTail{background:#fff7fa;border-left-color:rgba(219,39,119,.28);border-top-color:rgba(219,39,119,.28)}
+body.light-mode #heEmojiPanel.above #heEmojiTail{background:#ffffff}
+body.light-mode #heEmojiScroll{scrollbar-color:rgba(219,39,119,.40) transparent}
+body.light-mode #heEmojiScroll::-webkit-scrollbar-thumb{background:rgba(219,39,119,.40)}
+body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180deg,rgba(255,247,250,.97),rgba(255,255,255,.90));border-bottom-color:rgba(219,39,119,.16)}
+body.light-mode .he-emoji-grid button:hover{background:rgba(219,39,119,.10)}
+body.light-mode .he-emoji-grid button:active{background:rgba(219,39,119,.16)}
+body.light-mode #heEmojiLoading{color:#9d174d}
+body.light-mode #heSearchEditMenu{background:linear-gradient(160deg,#fff7fa,#ffffff);border-color:rgba(219,39,119,.28);box-shadow:0 18px 50px rgba(219,39,119,.20)}
+body.light-mode #heSearchEditMenu button{color:#1a1a1a}
+body.light-mode #heSearchEditMenu button:hover,body.light-mode #heSearchEditMenu button:active{background:rgba(219,39,119,.10);color:#9d174d}
+body.light-mode #heSearchEditMenu .he-search-max{color:rgba(131,24,67,.55)}
 </style>
 <div id="heCoverFsOverlay" role="dialog" aria-modal="true" aria-label="Cover Photo">
     <img id="heCoverFsImg" src="" alt="Cover Photo" draggable="false">
@@ -18875,6 +18912,46 @@ const prevWrap = document.createElement("div");
     var emojiScroll = document.getElementById('heEmojiScroll');
     var emojiTail = document.getElementById('heEmojiTail');
     var emojiLoadPromise = null, emojiBuilt = false;
+    // Recently used emojis (v3.16): kept on this device only, shown first.
+    var EMOJI_RECENT_KEY = 'he_emoji_recent_v1', EMOJI_RECENT_MAX = 32;
+    var emojiRecentHead = null, emojiRecentGrid = null;
+    function getEmojiRecents() {
+        try {
+            var list = JSON.parse(localStorage.getItem(EMOJI_RECENT_KEY) || '[]');
+            if (!Array.isArray(list)) return [];
+            return list.filter(function (e) { return typeof e === 'string' && e; }).slice(0, EMOJI_RECENT_MAX);
+        } catch (e) { return []; }
+    }
+    function refreshEmojiRecents() {
+        if (!emojiRecentHead || !emojiRecentGrid) return;
+        var list = getEmojiRecents();
+        emojiRecentHead.textContent = isBN() ? 'সাম্প্রতিক' : 'Recent';
+        var show = list.length > 0;
+        emojiRecentHead.style.display = show ? '' : 'none';
+        emojiRecentGrid.style.display = show ? '' : 'none';
+        emojiRecentGrid.textContent = '';
+        if (!show) return;
+        var frag = document.createDocumentFragment();
+        list.forEach(function (em) {
+            var b = document.createElement('button');
+            b.type = 'button'; b.textContent = em; b.title = em;
+            b.setAttribute('aria-label', em);
+            frag.appendChild(b);
+        });
+        emojiRecentGrid.appendChild(frag);
+    }
+    function addEmojiRecent(em) {
+        if (!em) return;
+        var list = getEmojiRecents().filter(function (e) { return e !== em; });
+        list.unshift(em);
+        list = list.slice(0, EMOJI_RECENT_MAX);
+        try { localStorage.setItem(EMOJI_RECENT_KEY, JSON.stringify(list)); } catch (e) {}
+        if (emojiScroll) {
+            var keepTop = emojiScroll.scrollTop;
+            refreshEmojiRecents();
+            emojiScroll.scrollTop = keepTop;
+        }
+    }
     function emojiPanelOpen() { return !!(emojiPanel && emojiPanel.classList.contains('active')); }
     function hideEmojiPanel() { if (emojiPanel) emojiPanel.classList.remove('active'); maybeReleaseKeyboard(); }
     function loadEmojiData() {
@@ -18896,6 +18973,12 @@ const prevWrap = document.createElement("div");
         if (emojiBuilt || !emojiScroll) return;
         emojiBuilt = true;
         emojiScroll.textContent = '';
+        emojiRecentHead = document.createElement('h4');
+        emojiRecentGrid = document.createElement('div');
+        emojiRecentGrid.className = 'he-emoji-grid';
+        emojiScroll.appendChild(emojiRecentHead);
+        emojiScroll.appendChild(emojiRecentGrid);
+        refreshEmojiRecents();
         // Chunk-render one category at a time as it nears the viewport, so
         // opening and scrolling stay smooth even with thousands of emojis.
         groups.forEach(function (g) {
@@ -18961,7 +19044,7 @@ const prevWrap = document.createElement("div");
         if (emojiPanelOpen()) { hideEmojiPanel(); return; }
         emojiPanel.classList.add('active');
         positionEmojiPanel(btn);
-        if (emojiBuilt) return;
+        if (emojiBuilt) { refreshEmojiRecents(); return; }
         if (emojiScroll) {
             emojiScroll.textContent = '';
             var ld = document.createElement('div');
@@ -18998,6 +19081,7 @@ const prevWrap = document.createElement("div");
             focusSearch(); // read-only-held on phone: caret moves, keyboard stays down
             try { inp.setSelectionRange(a + b.textContent.length, a + b.textContent.length); } catch (err) {}
             inp.dispatchEvent(new Event('input', { bubbles: true }));
+            addEmojiRecent(b.textContent);
         });
     }
     document.addEventListener('keydown', function (e) {
