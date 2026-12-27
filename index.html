@@ -9203,17 +9203,25 @@ body.light-mode #heNewYearBanner {
     50% { transform: translateX(-50%) scale(1.038); }
 }
 @media (max-width: 520px) {
+    /* v3.11: on phone widths the whole countdown, milliseconds included, must
+       fit inside the glass bar; before, the bar was capped at 100vw-84px with
+       overflow hidden, so the milliseconds at the right end were clipped away */
     #heNewYearBanner {
         bottom: 14px;
-        padding: 8px 15px;
-        max-width: calc(100vw - 84px);
+        padding: 8px 12px;
+        max-width: calc(100vw - 20px);
     }
     #heNewYearText {
-        font-size: 12px;
+        font-size: 11.5px;
+        letter-spacing: 0.3px;
+        white-space: nowrap;
     }
     #heNewYearBanner .he-ny-timer {
-        font-size: 11px;
-        padding: 2px 10px;
+        font-size: min(11px, 3vw);
+        padding: 2px 9px;
+        letter-spacing: 0;
+        white-space: nowrap;
+        max-width: 100%;
     }
 }
 </style>
@@ -18732,12 +18740,14 @@ const prevWrap = document.createElement("div");
         var sel = (window.getSelection ? window.getSelection().toString().trim() : '');
         if (t && t.closest && t.closest('.post-caption') && sel.length > 0) return;
         e.preventDefault(); e.stopPropagation();
-        if (touch) return; // touch long-press: menu comes only after the full 5 seconds
+        if (touch) { touch.ctxAt = Date.now(); return; } // touch long-press: menu comes only after the full 5 seconds
         showMenu('cover', e.clientX, e.clientY, false);
     }, true);
 
     // Mobile long-press. Passive listeners only: scrolling, taps, snow play
-    // and video controls are never touched. Movement or release cancels.
+    // and video controls are never touched. Release cancels; a real scroll or
+    // drag cancels; small finger drift during the 5 seconds does not (v3.11:
+    // the old 12px limit cancelled almost every real-finger hold).
     function cancelTouch() {
         if (touch && touch.timer) clearTimeout(touch.timer);
         touch = null;
@@ -18751,7 +18761,8 @@ const prevWrap = document.createElement("div");
         if (!inFs && !eligible()) return;
         if (target && target.closest && target.closest('.search-input, .he-input, .he-textarea, .he-font-search, .he-sec-input')) return;
         cancelTouch();
-        var rec = { x: t.clientX, y: t.clientY, timer: null, fired: false };
+        var rec = { x: t.clientX, y: t.clientY, sx: t.clientX, sy: t.clientY,
+                    scrollY: window.scrollY || 0, ctxAt: 0, timer: null, fired: false };
         touch = rec;
         rec.timer = setTimeout(function () {
             rec.fired = true;
@@ -18763,10 +18774,22 @@ const prevWrap = document.createElement("div");
     document.addEventListener('touchmove', function (e) {
         if (!touch || !e.touches || !e.touches.length) return;
         var t = e.touches[0];
-        if (Math.abs(t.clientX - touch.x) > 12 || Math.abs(t.clientY - touch.y) > 12) cancelTouch();
+        // tolerate natural finger drift; only a real drag/scroll (past 36px
+        // from where the finger landed) cancels the hold
+        if (Math.abs(t.clientX - touch.sx) > 36 || Math.abs(t.clientY - touch.sy) > 36) { cancelTouch(); return; }
+        touch.x = t.clientX; touch.y = t.clientY;
     }, { passive: true, capture: true });
     document.addEventListener('touchend', cancelTouch, { passive: true, capture: true });
-    document.addEventListener('touchcancel', cancelTouch, { passive: true, capture: true });
+    document.addEventListener('touchcancel', function () {
+        // Some Android browsers fire touchcancel right after the long-press
+        // contextmenu even though it was prevented and the finger is still
+        // down; ignore that artefact. Any other cancel ends the hold.
+        if (touch && touch.ctxAt && Date.now() - touch.ctxAt < 500) return;
+        cancelTouch();
+    }, { passive: true, capture: true });
+    window.addEventListener('scroll', function () {
+        if (touch && Math.abs((window.scrollY || 0) - touch.scrollY) > 10) cancelTouch();
+    }, { passive: true, capture: true });
 
     // A tap/click anywhere else closes the menu; the click that ends a
     // long-press must not fall through to whatever is underneath.
