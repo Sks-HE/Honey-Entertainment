@@ -2321,10 +2321,14 @@ setTxt("admBtnSaveRock", "Save Rock Song", "রক সং সেভ করুন
     setTxt("heUiTplCountLabel", "Templates (Select one, then press OK):", "টেমপ্লেট লিস্ট (সিলেক্ট করে OK চাপুন):");
  setTxt("heSearchTextAnimTitle", "✨ Search Placeholder Text Animation (30 Templates)", "✨ সার্চ প্লেসহোল্ডার টেক্সট অ্যানিমেশন (৩০টি)");
     setTxt("heBtnResetSearchTextAnim", "Reset Default", "ডিফল্ট রিসেট");
-    if (typeof renderHeFilterStylePanel === "function") renderHeFilterStylePanel();
-    if (typeof renderHeFiltersManager === "function") renderHeFiltersManager();
-    if (typeof renderHeDualBtnPanel === "function") renderHeDualBtnPanel();
-    if (typeof renderHeUiStylesPanel === "function") renderHeUiStylesPanel();
+    /* v3.17 loading: admin panels render when the dashboard is open,
+       not on every visitor's page load (open/tab-switch renders them) */
+    if (document.body.classList.contains("admin-panel-open")) {
+        if (typeof renderHeFilterStylePanel === "function") renderHeFilterStylePanel();
+        if (typeof renderHeFiltersManager === "function") renderHeFiltersManager();
+        if (typeof renderHeDualBtnPanel === "function") renderHeDualBtnPanel();
+        if (typeof renderHeUiStylesPanel === "function") renderHeUiStylesPanel();
+    }
 }
 
 document.addEventListener("DOMContentLoaded", () => {
