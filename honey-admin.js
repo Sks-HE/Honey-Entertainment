@@ -1301,7 +1301,9 @@ function applyHeAdminLanguageUI() {
 
     syncHeAdmQuickControls();
     refreshHeLockoutUI();
-    renderHeFontControls();
+    /* v3.17 loading: the font list (hundreds of options) builds when the
+       dashboard/fonts tab opens, not on every visitor's load. */
+    if (document.body.classList.contains("admin-panel-open")) renderHeFontControls();
     applyHeFontsToSite();
 }
 function extractYtIdSmart(input) {
@@ -1546,6 +1548,11 @@ function openHeAdminDashboard() {
     runSafe("populateAdminControls", populateAdminControls);
     runSafe("heFetchGlobalAnalytics", heFetchGlobalAnalytics);
     runSafe("renderHeSingleVideoAdminPreviews", renderHeSingleVideoAdminPreviews);
+    /* v3.17: panels that used to render at boot now render on open */
+    if (typeof renderHeRockAdminLivePreview === "function") runSafe("renderHeRockAdminLivePreview", renderHeRockAdminLivePreview);
+    if (typeof renderHeFilterStylePanel === "function") runSafe("renderHeFilterStylePanel", renderHeFilterStylePanel);
+    if (typeof renderHeDualBtnPanel === "function") runSafe("renderHeDualBtnPanel", renderHeDualBtnPanel);
+    if (typeof renderHeUiStylesPanel === "function") runSafe("renderHeUiStylesPanel", renderHeUiStylesPanel);
 }
 function closeHeAdminDashboard() {
     const modal = document.getElementById("heAdminDashboardModal");
@@ -3017,8 +3024,11 @@ if (typeof originalFeedData !== "undefined") {
     const rkNewEl = document.getElementById("admRockIsNewToggle");
     if (rkNewEl) rkNewEl.checked = Boolean(cfg.rockIsNew);
     if (typeof renderRockSongSection === "function") renderRockSongSection();
-    if (typeof renderHeRockAdminLivePreview === "function") renderHeRockAdminLivePreview();
-    if (typeof renderHeSingleVideoAdminPreviews === "function") renderHeSingleVideoAdminPreviews();
+    /* v3.17 loading: admin-only previews render when the dashboard is
+       open, not on every visitor's page load (they render on open). */
+    const heAdmOpen317 = document.body.classList.contains("admin-panel-open");
+    if (heAdmOpen317 && typeof renderHeRockAdminLivePreview === "function") renderHeRockAdminLivePreview();
+    if (heAdmOpen317 && typeof renderHeSingleVideoAdminPreviews === "function") renderHeSingleVideoAdminPreviews();
     if (window.galleryItems) {
         const delPhotos = new Set(cfg.deletedPhotos || []);
         const edPhotos = (cfg.editedPhotos && typeof cfg.editedPhotos === "object") ? cfg.editedPhotos : {};
@@ -3062,18 +3072,25 @@ if (typeof originalFeedData !== "undefined") {
     if (actName && (cfg.siteNameLine1 || cfg.siteNameLine2)) {
         actName.innerHTML = `${cfg.siteNameLine1 || "HONEY"}<br>${cfg.siteNameLine2 || "ENTERTAINMENT"}`;
     }
-    try { if (typeof renderHeActivityLog === "function") renderHeActivityLog(); } catch (e) { try { console.error("renderHeActivityLog failed", e); } catch (e2) {} }
-    try { if (typeof renderHeRecycleBin === "function") renderHeRecycleBin(); } catch (e) { try { console.error("renderHeRecycleBin failed", e); } catch (e2) {} }
+    /* v3.17 loading: activity log / recycle bin render on their tab,
+       not at boot (switchHeAdminTab already renders them). */
+    if (heAdmOpen317) {
+        try { if (typeof renderHeActivityLog === "function") renderHeActivityLog(); } catch (e) { try { console.error("renderHeActivityLog failed", e); } catch (e2) {} }
+        try { if (typeof renderHeRecycleBin === "function") renderHeRecycleBin(); } catch (e) { try { console.error("renderHeRecycleBin failed", e); } catch (e2) {} }
+    }
     applyHeFontsToSite();
     if (typeof applyHeDynamicFilterBar === "function") applyHeDynamicFilterBar();
     if (typeof applyHeDualButtonStyle === "function") applyHeDualButtonStyle();
     if (typeof applyHeUiStylesToSite === "function") applyHeUiStylesToSite();
     if (typeof applyHeUiStylesToSite === "function") applyHeUiStylesToSite();
-    if (typeof renderHeFilterStylePanel === "function") renderHeFilterStylePanel();
-    if (typeof renderHeDualBtnPanel === "function") renderHeDualBtnPanel();
-    if (typeof renderHeUiStylesPanel === "function") renderHeUiStylesPanel();
+    /* v3.17 loading: admin style panels render on their tab / on open. */
+    if (heAdmOpen317) {
+        if (typeof renderHeFilterStylePanel === "function") renderHeFilterStylePanel();
+        if (typeof renderHeDualBtnPanel === "function") renderHeDualBtnPanel();
+        if (typeof renderHeUiStylesPanel === "function") renderHeUiStylesPanel();
+        refreshOpenHePreviews();
+    }
     if (typeof window._heObservePerfCards === "function") window._heObservePerfCards();
-    refreshOpenHePreviews();
 }
 function normalizeHeConfig(raw) {
     const r = (raw && typeof raw === "object") ? raw : {};
@@ -6207,8 +6224,11 @@ setTxt("heBinPinLbl", isBN ? "অ্যাডমিন পিন" : "Admin PIN")
     setTxt("heBinDetailPurgeBtn", isBN ? "🗑️ চিরতরে ডিলিট" : "🗑️ Delete Forever");
     setTxt("heBinDetailCloseBtn", isBN ? "বন্ধ করুন" : "Close");
 
-    renderHeActivityLog();
-    renderHeRecycleBin();
+    /* v3.17 loading: log/bin render on their tab, not at boot */
+    if (document.body.classList.contains("admin-panel-open")) {
+        renderHeActivityLog();
+        renderHeRecycleBin();
+    }
 }
 /* ===== AUTO-CLOSE ADMIN PANEL & PIN MODAL AFTER 5 MINUTES AWAY ===== */
 const HE_ADMIN_LEAVE_GRACE_MS = 5 * 60 * 1000;
