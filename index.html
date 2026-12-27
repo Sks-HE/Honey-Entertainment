@@ -18550,6 +18550,30 @@ const prevWrap = document.createElement("div");
 #heSearchEditMenu{z-index:100063}
 #heSearchEditMenu button,.he-emoji-grid button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 @media (max-width:520px){#heSearchEditMenu button{padding:8px 7px;font-size:12.5px;gap:3px}#heSearchEditMenu .he-search-max{font-size:8.5px}}
+/* Emoji picker, laptop/desktop polish (v3.15): phone keeps the v3.14 look
+   exactly; wider screens get a balanced professional panel. */
+@media (min-width:761px){
+#heSearchEditMenu{padding:6px;border-radius:14px;background:linear-gradient(160deg,rgba(34,29,24,.97),rgba(18,17,20,.97));border-color:rgba(255,176,66,.28);box-shadow:0 20px 55px rgba(60,32,0,.45),inset 0 1px 0 rgba(255,255,255,.09)}
+#heSearchEditMenu button{padding:9px 13px;border-radius:9px;transition:background .13s ease,color .13s ease}
+#heSearchEditMenu button:hover{background:rgba(255,170,60,.18);color:#ffd9a0}
+#heEmojiPanel{width:416px;height:min(56vh,448px);border-radius:16px;background:linear-gradient(165deg,rgba(46,36,26,.98),rgba(21,18,22,.98) 58%);border:1px solid rgba(255,176,66,.30);box-shadow:0 28px 70px rgba(60,32,0,.50),0 4px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.10);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#heEmojiPanel::before{content:"";position:absolute;top:0;left:18px;right:18px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(255,176,66,.85),transparent);pointer-events:none}
+#heEmojiTail{background:rgba(24,20,17,.98);border-left-color:rgba(255,176,66,.30);border-top-color:rgba(255,176,66,.30)}
+#heEmojiPanel.above #heEmojiTail{background:rgba(18,17,20,.98)}
+#heEmojiScroll{padding:8px 8px 14px 12px;scrollbar-width:thin;scrollbar-color:rgba(255,176,66,.45) transparent}
+#heEmojiScroll::-webkit-scrollbar{width:10px}
+#heEmojiScroll::-webkit-scrollbar-track{background:transparent;margin:8px 0}
+#heEmojiScroll::-webkit-scrollbar-thumb{background:rgba(255,176,66,.55);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
+#heEmojiScroll::-webkit-scrollbar-thumb:hover{background:rgba(255,176,66,.65);background-clip:padding-box}
+#heEmojiScroll h4{position:sticky;top:0;z-index:1;margin:14px 2px 7px;padding:7px 6px 6px;font-size:11px;letter-spacing:1.1px;color:#f2b25c;background:linear-gradient(180deg,rgba(30,25,20,.97),rgba(24,20,17,.88));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid rgba(255,176,66,.16);border-radius:0 0 8px 8px}
+#heEmojiScroll h4:first-child{margin-top:4px}
+.he-emoji-grid{grid-template-columns:repeat(8,1fr);gap:2px}
+.he-emoji-grid button{height:44px;padding:0;border-radius:11px;font-size:26px;line-height:44px;transition:background .12s ease,transform .12s ease}
+.he-emoji-grid button:hover{background:rgba(255,170,60,.18);transform:scale(1.14)}
+.he-emoji-grid button:active{background:rgba(255,170,60,.28);transform:scale(.96)}
+.he-emoji-grid button:focus-visible{outline:2px solid rgba(255,176,66,.8);outline-offset:-2px;background:rgba(255,170,60,.18)}
+#heEmojiLoading{color:rgba(255,217,160,.85)}
+}
 </style>
 <div id="heCoverFsOverlay" role="dialog" aria-modal="true" aria-label="Cover Photo">
     <img id="heCoverFsImg" src="" alt="Cover Photo" draggable="false">
@@ -18912,6 +18936,18 @@ const prevWrap = document.createElement("div");
         var left = Math.max(8, Math.min(r.left + r.width / 2 - pw / 2, window.innerWidth - pw - 8));
         var below = r.bottom + 10;
         var above = below + ph > window.innerHeight - 8 && r.top - ph - 10 >= 8;
+        if (window.innerWidth > 760) {
+            // v3.15 (laptop): never let the panel slide over the bar/search
+            // box. Pick the side with more room; if neither side fits the
+            // full height, shrink the panel to the room available.
+            emojiPanel.style.height = '';
+            ph = emojiPanel.offsetHeight;
+            var roomBelow = window.innerHeight - r.bottom - 18;
+            var roomAbove = r.top - 18;
+            above = roomBelow < ph && roomAbove > roomBelow;
+            var room = above ? roomAbove : roomBelow;
+            if (ph > room) { emojiPanel.style.height = Math.max(240, room) + 'px'; ph = emojiPanel.offsetHeight; }
+        }
         emojiPanel.classList.toggle('above', above);
         emojiPanel.style.left = left + 'px';
         emojiPanel.style.top = (above ? r.top - ph - 10 : Math.min(below, window.innerHeight - ph - 8)) + 'px';
