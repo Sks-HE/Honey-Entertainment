@@ -9053,7 +9053,11 @@ body.he-winter-on .search-wrapper #heSearchTypingText * {
     left: 0;
     top: 0;
     pointer-events: auto;
-    touch-action: pan-y;
+    /* v3.12: pan-y let the page scroll steal a finger lifting snow upward
+       (pointercancel dropped the scoop on phones); the strip is a thin snow
+       band, so the finger belongs to the snow while it is on it */
+    touch-action: none;
+    -webkit-touch-callout: none;
     cursor: grab;
     -webkit-tap-highlight-color: transparent;
     -webkit-user-select: none;
@@ -18513,7 +18517,7 @@ const prevWrap = document.createElement("div");
 <style id="heCoverFsStyle">
 #heCoverFsOverlay{position:fixed;inset:0;z-index:100050;background:#000;display:none;align-items:center;justify-content:center;overflow:hidden;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #heCoverFsOverlay.active{display:flex}
-#heCoverFsOverlay img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;pointer-events:none;-webkit-user-drag:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#heCoverFsOverlay img{width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;object-position:center;display:block;pointer-events:none;-webkit-user-drag:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #heCoverFsClose{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;z-index:2;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.45);color:#fff;font-size:22px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #heCoverFsClose:hover{background:rgba(0,0,0,.7)}
 #heCoverMenu{position:fixed;z-index:100060;min-width:210px;max-width:min(86vw,320px);padding:6px;border-radius:14px;background:rgba(18,18,22,.96);border:1px solid rgba(255,255,255,.16);box-shadow:0 18px 50px rgba(0,0,0,.55);display:none;font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -18522,12 +18526,18 @@ const prevWrap = document.createElement("div");
 #heCoverMenu button{display:flex;align-items:center;justify-content:space-between;gap:18px;width:100%;padding:11px 13px;border:0;border-radius:9px;background:transparent;color:#fff;font:inherit;font-size:14.5px;font-weight:600;text-align:left;cursor:pointer}
 #heCoverMenu button:hover,#heCoverMenu button:active{background:rgba(255,255,255,.12)}
 #heCoverMenu .he-cover-menu-key{font-size:11px;font-weight:700;letter-spacing:.4px;color:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.25);border-radius:5px;padding:1px 6px;flex:none}
+#heSearchEditMenu{position:fixed;z-index:100061;display:none;align-items:center;gap:2px;max-width:calc(100vw - 16px);padding:5px;border-radius:13px;background:rgba(18,18,22,.96);border:1px solid rgba(255,255,255,.16);box-shadow:0 18px 50px rgba(0,0,0,.55);font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#heSearchEditMenu.active{display:flex;animation:heCoverMenuIn .14s ease-out}
+#heSearchEditMenu button{display:flex;align-items:center;gap:5px;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:#fff;font:inherit;font-size:13.5px;font-weight:600;white-space:nowrap;cursor:pointer}
+#heSearchEditMenu button:hover,#heSearchEditMenu button:active{background:rgba(255,255,255,.12)}
+#heSearchEditMenu .he-search-max{font-size:9.5px;font-weight:700;letter-spacing:.3px;color:rgba(255,255,255,.55)}
 </style>
 <div id="heCoverFsOverlay" role="dialog" aria-modal="true" aria-label="Cover Photo">
     <img id="heCoverFsImg" src="" alt="Cover Photo" draggable="false">
     <button type="button" id="heCoverFsClose" aria-label="Back" title="Back (Esc)">&#10005;</button>
 </div>
 <div id="heCoverMenu" role="menu"><button type="button" id="heCoverMenuBtn" role="menuitem"></button></div>
+<div id="heSearchEditMenu" role="menu"></div>
 <script id="heCoverFsScript">
 (function () {
     'use strict';
@@ -18543,6 +18553,8 @@ const prevWrap = document.createElement("div");
     var menuMode = null;           // 'cover' | 'back' | null
     var touch = null;              // active touch tracking {x,y,timer,fired}
     var suppressNextClick = false;
+    var snowTouch = false;         // a finger is down on snow (play surface)
+    var searchMenu = document.getElementById('heSearchEditMenu');
 
     function isBN() { return (typeof currentLang !== 'undefined' && currentLang === 'BN'); }
     function isOpen() { return overlay.classList.contains('active'); }
@@ -18612,6 +18624,153 @@ const prevWrap = document.createElement("div");
     }
     function eligible() {
         return coverFsEnabled() && !isOpen() && !isBlockedState() && !!currentPage() && adminCoverSet() && !!currentCoverUrl();
+    }
+
+    // v3.12: the cover menu belongs ONLY where the cover photo actually
+    // shows: inside the fixed bottom cover layer's area (below its faded
+    // top edge) and not on top of any other element. The logo, buttons,
+    // collection photos, snow, the glass bar, headings, text — everything
+    // else keeps the old disabled response exactly as before v3.9.
+    var COVER_BLOCKED = 'a,button,input,textarea,select,img,video,iframe,svg,path,h1,h2,h3,h4,h5,h6,p,span,' +
+        '.collection-card,.feed-item,.post-caption,.social-box,.custom-logo-placeholder,.search-container,' +
+        '.filter-bar,.he-dual-switch-shell,.thank-you-bar,.menu-container,.back-to-top-btn,.he-sn-strip,' +
+        '.he-sn-item,#heNewYearBanner,.menu-btn,.filter-btn,.btn-premium,.he-admin-card';
+    function isSnowTarget(t) {
+        return !!(t && t.closest && t.closest('.he-sn-strip, .he-sn-item'));
+    }
+    function snowHolding() {
+        return document.documentElement.classList.contains('he-snow-holding');
+    }
+    function isCoverPoint(t, x, y) {
+        if (!t || !t.closest) return false;
+        if (isSnowTarget(t)) return false;
+        var wrap = document.querySelector('.bottom-cover-photo-wrap');
+        if (!wrap) return false;
+        var r = wrap.getBoundingClientRect();
+        if (x < r.left || x > r.right || y < r.top + r.height * 0.12 || y > r.bottom) return false;
+        if (t.closest(COVER_BLOCKED)) return false;
+        var oc = t.closest('[onclick]');
+        if (oc && oc !== document.body) return false;
+        return /^(BODY|DIV|SECTION|FOOTER|MAIN|HEADER)$/.test(t.tagName || '');
+    }
+    function eligibleAt(t, x, y) {
+        return eligible() && isCoverPoint(t, x, y);
+    }
+
+    // ---- Search typing area: Paste / Copy / Cut / Select All bar (v3.12) ----
+    // Only on the search input itself, at the exact pressed spot. Paste is
+    // capped at 50 characters. The browser's own menu never appears.
+    function searchInputEl() { return document.getElementById('searchInput'); }
+    function isSearchTarget(t) {
+        var inp = searchInputEl();
+        return !!(inp && t === inp);
+    }
+    function hideSearchMenu() { if (searchMenu) searchMenu.classList.remove('active'); }
+    function searchMenuOpen() { return !!(searchMenu && searchMenu.classList.contains('active')); }
+    function showSearchMenu(x, y) {
+        if (!searchMenu) return;
+        hideMenu();
+        var labels = isBN()
+            ? [['paste', 'পেস্ট'], ['copy', 'কপি'], ['cut', 'কাট'], ['all', 'সব সিলেক্ট করুন']]
+            : [['paste', 'Paste'], ['copy', 'Copy'], ['cut', 'Cut'], ['all', 'Select All']];
+        searchMenu.textContent = '';
+        labels.forEach(function (pair) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.setAttribute('role', 'menuitem');
+            b.dataset.act = pair[0];
+            var span = document.createElement('span');
+            span.textContent = pair[1];
+            b.appendChild(span);
+            if (pair[0] === 'paste') {
+                var mx = document.createElement('span');
+                mx.className = 'he-search-max';
+                mx.textContent = 'max 50';
+                b.appendChild(mx);
+            }
+            b.setAttribute('title', pair[1]);
+            b.addEventListener('click', function (e) {
+                e.preventDefault(); e.stopPropagation();
+                hideSearchMenu();
+                doSearchEdit(pair[0]);
+            });
+            searchMenu.appendChild(b);
+        });
+        searchMenu.classList.add('active');
+        var w = searchMenu.offsetWidth, h = searchMenu.offsetHeight;
+        searchMenu.style.left = Math.max(8, Math.min(x, window.innerWidth - w - 8)) + 'px';
+        searchMenu.style.top = Math.max(8, Math.min(y, window.innerHeight - h - 8)) + 'px';
+    }
+    function insertIntoSearch(text) {
+        var inp = searchInputEl(); if (!inp) return;
+        var ins = String(text == null ? '' : text).slice(0, 50); // paste cap: max 50
+        inp.focus();
+        var a = (typeof inp.selectionStart === 'number') ? inp.selectionStart : inp.value.length;
+        var b = (typeof inp.selectionEnd === 'number') ? inp.selectionEnd : inp.value.length;
+        inp.value = inp.value.slice(0, a) + ins + inp.value.slice(b);
+        try { inp.setSelectionRange(a + ins.length, a + ins.length); } catch (e) {}
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    function copySearchText(text) {
+        var done = function () {};
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, function () { legacyCopy(text); });
+        } else legacyCopy(text);
+    }
+    function legacyCopy(text) {
+        var inp = searchInputEl(); if (!inp) return;
+        var a = inp.selectionStart, b = inp.selectionEnd, v = inp.value;
+        inp.focus();
+        if (text !== v.slice(a, b)) { inp.value = text; inp.select(); }
+        try { document.execCommand('copy'); } catch (e) {}
+        if (inp.value !== v) { inp.value = v; }
+        try { inp.setSelectionRange(a, b); } catch (e) {}
+    }
+    function doSearchEdit(act) {
+        var inp = searchInputEl(); if (!inp) return;
+        var a = (typeof inp.selectionStart === 'number') ? inp.selectionStart : 0;
+        var b = (typeof inp.selectionEnd === 'number') ? inp.selectionEnd : 0;
+        var sel = inp.value.slice(a, b);
+        if (act === 'all') {
+            inp.focus();
+            try { inp.setSelectionRange(0, inp.value.length); } catch (e) { inp.select(); }
+            return;
+        }
+        if (act === 'copy') { copySearchText(sel || inp.value); inp.focus(); return; }
+        if (act === 'cut') {
+            var cutText = sel || inp.value;
+            copySearchText(cutText);
+            inp.focus();
+            if (sel) {
+                inp.value = inp.value.slice(0, a) + inp.value.slice(b);
+                try { inp.setSelectionRange(a, a); } catch (e) {}
+            } else inp.value = '';
+            inp.dispatchEvent(new Event('input', { bubbles: true }));
+            return;
+        }
+        if (act === 'paste') {
+            if (navigator.clipboard && navigator.clipboard.readText) {
+                navigator.clipboard.readText().then(function (txt) { insertIntoSearch(txt); },
+                    function () { legacyPaste(); });
+            } else legacyPaste();
+        }
+    }
+    function legacyPaste() {
+        var inp = searchInputEl(); if (!inp) return;
+        inp.focus();
+        var before = inp.value;
+        try {
+            if (document.execCommand('paste') && inp.value !== before) {
+                // enforce the same 50-character cap on what was just pasted
+                var a = (typeof inp.selectionStart === 'number') ? inp.selectionStart : inp.value.length;
+                var added = inp.value.length - before.length;
+                if (added > 50) {
+                    inp.value = inp.value.slice(0, a - (added - 50)) + inp.value.slice(a);
+                    try { inp.setSelectionRange(a - (added - 50), a - (added - 50)); } catch (e) {}
+                }
+                inp.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        } catch (e) {}
     }
 
     function hideMenu() { menu.classList.remove('active'); menuMode = null; }
@@ -18714,6 +18873,7 @@ const prevWrap = document.createElement("div");
         window.handleUniversalBackAction = function () {
             if (isOpen()) { closeCover(); return true; }
             if (menuOpen()) { hideMenu(); return true; }
+            if (searchMenuOpen()) { hideSearchMenu(); return true; }
             return origBack();
         };
     }
@@ -18728,17 +18888,28 @@ const prevWrap = document.createElement("div");
     // away and our menu shows instead; everywhere else nothing changes.
     document.addEventListener('contextmenu', function (e) {
         var t = e.target;
-        if (t && t.closest && t.closest('#heCoverMenu')) { e.preventDefault(); return; }
+        if (t && t.closest && t.closest('#heCoverMenu, #heSearchEditMenu')) { e.preventDefault(); return; }
         if (isOpen()) {
             e.preventDefault(); e.stopPropagation();
             showMenu('back', e.clientX, e.clientY, isDesktopPointer(e));
             return;
         }
-        if (!eligible()) return; // old behaviour: disabled toast, browser menu blocked
-        // Keep the existing exceptions: typing fields and selected caption text.
-        if (t && t.closest && t.closest('.search-input, .he-input, .he-textarea, .he-font-search, .he-sec-input')) return;
-        var sel = (window.getSelection ? window.getSelection().toString().trim() : '');
-        if (t && t.closest && t.closest('.post-caption') && sel.length > 0) return;
+        // Search typing area only: our Paste/Copy/Cut/Select All bar instead
+        // of the browser menu (touch long-press shows it from the timer too).
+        if (isSearchTarget(t)) {
+            e.preventDefault(); e.stopPropagation();
+            if (touch && touch.search) { touch.ctxAt = Date.now(); return; }
+            showSearchMenu(e.clientX, e.clientY);
+            return;
+        }
+        // Snow play: a contextmenu fired while a finger is gathering/carrying
+        // snow must not interrupt the drag (on phones it cancelled the
+        // pointer and dropped the scoop). Swallow it silently, no toast.
+        if (isSnowTarget(t) && (snowTouch || snowHolding())) {
+            e.preventDefault(); e.stopPropagation();
+            return;
+        }
+        if (!eligibleAt(t, e.clientX, e.clientY)) return; // old behaviour: disabled toast, browser menu blocked
         e.preventDefault(); e.stopPropagation();
         if (touch) { touch.ctxAt = Date.now(); return; } // touch long-press: menu comes only after the full 5 seconds
         showMenu('cover', e.clientX, e.clientY, false);
@@ -18756,31 +18927,40 @@ const prevWrap = document.createElement("div");
         if (!e.touches || e.touches.length !== 1) { cancelTouch(); return; }
         var t = e.touches[0];
         var target = e.target;
-        if (target && target.closest && target.closest('#heCoverMenu, #heCoverFsClose')) return;
+        if (target && target.closest && target.closest('#heCoverMenu, #heSearchEditMenu, #heCoverFsClose')) return;
+        // Snow play surface: never start the cover timer here, so gathering,
+        // carrying, stacking and clearing snow can never be interrupted.
+        if (isSnowTarget(target)) { snowTouch = true; cancelTouch(); return; }
         var inFs = isOpen();
-        if (!inFs && !eligible()) return;
-        if (target && target.closest && target.closest('.search-input, .he-input, .he-textarea, .he-font-search, .he-sec-input')) return;
+        var onSearch = !inFs && isSearchTarget(target);
+        if (!inFs && !onSearch && !eligibleAt(target, t.clientX, t.clientY)) return;
+        if (target && target.closest && target.closest('.he-input, .he-textarea, .he-font-search, .he-sec-input')) return;
         cancelTouch();
         var rec = { x: t.clientX, y: t.clientY, sx: t.clientX, sy: t.clientY,
-                    scrollY: window.scrollY || 0, ctxAt: 0, timer: null, fired: false };
+                    scrollY: window.scrollY || 0, ctxAt: 0, timer: null, fired: false,
+                    search: onSearch, path: 0 };
         touch = rec;
         rec.timer = setTimeout(function () {
             rec.fired = true;
             suppressNextClick = true;
             if (inFs) { if (isOpen()) showMenu('back', rec.x, rec.y, false); }
-            else if (eligible()) showMenu('cover', rec.x, rec.y, false);
-        }, inFs ? FS_LONG_PRESS_MS : LONG_PRESS_MS);
+            else if (rec.search) showSearchMenu(rec.x, rec.y);
+            else if (!snowHolding() && eligibleAt(target, rec.sx, rec.sy)) showMenu('cover', rec.x, rec.y, false);
+        }, inFs ? FS_LONG_PRESS_MS : (onSearch ? FS_LONG_PRESS_MS : LONG_PRESS_MS));
     }, { passive: true, capture: true });
     document.addEventListener('touchmove', function (e) {
         if (!touch || !e.touches || !e.touches.length) return;
         var t = e.touches[0];
         // tolerate natural finger drift; only a real drag/scroll (past 36px
-        // from where the finger landed) cancels the hold
-        if (Math.abs(t.clientX - touch.sx) > 36 || Math.abs(t.clientY - touch.sy) > 36) { cancelTouch(); return; }
+        // from where the finger landed) cancels the hold. Back-and-forth
+        // travel (clearing bottom snow) also cancels: that is play, not a hold.
+        touch.path = (touch.path || 0) + Math.abs(t.clientX - touch.x) + Math.abs(t.clientY - touch.y);
+        if (Math.abs(t.clientX - touch.sx) > 36 || Math.abs(t.clientY - touch.sy) > 36 || touch.path > 90) { cancelTouch(); return; }
         touch.x = t.clientX; touch.y = t.clientY;
     }, { passive: true, capture: true });
-    document.addEventListener('touchend', cancelTouch, { passive: true, capture: true });
+    document.addEventListener('touchend', function () { snowTouch = false; cancelTouch(); }, { passive: true, capture: true });
     document.addEventListener('touchcancel', function () {
+        snowTouch = false;
         // Some Android browsers fire touchcancel right after the long-press
         // contextmenu even though it was prevented and the finger is still
         // down; ignore that artefact. Any other cancel ends the hold.
@@ -18801,6 +18981,7 @@ const prevWrap = document.createElement("div");
             }
         }
         if (menuOpen() && !(e.target && e.target.closest && e.target.closest('#heCoverMenu'))) hideMenu();
+        if (searchMenuOpen() && !(e.target && e.target.closest && e.target.closest('#heSearchEditMenu'))) hideSearchMenu();
     }, true);
     var menuShownAt = 0;
     var _showMenu = showMenu;
@@ -18808,8 +18989,9 @@ const prevWrap = document.createElement("div");
     window.addEventListener('scroll', function (e) {
         if (e.target !== document) return; // inner scrollers (reels row etc.) must not kill the menu
         if (menuOpen() && Date.now() - menuShownAt > 350) hideMenu();
+        if (searchMenuOpen() && Date.now() - menuShownAt > 350) hideSearchMenu();
     }, { passive: true, capture: true });
-    window.addEventListener('resize', function () { if (menuOpen()) hideMenu(); });
+    window.addEventListener('resize', function () { if (menuOpen()) hideMenu(); hideSearchMenu(); });
 })();
 </script>
 <script id="heSeasonalModesScript" src="honey-seasonal.js"></script>
