@@ -9426,20 +9426,9 @@ body.light-mode #heNewYearBanner {
 #heSearchSuggest{margin-top:14px;display:none;}
 .he-suggest-label{font-weight:800;font-size:13.5px;opacity:.85;color:var(--text-color);text-align:center;
   font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;}
-/* ===== reels wheel base: reels look attached to a rotating wheel ===== */
+/* v3.20: reels wheel graphic removed (rotation behaviour unchanged) */
 .video-feed-section{overflow:visible;}
 .horizontal-feed-container{padding-bottom:4px !important;}
-.he-reels-wheel-wrap{position:relative;height:58px;margin:-16px auto 2px;width:100%;
-  display:flex;align-items:flex-start;justify-content:center;pointer-events:none;
-  perspective:700px;overflow:visible;}
-.he-reels-wheel-disc{width:min(94%,760px);height:150px;flex:0 0 auto;overflow:visible;
-  filter:drop-shadow(0 6px 18px var(--glow-color));}
-.he-reels-wheel-disc .he-wheel-rim{fill:var(--wave-color);stroke:var(--accent);stroke-width:5;}
-.he-reels-wheel-disc .he-wheel-dash{fill:none;stroke:var(--accent);stroke-width:3;stroke-dasharray:14 10;opacity:.75;}
-.he-reels-wheel-disc .he-wheel-spoke{stroke:var(--glow-color);stroke-width:7;stroke-linecap:round;}
-.he-reels-wheel-disc .he-wheel-hub{fill:var(--accent);}
-@media(max-width:989px){.he-reels-wheel-wrap{height:46px;margin-top:-12px;}
-  .he-reels-wheel-disc{width:96%;height:118px;}}
 </style>
 
 </head>
@@ -20137,76 +20126,64 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
     hook318();
     window.heSearchRender318 = render318;
 
-    /* Wheel base under the reels: spokes rotate with the scroll, so the
-       reels look attached to the wheel and turning with it. Transform
-       only, updated inside the existing carousel repaint. */
-    function initReelsWheel319() {
-        var container = document.getElementById("videoFeedContainer");
-        if (!container || document.getElementById("heReelsWheel")) return;
-        var wrap = document.createElement("div");
-        wrap.className = "he-reels-wheel-wrap";
-        wrap.id = "heReelsWheel";
-        wrap.setAttribute("aria-hidden", "true");
-        var NS = "http://www.w3.org/2000/svg";
-        var disc = document.createElementNS(NS, "svg");
-        disc.setAttribute("class", "he-reels-wheel-disc");
-        disc.setAttribute("viewBox", "0 0 760 150");
-        disc.setAttribute("preserveAspectRatio", "none");
-        var rim = document.createElementNS(NS, "ellipse");
-        rim.setAttribute("class", "he-wheel-rim");
-        rim.setAttribute("cx", "380"); rim.setAttribute("cy", "75");
-        rim.setAttribute("rx", "368"); rim.setAttribute("ry", "66");
-        disc.appendChild(rim);
-        var spokes = document.createElementNS(NS, "g");
-        for (var si = 0; si < 12; si++) {
-            var ln = document.createElementNS(NS, "line");
-            ln.setAttribute("class", "he-wheel-spoke");
-            ln.setAttribute("x1", "0"); ln.setAttribute("y1", "0");
-            ln.setAttribute("x2", "368"); ln.setAttribute("y2", "0");
-            ln.setAttribute("transform", "rotate(" + (si * 30) + ")");
-            spokes.appendChild(ln);
+    /* v3.20: language switch refreshes open search texts instantly,
+       in place — query, results, scroll and playing state untouched. */
+    var SEC_LANG_320 = {
+        "\uD83C\uDFAC Reels Video": "\uD83C\uDFAC \u09B0\u09BF\u09B2\u09B8 \u09AD\u09BF\u09A1\u09BF\u0993",
+        "\uD83C\uDFA5 Full Episode": "\uD83C\uDFA5 \u09AB\u09C1\u09B2 \u098F\u09AA\u09BF\u09B8\u09CB\u09A1",
+        "\u2694\uFE0F Baahubali 2D": "\u2694\uFE0F \u09AC\u09BE\u09B9\u09C1\u09AC\u09B2\u09C0 2D",
+        "\u2694\uFE0F Baahubali Full Episode": "\u2694\uFE0F \u09AC\u09BE\u09B9\u09C1\u09AC\u09B2\u09C0 \u09AB\u09C1\u09B2 \u098F\u09AA\u09BF\u09B8\u09CB\u09A1",
+        "\uD83C\uDFB8 Rock Song": "\uD83C\uDFB8 \u09B0\u0995 \u09B8\u0982"
+    };
+    function refreshSearchLang320() {
+        var bn = isBN318();
+        var title = document.querySelector("#heSearchVideoResults .he-sv-title");
+        if (title) {
+            var m = title.textContent.match(/(\d+)/);
+            var n = m ? m[1] : "";
+            title.textContent = bn ? "\uD83C\uDFAC \u09B8\u09AE\u09CD\u09AA\u09B0\u09CD\u0995\u09BF\u09A4 \u09AD\u09BF\u09A1\u09BF\u0993 (" + n + "\u099F\u09BE)"
+                                   : "\uD83C\uDFAC Related Videos (" + n + ")";
         }
-        disc.appendChild(spokes);
-        var dash = document.createElementNS(NS, "ellipse");
-        dash.setAttribute("class", "he-wheel-dash");
-        dash.setAttribute("cx", "380"); dash.setAttribute("cy", "75");
-        dash.setAttribute("rx", "318"); dash.setAttribute("ry", "52");
-        disc.appendChild(dash);
-        var hub = document.createElementNS(NS, "ellipse");
-        hub.setAttribute("class", "he-wheel-hub");
-        hub.setAttribute("cx", "380"); hub.setAttribute("cy", "75");
-        hub.setAttribute("rx", "42"); hub.setAttribute("ry", "13");
-        disc.appendChild(hub);
-        wrap.appendChild(disc);
-        container.parentNode.insertBefore(wrap, container.nextSibling);
-        var lastDeg = null;
-        function spin() {
-            var deg = -(container.scrollLeft * 0.32) % 360;
-            if (lastDeg === null || Math.abs(deg - lastDeg) > 0.05) {
-                lastDeg = deg;
-                spokes.setAttribute("transform",
-                    "translate(380 75) scale(1 0.179) rotate(" + deg.toFixed(2) + ")");
-                dash.style.strokeDashoffset = String((container.scrollLeft * 0.6) % 24);
+        document.querySelectorAll("#heSearchVideoResults .he-sv-card").forEach(function (card) {
+            var sec = card.querySelector(".he-sv-sec");
+            if (sec) {
+                var cur = sec.textContent.trim();
+                for (var en in SEC_LANG_320) {
+                    if (bn && cur === en) { sec.textContent = SEC_LANG_320[en]; break; }
+                    if (!bn && cur === SEC_LANG_320[en]) { sec.textContent = en; break; }
+                }
             }
+            var goBtn = card.querySelector(".he-sv-goto");
+            if (goBtn) {
+                goBtn.textContent = bn ? "\uD83D\uDCCD \u09AE\u09C2\u09B2 \u099C\u09BE\u09AF\u09BC\u0997\u09BE\u09AF\u09BC \u09AF\u09BE\u09A8" : "\uD83D\uDCCD Go to Video";
+                goBtn.title = bn ? "\u09AD\u09BF\u09A1\u09BF\u0993\u099F\u09BE \u09AF\u09C7\u0996\u09BE\u09A8\u09C7 \u0986\u099B\u09C7 \u09B8\u09C7\u0996\u09BE\u09A8\u09C7 \u09AF\u09BE\u09A8" : "Go to where this video lives";
+            }
+            setPlayBtn318(card, card.dataset.hePlaying === "1");
+        });
+        var sugLabel = document.querySelector("#heSearchSuggest .he-suggest-label");
+        if (sugLabel) sugLabel.textContent = bn ? "\u098F\u0997\u09C1\u09B2\u09CB \u09A6\u09BF\u09AF\u09BC\u09C7 \u09B8\u09BE\u09B0\u09CD\u099A \u0995\u09B0\u09C7 \u09A6\u09C7\u0996\u09C1\u09A8:" : "Try searching with these:";
+        document.querySelectorAll("#heSearchSuggest .he-kw-chip").forEach(function (chip) {
+            chip.title = (bn ? "\u09B8\u09BE\u09B0\u09CD\u099A \u0995\u09B0\u09C1\u09A8: " : "Search: ") + chip.textContent;
+        });
+        var backBtn = document.getElementById("heBackToSearchBtn");
+        if (backBtn) {
+            backBtn.textContent = bn ? "\u2B05\uFE0F \u09B8\u09BE\u09B0\u09CD\u099A\u09C7 \u09AB\u09BF\u09B0\u09C7 \u09AF\u09BE\u09A8" : "\u2B05\uFE0F Back to Search";
+            backBtn.title = backBtn.textContent;
         }
-        spin();
-        if (typeof window.updateFeedScales === "function" && !window.updateFeedScales._he319) {
-            var origScales = window.updateFeedScales;
-            var wrappedScales = function () {
-                var r = origScales.apply(this, arguments);
-                spin();
-                return r;
-            };
-            wrappedScales._he319 = true;
-            window.updateFeedScales = wrappedScales;
-            try { updateFeedScales = wrappedScales; } catch (e) {}
-        }
-        container.addEventListener("scroll", spin, { passive: true });
+        var resTxt = document.getElementById("searchResultText");
+        if (resTxt) resTxt.textContent = bn ? "\u099F\u09BE \u09AB\u09B2\u09BE\u09AB\u09B2 \u09AA\u09BE\u0993\u09AF\u09BC\u09BE \u0997\u09C7\u099B\u09C7" : "results found";
     }
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", initReelsWheel319);
-    } else {
-        initReelsWheel319();
+    window.heRefreshSearchLang320 = refreshSearchLang320;
+    var origToggleLang320 = window.toggleLang;
+    if (typeof origToggleLang320 === "function" && !origToggleLang320._he320) {
+        var wrappedToggleLang320 = function () {
+            var r = origToggleLang320.apply(this, arguments);
+            refreshSearchLang320();
+            return r;
+        };
+        wrappedToggleLang320._he320 = true;
+        window.toggleLang = wrappedToggleLang320;
+        try { toggleLang = wrappedToggleLang320; } catch (e) {}
     }
 })();
 </script>
