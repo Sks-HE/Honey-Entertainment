@@ -6350,24 +6350,67 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
     });
 })();
 
-/* ===== v3.18: Admin panel separate-page accordion + settings search =====
-   Every section, sub-section and sub-sub-section gets an Edit button.
-   Opening one closes the previously open one at the same level.
+/* ===== v3.19: Admin panel separate-page accordion + settings search =====
+   Every section, sub-section and sub-sub-section has ONE button, named
+   after itself (Logo, Light & FX, Winter Mode …) — no separate Edit
+   button. All sections start CLOSED; the named button opens/closes,
+   and opening one closes the previously open one at the same level.
    A settings search (Bengali / English / Roman Bengali) brings any
    setting in front of the admin: tab switch + open chain + scroll + flash. */
 (function () {
     "use strict";
     function isBN318() { return (typeof currentLang !== "undefined" && currentLang === "BN"); }
-    function editLabel() { return isBN318() ? "✏️ এডিট" : "✏️ Edit"; }
 
-    function makeEditBtn(onToggle) {
+    /* Short name of a section from its own title text (EN or BN):
+       "3. Mode-Wise Wallpaper & …" -> "Mode-Wise Wallpaper" */
+    function shortName318(text) {
+        var t = String(text || "").replace(/\s+/g, " ").trim();
+        t = t.replace(/^[\d\s.\-–—]+/, "");
+        t = t.replace(/^[^\p{L}\p{N}]+/u, "");
+        t = t.split(/[,(&:]/)[0].split(/\s+(after|before|when)\s+/i)[0].trim();
+        var words = t.split(" ").filter(Boolean);
+        while (words.length && /^(after|and|the|of|ও|এবং)$/i.test(words[words.length - 1])) words.pop();
+        if (words.length > 4) words = words.slice(0, 4);
+        t = words.join(" ");
+        if (t.length > 30) t = words.slice(0, 3).join(" ");
+        return t || (isBN318() ? "সেকশন" : "Section");
+    }
+    function namedBtnTitle() {
+        return isBN318() ? "এই সেকশন খুলুন / বন্ধ করুন" : "Open / close this section";
+    }
+    /* Create the ONE named button for a section that has none yet.
+       Its label follows the section title element (language switch too). */
+    function makeNamedBtn(labelEl, onToggle) {
         var b = document.createElement("button");
         b.type = "button";
-        b.className = "he-acc-edit-btn";
-        b.innerHTML = '<span class="he-acc-edit-txt">' + editLabel() + '</span><span class="he-acc-chev">▼</span>';
-        b.title = isBN318() ? "এই সেকশন খুলুন / বন্ধ করুন" : "Open / close this section";
+        b.className = "he-acc-toggle-btn";
+        if (labelEl && labelEl.id) b.dataset.heLabelSrc = labelEl.id;
+        b.innerHTML = '<span class="he-acc-btn-txt">' +
+            shortName318(labelEl ? labelEl.textContent : "") +
+            '</span><span class="he-acc-chev">▼</span>';
+        b.title = namedBtnTitle();
         b.addEventListener("click", function (e) { e.stopPropagation(); onToggle(); });
         return b;
+    }
+    /* Turn an existing named header button (Logo / Light & FX / …) into
+       the section's single toggle: its own action still runs, and the
+       accordion opens/closes with it. Any drawer inside follows. */
+    function adoptNamedBtn(btn, unit, siblingsFn) {
+        btn.classList.add("he-acc-toggle-btn");
+        if (!btn.querySelector(".he-acc-chev")) {
+            var chev = document.createElement("span");
+            chev.className = "he-acc-chev";
+            chev.textContent = "▼";
+            btn.appendChild(chev);
+        }
+        btn.addEventListener("click", function () {
+            var willOpen = accToggle(unit, siblingsFn());
+            var drawer = unit.querySelector(".he-logo-drawer");
+            if (drawer) setTimeout(function () {
+                drawer.classList.toggle("open", willOpen);
+            }, 0);
+        });
+        return btn;
     }
 
     /* Close siblings at the same level, then toggle this one. */
@@ -6420,7 +6463,7 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
             inner.appendChild(next);
             body.appendChild(inner);
             unit.appendChild(body);
-            bar.appendChild(makeEditBtn(function () {
+            bar.appendChild(makeNamedBtn(bar.querySelector("label, .he-ny-label, span"), function () {
                 accToggle(unit, siblingUnits(unit, ".he-acc-sub2"));
             }));
         });
@@ -6433,7 +6476,7 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
             var head = box.querySelector(":scope > .he-season-head");
             var keep = head ? [head] : [];
             wrapBody(box, keep);
-            if (head) head.appendChild(makeEditBtn(function () {
+            if (head) head.appendChild(makeNamedBtn(head.querySelector(".he-season-name, span"), function () {
                 accToggle(box, siblingUnits(box, ".he-acc-sub"));
             }));
         });
@@ -6458,21 +6501,39 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
                     if (title) { title.classList.add("he-acc-title"); head.appendChild(title); }
                     card.insertBefore(head, card.firstChild);
                 }
-                wrapBody(card, [head]);
-                head.appendChild(makeEditBtn(function () {
-                    accToggle(card, cards);
-                }));
-                /* Existing header drawer buttons (Logo / Wallpaper / Add …)
-                   also open the card so their drawer is never hidden. */
-                head.querySelectorAll("button:not(.he-acc-edit-btn)").forEach(function (btn) {
-                    btn.addEventListener("click", function () {
-                        cards.forEach(function (c) { if (c !== card) c.classList.remove("he-acc-open"); });
-                        card.classList.add("he-acc-open");
-                    });
+                var body = wrapBody(card, [head]);
+                /* ONE button per section, named after itself. An existing
+                   named header button (Logo / Light & FX / Wallpaper …)
+                   becomes that toggle; secondary header buttons (Reset,
+                   clear …) move inside the section body, still working. */
+                var headBtns = Array.prototype.slice.call(head.querySelectorAll("button"));
+                var primary = null;
+                headBtns.forEach(function (btn) {
+                    var t = (btn.textContent || "").trim();
+                    if (!primary && t && !/reset|✕|🗑/i.test(t)) primary = btn;
+                });
+                var extras = headBtns.filter(function (btn) { return btn !== primary; });
+                if (extras.length) {
+                    var actRow = document.createElement("div");
+                    actRow.className = "he-acc-head-actions";
+                    extras.forEach(function (btn) { actRow.appendChild(btn); });
+                    var inner = body.querySelector(".he-acc-inner");
+                    if (inner) inner.insertBefore(actRow, inner.firstChild);
+                }
+                if (primary) {
+                    adoptNamedBtn(primary, card, function () { return cards; });
+                } else {
+                    var titleEl = head.querySelector(".he-acc-title, span, label");
+                    head.appendChild(makeNamedBtn(titleEl, function () {
+                        accToggle(card, cards);
+                    }));
+                }
+                /* Default: every section starts closed. */
+                card.classList.remove("he-acc-open");
+                card.querySelectorAll(".he-logo-drawer.open").forEach(function (d) {
+                    d.classList.remove("open");
                 });
             });
-            /* First card of each tab starts open so the panel is never blank. */
-            if (cards.length) cards[0].classList.add("he-acc-open");
         });
 
         injectKeywordInputs318();
@@ -6751,7 +6812,12 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
             : "Search settings… (Bengali or English)";
         var clear = document.getElementById("heAdmSearchClear");
         if (clear) clear.textContent = isBN318() ? "মুছুন" : "Clear";
-        document.querySelectorAll(".he-acc-edit-txt").forEach(function (s) { s.textContent = editLabel(); });
+        document.querySelectorAll(".he-acc-toggle-btn[data-he-label-src]").forEach(function (b) {
+            var src = document.getElementById(b.dataset.heLabelSrc);
+            var txt = b.querySelector(".he-acc-btn-txt");
+            if (src && txt) txt.textContent = shortName318(src.textContent);
+            b.title = namedBtnTitle();
+        });
         document.querySelectorAll(".he-kw-add-label").forEach(function (s) {
             s.textContent = isBN318()
                 ? "সার্চ কিওয়ার্ড (ঐচ্ছিক — কমা বা # দিয়ে)"
