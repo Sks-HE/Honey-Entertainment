@@ -9271,139 +9271,175 @@ body.light-mode #heNewYearBanner {
     }
 }
 </style>
-<style id="he-v318-css">
-/* ===== v3.18: Admin panel = its own separate page ===== */
+<style id="he-v319-css">
+/* ===== v3.19: mood color grading everywhere (admin / search / reels wheel) =====
+   Every colour below comes from the current mood variables
+   (--accent / --glow-color / --wave-color / --bg-color / --text-color /
+   --card-bg), so Honey / Dark / Light each keep their own grading. */
 #heAdminDashboardModal{
   background:
-    radial-gradient(1100px 520px at 85% -10%, rgba(244,114,182,.20), transparent 60%),
-    radial-gradient(900px 500px at -10% 110%, rgba(251,146,60,.16), transparent 60%),
-    linear-gradient(160deg,#17101f 0%,#0d0a14 55%,#120c1c 100%) !important;
+    radial-gradient(1100px 520px at 85% -10%, var(--wave-color), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, var(--wave-color), transparent 60%),
+    linear-gradient(160deg, color-mix(in srgb, var(--bg-color) 92%, var(--accent) 8%) 0%, var(--bg-color) 55%, color-mix(in srgb, var(--bg-color) 94%, var(--accent) 6%) 100%) !important;
 }
-body.light-mode #heAdminDashboardModal{
-  background:
-    radial-gradient(1100px 520px at 85% -10%, rgba(219,39,119,.12), transparent 60%),
-    radial-gradient(900px 500px at -10% 110%, rgba(251,146,60,.14), transparent 60%),
-    linear-gradient(160deg,#fff7fa 0%,#fdf2f2 55%,#fff1e8 100%) !important;
-}
-body.honey-mode #heAdminDashboardModal{
-  background:
-    radial-gradient(1100px 520px at 85% -10%, rgba(244,114,182,.16), transparent 60%),
-    radial-gradient(900px 500px at -10% 110%, rgba(251,146,60,.18), transparent 60%),
-    linear-gradient(160deg,#fff5f7 0%,#fdf2f2 55%,#ffefe0 100%) !important;
-}
-/* website wallpaper no longer shows behind the panel: it is a separate page */
 #heAdminDashboardModal .he-admin-bg-wallpaper{display:none !important;}
 #heAdminDashboardModal .he-admin-panel{background:transparent !important;}
 #heAdminDashboardModal .he-admin-header{
   position:sticky;top:0;z-index:30;
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-  border-bottom:1px solid rgba(244,114,182,.25);
+  backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);
+  background:color-mix(in srgb, var(--bg-color) 78%, transparent);
+  border-bottom:1px solid var(--glow-color);
+  box-shadow:0 10px 34px rgba(0,0,0,.14);
 }
 #heAdminDashboardModal .he-admin-body{max-width:1120px;margin:0 auto;width:100%;box-sizing:border-box;padding-bottom:48px;}
 #heAdminDashboardModal .he-admin-tabs{max-width:1120px;margin-left:auto;margin-right:auto;width:100%;box-sizing:border-box;}
 #heAdminDashboardModal .he-tab-btn{border-radius:999px !important;transition:transform .18s ease,box-shadow .18s ease,background .18s ease;}
-#heAdminDashboardModal .he-tab-btn:hover{transform:translateY(-1px);}
-#heAdminDashboardModal .he-tab-btn.active{box-shadow:0 6px 20px rgba(244,114,182,.45);}
+#heAdminDashboardModal .he-tab-btn:hover{transform:translateY(-1px);border-color:var(--accent);}
+#heAdminDashboardModal .he-tab-btn.active{
+  background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 68%,#000)) !important;
+  box-shadow:0 8px 24px var(--glow-color);}
 #heAdminDashboardModal .he-admin-card{
   border-radius:20px !important;
-  box-shadow:0 10px 34px rgba(0,0,0,.18);
-  transition:box-shadow .25s ease,border-color .25s ease;
+  border:1px solid color-mix(in srgb,var(--accent) 26%,transparent) !important;
+  background:color-mix(in srgb,var(--card-bg) 72%,var(--bg-color)) !important;
+  box-shadow:0 10px 34px rgba(0,0,0,.14);
+  transition:box-shadow .25s ease,border-color .25s ease,transform .25s ease;
 }
+#heAdminDashboardModal .he-admin-card:hover{border-color:color-mix(in srgb,var(--accent) 55%,transparent) !important;}
+#heAdminDashboardModal .he-admin-card.he-acc-open{
+  border-color:var(--accent) !important;
+  box-shadow:0 16px 44px rgba(0,0,0,.18),0 0 0 1px var(--glow-color),0 10px 34px var(--wave-color);}
 #heAdminDashboardModal button{transition:transform .16s ease,box-shadow .16s ease,filter .16s ease;}
 #heAdminDashboardModal button:active{transform:scale(.97);}
-/* ===== v3.18 accordion (every section / sub-section) ===== */
+/* named toggle buttons inside admin follow the mood too */
+#heAdminDashboardModal .he-logo-toggle-btn,
+#heAdminDashboardModal .he-btn-primary{
+  background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 68%,#000)) !important;
+  box-shadow:0 6px 20px var(--glow-color) !important;color:#fff !important;}
+/* ===== v3.19 accordion: ONE named button per section ===== */
 .he-acc-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
 .he-acc-head .he-acc-title{flex:1 1 auto;min-width:0;}
-.he-acc-edit-btn{
-  margin-left:auto;flex:0 0 auto;cursor:pointer;border:none;
-  padding:9px 20px;border-radius:999px;font-weight:800;font-size:13.5px;letter-spacing:.3px;
-  color:#fff;background:linear-gradient(135deg,#ec4899,#f97316);
-  box-shadow:0 6px 18px rgba(236,72,153,.40);
-  display:inline-flex;align-items:center;gap:7px;
-  font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;
-}
-.he-acc-edit-btn:hover{filter:brightness(1.08);transform:translateY(-1px);}
-.he-acc-edit-btn .he-acc-chev{display:inline-block;transition:transform .3s ease;font-size:11px;}
-.he-acc-open>.he-acc-head .he-acc-edit-btn .he-acc-chev,
-.he-acc-open>.he-season-head .he-acc-edit-btn .he-acc-chev,
-.he-acc-open>.he-ny-tpl-bar .he-acc-edit-btn .he-acc-chev{transform:rotate(180deg);}
-.he-acc-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .38s cubic-bezier(.22,1,.36,1);}
-.he-acc-body>.he-acc-inner{overflow:hidden;min-height:0;opacity:0;transition:opacity .3s ease;}
+.he-acc-toggle-btn{
+  margin-left:auto;flex:0 0 auto;cursor:pointer;border:1px solid rgba(255,255,255,.28);
+  padding:10px 20px;border-radius:999px;font-weight:800;font-size:13.5px;letter-spacing:.3px;
+  color:#fff;background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 68%,#000));
+  box-shadow:0 8px 22px var(--glow-color);
+  display:inline-flex;align-items:center;gap:8px;position:relative;overflow:hidden;
+  font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;}
+.he-acc-toggle-btn:hover{filter:brightness(1.08);transform:translateY(-1px);}
+.he-acc-toggle-btn .he-acc-chev{display:inline-block;transition:transform .32s cubic-bezier(.22,1,.36,1);font-size:11px;}
+.he-acc-open>.he-acc-head .he-acc-toggle-btn .he-acc-chev,
+.he-acc-open>.he-season-head .he-acc-toggle-btn .he-acc-chev,
+.he-acc-open>.he-ny-tpl-bar .he-acc-toggle-btn .he-acc-chev{transform:rotate(180deg);}
+.he-acc-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s cubic-bezier(.22,1,.36,1);}
+.he-acc-body>.he-acc-inner{overflow:hidden;min-height:0;opacity:0;transition:opacity .32s ease;}
 .he-acc-open>.he-acc-body{grid-template-rows:1fr;}
 .he-acc-open>.he-acc-body>.he-acc-inner{opacity:1;}
+.he-acc-head-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin:4px 0 10px;}
 .he-season-box .he-season-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
 .he-ny-tpl-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
-.he-acc-flash{animation:heAccFlash 1s ease 0s 3;border-color:#ec4899 !important;}
-@keyframes heAccFlash{0%,100%{box-shadow:0 0 0 0 rgba(236,72,153,0);}50%{box-shadow:0 0 0 4px rgba(236,72,153,.65),0 0 26px rgba(236,72,153,.55);}}
-/* ===== v3.18 admin settings search ===== */
-.he-adm-search-wrap{max-width:1120px;margin:10px auto 2px;width:100%;box-sizing:border-box;padding:0 14px;position:relative;z-index:25;}
-.he-adm-search-box{display:flex;align-items:center;gap:10px;border-radius:16px;padding:4px 6px 4px 16px;
-  background:rgba(255,255,255,.08);border:1.5px solid rgba(244,114,182,.45);
-  box-shadow:0 8px 26px rgba(0,0,0,.20);}
-body.light-mode .he-adm-search-box,body.honey-mode .he-adm-search-box{background:rgba(255,255,255,.85);}
+.he-season-box,.he-acc-sub2{border-radius:16px;}
+.he-acc-flash{animation:heAccFlash 1s ease 0s 3;border-color:var(--accent) !important;}
+@keyframes heAccFlash{0%,100%{box-shadow:0 0 0 0 transparent;}50%{box-shadow:0 0 0 5px var(--glow-color),0 0 30px var(--glow-color);}}
+/* ===== admin settings search (mood) ===== */
+.he-adm-search-wrap{max-width:1120px;margin:12px auto 2px;width:100%;box-sizing:border-box;padding:0 14px;position:relative;z-index:25;}
+.he-adm-search-box{display:flex;align-items:center;gap:10px;border-radius:18px;padding:4px 6px 4px 16px;
+  background:color-mix(in srgb,var(--card-bg) 70%,var(--bg-color));border:1.5px solid var(--glow-color);
+  box-shadow:0 10px 30px rgba(0,0,0,.16);}
+.he-adm-search-box:focus-within{border-color:var(--accent);box-shadow:0 12px 34px var(--wave-color);}
 .he-adm-search-box .he-adm-search-ico{font-size:18px;flex:0 0 auto;}
 #heAdmSearchInput{flex:1;min-width:0;border:none;outline:none;background:transparent;color:var(--text-color);
   font-size:15.5px;font-weight:600;padding:11px 2px;
   font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;}
 #heAdmSearchInput::placeholder{color:var(--text-color);opacity:.55;font-weight:500;}
 .he-adm-search-clear{border:none;cursor:pointer;border-radius:999px;padding:8px 16px;font-weight:800;font-size:13px;
-  color:#fff;background:linear-gradient(135deg,#ec4899,#f97316);display:none;
+  color:#fff;background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 68%,#000));display:none;
   font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;}
-.he-adm-search-results{position:absolute;left:14px;right:14px;top:calc(100% + 6px);border-radius:16px;overflow:hidden;
-  background:#1d1428;border:1.5px solid rgba(244,114,182,.5);box-shadow:0 22px 50px rgba(0,0,0,.5);display:none;max-height:56dvh;overflow-y:auto;}
-body.light-mode .he-adm-search-results,body.honey-mode .he-adm-search-results{background:#ffffff;}
+.he-adm-search-results{position:absolute;left:14px;right:14px;top:calc(100% + 6px);border-radius:18px;overflow:hidden;
+  background:var(--bg-color);border:1.5px solid var(--glow-color);box-shadow:0 24px 54px rgba(0,0,0,.42);display:none;max-height:56dvh;overflow-y:auto;}
 .he-adm-search-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:none;cursor:pointer;
   padding:13px 16px;background:transparent;color:var(--text-color);font-size:14.5px;font-weight:700;
-  font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;border-bottom:1px solid rgba(244,114,182,.14);}
-.he-adm-search-item:hover{background:rgba(244,114,182,.14);}
-.he-adm-search-item .he-adm-search-tab{margin-left:auto;flex:0 0 auto;font-size:11px;font-weight:800;opacity:.75;
-  padding:3px 10px;border-radius:999px;background:rgba(244,114,182,.18);}
+  font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;border-bottom:1px solid var(--wave-color);}
+.he-adm-search-item:hover{background:var(--wave-color);}
+.he-adm-search-item .he-adm-search-tab{margin-left:auto;flex:0 0 auto;font-size:11px;font-weight:800;opacity:.85;
+  padding:3px 10px;border-radius:999px;background:var(--wave-color);color:var(--accent);}
 .he-adm-search-none{padding:16px;color:var(--text-color);font-weight:700;font-size:14.5px;text-align:center;
   font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;}
 .he-kw-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px;}
-.he-kw-chip{border:1.5px solid rgba(244,114,182,.6);cursor:pointer;border-radius:999px;padding:8px 18px;
-  font-weight:800;font-size:13.5px;color:var(--text-color);background:rgba(244,114,182,.12);
+.he-kw-chip{border:1.5px solid var(--accent);cursor:pointer;border-radius:999px;padding:8px 18px;
+  font-weight:800;font-size:13.5px;color:var(--accent);background:var(--wave-color);
   font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;transition:transform .16s ease,background .16s ease;}
-.he-kw-chip:hover{background:rgba(244,114,182,.28);transform:translateY(-1px);}
-/* ===== v3.18 homepage search: video results + suggestions ===== */
+.he-kw-chip:hover{background:var(--glow-color);color:#fff;transform:translateY(-1px);}
+/* ===== homepage search video cards (mood) ===== */
 #heSearchVideoResults{max-width:980px;margin:14px auto 4px;width:100%;box-sizing:border-box;padding:0 12px;display:none;}
 .he-sv-title{font-weight:900;font-size:16px;margin:6px 2px 10px;color:var(--text-color);
   font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;}
-.he-sv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;}
+.he-sv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;align-items:start;}
 @media(max-width:560px){.he-sv-grid{grid-template-columns:1fr;}}
-.he-sv-card{border-radius:18px;overflow:hidden;background:var(--card-bg);border:1.5px solid rgba(244,114,182,.35);
-  box-shadow:0 10px 30px rgba(0,0,0,.22);}
-.he-sv-thumbwrap{position:relative;aspect-ratio:16/9;background:#000;}
-.he-sv-thumbwrap img{width:100%;height:100%;object-fit:cover;display:block;}
-.he-sv-thumbwrap iframe{position:absolute;inset:0;width:100%;height:100%;border:none;}
-.he-sv-sec{position:absolute;top:10px;left:10px;z-index:2;font-size:11px;font-weight:900;letter-spacing:.4px;
-  color:#fff;background:linear-gradient(135deg,#ec4899,#f97316);padding:4px 11px;border-radius:999px;
-  box-shadow:0 4px 14px rgba(236,72,153,.5);font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;}
-.he-sv-body{padding:11px 13px 13px;}
+.he-sv-card{border-radius:18px;overflow:hidden;background:var(--card-bg);
+  border:1.5px solid color-mix(in srgb,var(--accent) 42%,transparent);
+  box-shadow:0 12px 32px rgba(0,0,0,.20);display:flex;flex-direction:column;}
+.he-sv-card.he-sv-short{max-width:300px;width:100%;margin:0 auto;}
+.he-sv-thumbwrap{position:relative;background:#000;}
+.he-sv-long .he-sv-thumbwrap{aspect-ratio:16/9;}
+.he-sv-short .he-sv-thumbwrap{aspect-ratio:9/16;}
+.he-sv-thumbwrap>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;}
+.he-sv-thumbwrap iframe,.he-sv-thumbwrap .fb-video,.he-sv-thumbwrap .fb_iframe_widget{position:absolute;inset:0;width:100% !important;height:100% !important;border:none;}
+.he-sv-thumbwrap .fb_iframe_widget span,.he-sv-thumbwrap .fb_iframe_widget iframe{width:100% !important;height:100% !important;}
+.he-sv-sec{position:absolute;top:10px;left:10px;z-index:4;font-size:11px;font-weight:900;letter-spacing:.4px;
+  color:#fff;background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 68%,#000));
+  padding:4px 11px;border-radius:999px;box-shadow:0 4px 14px var(--glow-color);
+  font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;pointer-events:none;}
+.he-sv-center-play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:5;
+  width:68px;height:68px;border-radius:50%;border:2px solid rgba(255,255,255,.85);cursor:pointer;
+  background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 68%,#000));
+  color:#fff;font-size:26px;line-height:1;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 12px 34px rgba(0,0,0,.45),0 0 0 6px var(--wave-color);
+  transition:transform .18s ease,opacity .25s ease,filter .18s ease;}
+.he-sv-center-play:hover{transform:translate(-50%,-50%) scale(1.08);filter:brightness(1.1);}
+.he-sv-center-play:active{transform:translate(-50%,-50%) scale(.96);}
+.he-sv-card.he-sv-playing .he-sv-center-play{opacity:0;pointer-events:none;transform:translate(-50%,-50%) scale(.8);}
+.he-sv-pause-chip{position:absolute;right:10px;bottom:10px;z-index:6;border:none;cursor:pointer;
+  border-radius:999px;padding:7px 14px;font-weight:900;font-size:12.5px;color:#fff;display:none;
+  background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 68%,#000));
+  box-shadow:0 8px 22px rgba(0,0,0,.4);
+  font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;}
+.he-sv-card.he-sv-playing .he-sv-pause-chip{display:block;}
+.he-sv-body{padding:11px 13px 10px;}
 .he-sv-cap{font-weight:800;font-size:14.5px;color:var(--text-color);line-height:1.35;min-height:20px;
   font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
-.he-sv-btns{display:flex;gap:9px;margin-top:11px;}
-.he-sv-play{flex:1;border:none;cursor:pointer;border-radius:12px;padding:11px 10px;font-weight:900;font-size:14px;color:#fff;
-  background:linear-gradient(135deg,#ec4899,#f97316);box-shadow:0 7px 20px rgba(236,72,153,.42);
-  font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;transition:transform .16s ease,filter .16s ease;}
-.he-sv-play:hover{filter:brightness(1.08);}
-.he-sv-play:active{transform:scale(.97);}
-.he-sv-goto{flex:0 0 auto;border:2px solid #ec4899;cursor:pointer;border-radius:12px;padding:11px 15px;
-  font-weight:900;font-size:14px;color:#ec4899;background:rgba(236,72,153,.10);
+.he-sv-goto{margin-top:auto;width:100%;border:none;cursor:pointer;padding:7px 10px;
+  font-weight:900;font-size:12.5px;letter-spacing:.3px;color:#fff;text-align:center;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 68%,#000),var(--accent),color-mix(in srgb,var(--accent) 68%,#000));
   font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;
   animation:heSvGotoPulse 1.6s ease-in-out infinite;}
-@keyframes heSvGotoPulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(236,72,153,.55);}50%{opacity:.55;box-shadow:0 0 0 7px rgba(236,72,153,0);}}
+@keyframes heSvGotoPulse{0%,100%{opacity:1;filter:brightness(1);}50%{opacity:.55;filter:brightness(1.25);}}
 .he-goto-blink{animation:heGotoBlink .5s ease-in-out 0s 6 !important;position:relative;z-index:5;}
-@keyframes heGotoBlink{0%,100%{box-shadow:0 0 0 0 rgba(236,72,153,0);filter:none;}
-  50%{box-shadow:0 0 0 5px rgba(236,72,153,.9),0 0 34px rgba(236,72,153,.8);filter:brightness(1.25);}}
+@keyframes heGotoBlink{0%,100%{box-shadow:0 0 0 0 transparent;filter:none;}
+  50%{box-shadow:0 0 0 5px var(--accent),0 0 36px var(--glow-color);filter:brightness(1.28);}}
 #heBackToSearchBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;z-index:99990;display:none;
   border:none;cursor:pointer;border-radius:999px;padding:13px 26px;font-weight:900;font-size:15px;color:#fff;
-  background:linear-gradient(135deg,#ec4899,#f97316);box-shadow:0 14px 38px rgba(236,72,153,.55);
+  background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 68%,#000));
+  box-shadow:0 14px 38px var(--glow-color);
   font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;animation:heSvGotoPulse 1.8s ease-in-out infinite;}
 #heSearchSuggest{margin-top:14px;display:none;}
 .he-suggest-label{font-weight:800;font-size:13.5px;opacity:.85;color:var(--text-color);text-align:center;
   font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;}
+/* ===== reels wheel base: reels look attached to a rotating wheel ===== */
+.video-feed-section{overflow:visible;}
+.horizontal-feed-container{padding-bottom:4px !important;}
+.he-reels-wheel-wrap{position:relative;height:58px;margin:-16px auto 2px;width:100%;
+  display:flex;align-items:flex-start;justify-content:center;pointer-events:none;
+  perspective:700px;overflow:visible;}
+.he-reels-wheel-disc{width:min(94%,760px);height:150px;flex:0 0 auto;overflow:visible;
+  filter:drop-shadow(0 6px 18px var(--glow-color));}
+.he-reels-wheel-disc .he-wheel-rim{fill:var(--wave-color);stroke:var(--accent);stroke-width:5;}
+.he-reels-wheel-disc .he-wheel-dash{fill:none;stroke:var(--accent);stroke-width:3;stroke-dasharray:14 10;opacity:.75;}
+.he-reels-wheel-disc .he-wheel-spoke{stroke:var(--glow-color);stroke-width:7;stroke-linecap:round;}
+.he-reels-wheel-disc .he-wheel-hub{fill:var(--accent);}
+@media(max-width:989px){.he-reels-wheel-wrap{height:46px;margin-top:-12px;}
+  .he-reels-wheel-disc{width:96%;height:118px;}}
 </style>
 
 </head>
@@ -9866,11 +9902,11 @@ function updateFeedScales() {
         const absNorm = Math.min(1, Math.abs(norm));
 
         const scale = 1.12 - absNorm * 0.34;
-        const arcY = (absNorm * absNorm) * 14;
-        const rotateY = norm * -14;
+        const arcY = (absNorm * absNorm) * 20;
+        const rotateY = norm * -32;
         const opacity = 1 - absNorm * 0.42;
 
-        item.style.transform = `translate3d(0, ${arcY.toFixed(2)}px, 0) scale(${scale.toFixed(3)}) rotateY(${rotateY.toFixed(2)}deg)`;
+        item.style.transform = `translate3d(0, ${arcY.toFixed(2)}px, ${(-absNorm * 70).toFixed(1)}px) scale(${scale.toFixed(3)}) rotateY(${rotateY.toFixed(2)}deg)`;
         item.style.opacity = opacity.toFixed(3);
         item.style.zIndex = String(Math.round(100 - absNorm * 50));
     }
@@ -19600,7 +19636,7 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
 <script id="heSeasonalModesScript" src="honey-seasonal.js"></script>
 
 <script>
-/* ===== v3.18: Homepage search — videos too, random suggestions, go-to =====
+/* ===== v3.19: Homepage search — videos too, random suggestions, go-to =====
    Search now also finds related videos (Reels, Full Episode, Baahubali 2D,
    Baahubali Full Episode, Rock Song) by caption/title or admin keywords.
    Videos play right inside search; the pulsing button jumps to the video's
@@ -19626,7 +19662,7 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
         var bn = isBN318();
         try {
             (typeof originalFeedData !== "undefined" ? originalFeedData : []).forEach(function (v, i) {
-                out.push({ kind: "reels", idx: i, cap: v.title || "", kw: v.keywords || "",
+                out.push({ kind: "reels", short: true, idx: i, cap: v.title || "", kw: v.keywords || "",
                     thumb: v.thumb || "", ytId: v.ytId || "", fbEmbed: v.fbEmbed || "",
                     sec: bn ? "🎬 রিলস ভিডিও" : "🎬 Reels Video" });
             });
@@ -19643,7 +19679,7 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
         } catch (e) {}
         try {
             (typeof baahubaliFbShortsList !== "undefined" ? baahubaliFbShortsList : []).forEach(function (v, i) {
-                out.push({ kind: "bhShort", idx: i, cap: v.caption || ("Baahubali Part " + (i + 1)),
+                out.push({ kind: "bhShort", short: true, idx: i, cap: v.caption || ("Baahubali Part " + (i + 1)),
                     kw: v.keywords || "", thumb: v.thumb || "", ytId: "", fbEmbed: v.embedCode || "",
                     sec: bn ? "⚔️ বাহুবলী 2D" : "⚔️ Baahubali 2D" });
             });
@@ -19728,62 +19764,151 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
         return picked;
     }
 
-    /* ---------- inline player (play / pause inside search) ---------- */
+    /* ---------- inline player (center play, sound at once) ----------
+       Facebook plays through the site's own SDK pattern (fb-video +
+       xfbml.ready controller: play + unmute + setVolume), YouTube with
+       mute=0 + unMute/setVolume/playVideo commands — so one press on
+       the center button plays immediately WITH sound, pause keeps the
+       place, and the next press resumes from there. */
     var playingCard318 = null;
+    var svFbSeq319 = 0;
+    var svFbBound319 = false;
     function fbSrc318(embed, autoplay) {
         var href = (typeof extractFbVideoHref === "function") ? extractFbVideoHref(embed) : "";
         if (!href) return "";
         return "https://www.facebook.com/plugins/video.php?href=" + encodeURIComponent(href) +
-            "&show_text=false&autoplay=" + (autoplay ? "true" : "false") + "&mute=false";
+            "&show_text=false&autoplay=" + (autoplay ? "true" : "false") + "&mute=false&muted=false&t=0";
     }
     function setPlayBtn318(card, playing) {
-        var btn = card.querySelector(".he-sv-play");
-        if (!btn) return;
-        btn.textContent = playing
-            ? (isBN318() ? "⏸️ পজ করুন" : "⏸️ Pause")
-            : (isBN318() ? "▶️ প্লে করুন" : "▶️ Play");
-        btn.title = playing
-            ? (isBN318() ? "ভিডিও পজ করুন" : "Pause this video")
-            : (isBN318() ? "এখানেই ভিডিও চালান" : "Play this video here");
-    }
-    function stopCard318(card, keepFrame) {
-        if (!card) return;
-        var frame = card.querySelector("iframe");
-        if (frame) {
-            if (frame.dataset.heKind === "yt") {
-                try { frame.contentWindow.postMessage(JSON.stringify({ event: "command", func: "pauseVideo", args: [] }), "*"); } catch (e) {}
-                if (!keepFrame) frame.remove();
-            } else {
-                frame.remove(); /* Facebook: removing the frame pauses it surely */
-            }
+        card.classList.toggle("he-sv-playing", !!playing);
+        card.dataset.hePlaying = playing ? "1" : "";
+        var btn = card.querySelector(".he-sv-center-play");
+        if (btn) {
+            btn.textContent = "▶";
+            btn.title = isBN318() ? "এখানেই সাউন্ডসহ ভিডিও চালান" : "Play this video here with sound";
+            btn.setAttribute("aria-label", btn.title);
         }
-        card.dataset.hePlaying = "";
+        var chip = card.querySelector(".he-sv-pause-chip");
+        if (chip) {
+            chip.textContent = isBN318() ? "⏸️ পজ" : "⏸️ Pause";
+            chip.title = isBN318() ? "ভিডিও পজ করুন" : "Pause this video";
+        }
+    }
+    function ytCmd319(frame, func, args) {
+        if (!frame || !frame.contentWindow) return;
+        try {
+            frame.contentWindow.postMessage(JSON.stringify(
+                { event: "command", func: func, args: args || [] }), "*");
+        } catch (e) {}
+    }
+    function ensureSvFbBinding319() {
+        if (svFbBound319 || !(window.FB && window.FB.Event)) return;
+        svFbBound319 = true;
+        window.FB.Event.subscribe("xfbml.ready", function (msg) {
+            if (msg.type !== "video" || !msg.id || msg.id.indexOf("heSvFb") !== 0) return;
+            var host = document.getElementById(msg.id);
+            var card = host ? host.closest(".he-sv-card") : null;
+            if (!card) return;
+            card._heFbCtl = msg.instance;
+            try {
+                msg.instance.subscribe("startedPlaying", function () {
+                    if (playingCard318 === card) setPlayBtn318(card, true);
+                });
+                msg.instance.subscribe("paused", function () {
+                    if (playingCard318 === card) { playingCard318 = null; }
+                    setPlayBtn318(card, false);
+                });
+                msg.instance.subscribe("finishedPlaying", function () {
+                    setPlayBtn318(card, false);
+                    if (playingCard318 === card) playingCard318 = null;
+                });
+            } catch (e) {}
+            if (card.dataset.heWantPlay === "1") {
+                try { msg.instance.play(); } catch (e) {}
+                try { msg.instance.unmute(); } catch (e) {}
+                try { msg.instance.setVolume(1); } catch (e) {}
+                setTimeout(function () {
+                    if (card.dataset.heWantPlay !== "1") return;
+                    try { msg.instance.play(); } catch (e) {}
+                    try { msg.instance.unmute(); } catch (e) {}
+                    try { msg.instance.setVolume(1); } catch (e) {}
+                }, 200);
+            }
+        });
+    }
+    function stopCard318(card) {
+        if (!card) return;
+        card.dataset.heWantPlay = "";
+        if (card._heFbCtl) {
+            try { card._heFbCtl.pause(); } catch (e) {}
+        }
+        var frame = card.querySelector("iframe");
+        if (frame && frame.dataset.heKind === "yt") ytCmd319(frame, "pauseVideo");
+        else if (frame && !card._heFbCtl) frame.remove();
         setPlayBtn318(card, false);
         if (playingCard318 === card) playingCard318 = null;
     }
     function togglePlay318(card, v) {
-        if (card.dataset.hePlaying === "1") { stopCard318(card, true); return; }
-        if (playingCard318 && playingCard318 !== card) stopCard318(playingCard318, true);
-        var wrap = card.querySelector(".he-sv-thumbwrap");
-        var frame = wrap.querySelector("iframe");
-        if (frame && frame.dataset.heKind === "yt") {
-            try { frame.contentWindow.postMessage(JSON.stringify({ event: "command", func: "playVideo", args: [] }), "*"); } catch (e) {}
-        } else {
-            if (frame) frame.remove();
-            frame = document.createElement("iframe");
-            frame.setAttribute("allowfullscreen", "true");
-            frame.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
-            if (v.ytId) {
-                frame.dataset.heKind = "yt";
-                frame.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(v.ytId) +
-                    "?rel=0&modestbranding=1&playsinline=1&autoplay=1&enablejsapi=1";
-            } else {
-                frame.dataset.heKind = "fb";
-                frame.src = fbSrc318(v.fbEmbed, true);
-            }
-            wrap.appendChild(frame);
+        if (card.dataset.hePlaying === "1") { stopCard318(card); return; }
+        if (playingCard318 && playingCard318 !== card) stopCard318(playingCard318);
+        if (typeof hePauseOtherPlayersFor === "function") {
+            try { hePauseOtherPlayersFor("searchVideo", true); } catch (e) {}
         }
-        card.dataset.hePlaying = "1";
+        card.dataset.heWantPlay = "1";
+        var wrap = card.querySelector(".he-sv-thumbwrap");
+        if (v.ytId) {
+            var frame = wrap.querySelector("iframe");
+            if (frame && frame.dataset.heKind === "yt") {
+                ytCmd319(frame, "unMute"); ytCmd319(frame, "setVolume", [100]);
+                ytCmd319(frame, "playVideo");
+            } else {
+                if (frame) frame.remove();
+                frame = document.createElement("iframe");
+                frame.dataset.heKind = "yt";
+                frame.setAttribute("allowfullscreen", "true");
+                frame.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
+                frame.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(v.ytId) +
+                    "?rel=0&modestbranding=1&playsinline=1&autoplay=1&mute=0&controls=1&enablejsapi=1";
+                wrap.appendChild(frame);
+                [350, 900, 1800].forEach(function (ms) {
+                    setTimeout(function () {
+                        if (card.dataset.heWantPlay !== "1") return;
+                        ytCmd319(frame, "unMute"); ytCmd319(frame, "setVolume", [100]);
+                        ytCmd319(frame, "playVideo");
+                    }, ms);
+                });
+            }
+        } else if (card._heFbCtl) {
+            try { card._heFbCtl.play(); } catch (e) {}
+            try { card._heFbCtl.unmute(); } catch (e) {}
+            try { card._heFbCtl.setVolume(1); } catch (e) {}
+        } else {
+            var href = (typeof extractFbVideoHref === "function") ? extractFbVideoHref(v.fbEmbed) : "";
+            var old = wrap.querySelector("iframe, .fb-video, .fb_iframe_widget");
+            if (old) old.remove();
+            if (window.FB && window.FB.XFBML && href) {
+                ensureSvFbBinding319();
+                var host = document.createElement("div");
+                host.className = "fb-video";
+                host.id = "heSvFb" + (++svFbSeq319);
+                host.setAttribute("data-href", href);
+                host.setAttribute("data-width", String(Math.max(260, wrap.clientWidth || 360)));
+                host.setAttribute("data-autoplay", "true");
+                host.setAttribute("data-mute", "false");
+                host.setAttribute("data-allowfullscreen", "true");
+                host.setAttribute("data-show-text", "false");
+                host.setAttribute("data-lazy", "false");
+                wrap.appendChild(host);
+                try { window.FB.XFBML.parse(wrap); } catch (e) {}
+            } else {
+                var f2 = document.createElement("iframe");
+                f2.dataset.heKind = "fb";
+                f2.setAttribute("allowfullscreen", "true");
+                f2.setAttribute("allow", "autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share; fullscreen");
+                f2.src = fbSrc318(v.fbEmbed, true);
+                wrap.appendChild(f2);
+            }
+        }
         playingCard318 = card;
         setPlayBtn318(card, true);
     }
@@ -19816,15 +19941,42 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
             document.querySelector("#rockSongPage .rock-song-showcase");
         return null;
     }
+    function goToReels319(v) {
+        /* Stop the wheel with this reel at the front/center, then blink. */
+        if (typeof stopFeedAutoScroll === "function") stopFeedAutoScroll();
+        var container = document.getElementById("videoFeedContainer");
+        var section = container ? container.closest(".video-feed-section") : null;
+        if (section) section.scrollIntoView({ behavior: "smooth", block: "center" });
+        if (!container) return;
+        var items = container.querySelectorAll('.feed-item[data-orig-idx="' + v.idx + '"]');
+        if (!items.length) return;
+        var item = items[Math.floor(items.length / 2)]; /* middle copy */
+        setTimeout(function () {
+            var left = item.offsetLeft + item.offsetWidth / 2 - container.clientWidth / 2;
+            container.scrollTo({ left: left, behavior: "smooth" });
+            setTimeout(function () {
+                if (typeof updateFeedScales === "function") updateFeedScales();
+                item.classList.remove("he-goto-blink");
+                void item.offsetWidth;
+                item.classList.add("he-goto-blink");
+                setTimeout(function () { item.classList.remove("he-goto-blink"); }, 3100);
+            }, 650);
+        }, 350);
+    }
     function goToVideo318(v) {
         var inp = document.getElementById("searchInput");
         savedSearch318 = { query: inp ? inp.value : "", scrollY: window.scrollY || 0 };
         try { history.pushState({ heSearchReturn318: 1 }, ""); } catch (e) {}
-        if (playingCard318) stopCard318(playingCard318, true);
+        if (playingCard318) stopCard318(playingCard318);
+        if (v.kind === "reels") {
+            goToReels319(v);
+            showBackBtn318(true); /* back button below only for reels */
+            return;
+        }
+        showBackBtn318(false); /* other pages keep their own back */
         if (v.kind === "fullEp" && typeof showWelcomePage === "function") showWelcomePage();
         else if ((v.kind === "bhShort" || v.kind === "bhFull") && typeof openBaahubaliPageFromHome === "function") openBaahubaliPageFromHome();
         else if (v.kind === "rock" && typeof openRockSongPage === "function") openRockSongPage();
-        showBackBtn318(true);
         blink318(targetEl318(v));
     }
     function showBackBtn318(show) {
@@ -19854,11 +20006,14 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
         if (inp && savedSearch318) inp.value = savedSearch318.query;
         if (typeof performSearch === "function") performSearch();
         var y = savedSearch318 ? savedSearch318.scrollY : 0;
+        savedSearch318 = null;
         setTimeout(function () { window.scrollTo({ top: y, behavior: "instant" }); }, 80);
+        if (typeof startFeedAutoScroll === "function") {
+            setTimeout(function () { startFeedAutoScroll(); }, 250);
+        }
     }
     window.addEventListener("popstate", function (e) {
-        if (savedSearch318 && document.getElementById("heBackToSearchBtn") &&
-            document.getElementById("heBackToSearchBtn").style.display === "block") {
+        if (savedSearch318) {
             restoreSearch318();
         }
     });
@@ -19919,18 +20074,20 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
             var grid = box.querySelector(".he-sv-grid");
             videos.forEach(function (v) {
                 var card = document.createElement("div");
-                card.className = "he-sv-card";
+                card.className = "he-sv-card " + (v.short ? "he-sv-short" : "he-sv-long");
                 card.innerHTML =
                     '<div class="he-sv-thumbwrap"><span class="he-sv-sec">' + esc318(v.sec) + "</span>" +
-                    (v.thumb ? '<img src="' + esc318(v.thumb) + '" alt="" loading="lazy">' : "") + "</div>" +
-                    '<div class="he-sv-body"><div class="he-sv-cap">' + esc318(v.cap) + "</div>" +
-                    '<div class="he-sv-btns"><button type="button" class="he-sv-play"></button>' +
-                    '<button type="button" class="he-sv-goto"></button></div></div>';
+                    (v.thumb ? '<img src="' + esc318(v.thumb) + '" alt="" loading="lazy">' : "") +
+                    '<button type="button" class="he-sv-center-play">▶</button>' +
+                    '<button type="button" class="he-sv-pause-chip"></button></div>' +
+                    '<div class="he-sv-body"><div class="he-sv-cap">' + esc318(v.cap) + "</div></div>" +
+                    '<button type="button" class="he-sv-goto"></button>';
                 setPlayBtn318(card, false);
                 var goBtn = card.querySelector(".he-sv-goto");
                 goBtn.textContent = bn ? "📍 মূল জায়গায় যান" : "📍 Go to Video";
                 goBtn.title = bn ? "ভিডিওটা যেখানে আছে সেখানে যান" : "Go to where this video lives";
-                card.querySelector(".he-sv-play").addEventListener("click", function () { togglePlay318(card, v); });
+                card.querySelector(".he-sv-center-play").addEventListener("click", function () { togglePlay318(card, v); });
+                card.querySelector(".he-sv-pause-chip").addEventListener("click", function () { stopCard318(card); });
                 goBtn.addEventListener("click", function () { goToVideo318(v); });
                 grid.appendChild(card);
             });
@@ -19979,6 +20136,78 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
     }
     hook318();
     window.heSearchRender318 = render318;
+
+    /* Wheel base under the reels: spokes rotate with the scroll, so the
+       reels look attached to the wheel and turning with it. Transform
+       only, updated inside the existing carousel repaint. */
+    function initReelsWheel319() {
+        var container = document.getElementById("videoFeedContainer");
+        if (!container || document.getElementById("heReelsWheel")) return;
+        var wrap = document.createElement("div");
+        wrap.className = "he-reels-wheel-wrap";
+        wrap.id = "heReelsWheel";
+        wrap.setAttribute("aria-hidden", "true");
+        var NS = "http://www.w3.org/2000/svg";
+        var disc = document.createElementNS(NS, "svg");
+        disc.setAttribute("class", "he-reels-wheel-disc");
+        disc.setAttribute("viewBox", "0 0 760 150");
+        disc.setAttribute("preserveAspectRatio", "none");
+        var rim = document.createElementNS(NS, "ellipse");
+        rim.setAttribute("class", "he-wheel-rim");
+        rim.setAttribute("cx", "380"); rim.setAttribute("cy", "75");
+        rim.setAttribute("rx", "368"); rim.setAttribute("ry", "66");
+        disc.appendChild(rim);
+        var spokes = document.createElementNS(NS, "g");
+        for (var si = 0; si < 12; si++) {
+            var ln = document.createElementNS(NS, "line");
+            ln.setAttribute("class", "he-wheel-spoke");
+            ln.setAttribute("x1", "0"); ln.setAttribute("y1", "0");
+            ln.setAttribute("x2", "368"); ln.setAttribute("y2", "0");
+            ln.setAttribute("transform", "rotate(" + (si * 30) + ")");
+            spokes.appendChild(ln);
+        }
+        disc.appendChild(spokes);
+        var dash = document.createElementNS(NS, "ellipse");
+        dash.setAttribute("class", "he-wheel-dash");
+        dash.setAttribute("cx", "380"); dash.setAttribute("cy", "75");
+        dash.setAttribute("rx", "318"); dash.setAttribute("ry", "52");
+        disc.appendChild(dash);
+        var hub = document.createElementNS(NS, "ellipse");
+        hub.setAttribute("class", "he-wheel-hub");
+        hub.setAttribute("cx", "380"); hub.setAttribute("cy", "75");
+        hub.setAttribute("rx", "42"); hub.setAttribute("ry", "13");
+        disc.appendChild(hub);
+        wrap.appendChild(disc);
+        container.parentNode.insertBefore(wrap, container.nextSibling);
+        var lastDeg = null;
+        function spin() {
+            var deg = -(container.scrollLeft * 0.32) % 360;
+            if (lastDeg === null || Math.abs(deg - lastDeg) > 0.05) {
+                lastDeg = deg;
+                spokes.setAttribute("transform",
+                    "translate(380 75) scale(1 0.179) rotate(" + deg.toFixed(2) + ")");
+                dash.style.strokeDashoffset = String((container.scrollLeft * 0.6) % 24);
+            }
+        }
+        spin();
+        if (typeof window.updateFeedScales === "function" && !window.updateFeedScales._he319) {
+            var origScales = window.updateFeedScales;
+            var wrappedScales = function () {
+                var r = origScales.apply(this, arguments);
+                spin();
+                return r;
+            };
+            wrappedScales._he319 = true;
+            window.updateFeedScales = wrappedScales;
+            try { updateFeedScales = wrappedScales; } catch (e) {}
+        }
+        container.addEventListener("scroll", spin, { passive: true });
+    }
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initReelsWheel319);
+    } else {
+        initReelsWheel319();
+    }
 })();
 </script>
 
