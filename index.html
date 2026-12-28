@@ -9271,6 +9271,141 @@ body.light-mode #heNewYearBanner {
     }
 }
 </style>
+<style id="he-v318-css">
+/* ===== v3.18: Admin panel = its own separate page ===== */
+#heAdminDashboardModal{
+  background:
+    radial-gradient(1100px 520px at 85% -10%, rgba(244,114,182,.20), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(251,146,60,.16), transparent 60%),
+    linear-gradient(160deg,#17101f 0%,#0d0a14 55%,#120c1c 100%) !important;
+}
+body.light-mode #heAdminDashboardModal{
+  background:
+    radial-gradient(1100px 520px at 85% -10%, rgba(219,39,119,.12), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(251,146,60,.14), transparent 60%),
+    linear-gradient(160deg,#fff7fa 0%,#fdf2f2 55%,#fff1e8 100%) !important;
+}
+body.honey-mode #heAdminDashboardModal{
+  background:
+    radial-gradient(1100px 520px at 85% -10%, rgba(244,114,182,.16), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(251,146,60,.18), transparent 60%),
+    linear-gradient(160deg,#fff5f7 0%,#fdf2f2 55%,#ffefe0 100%) !important;
+}
+/* website wallpaper no longer shows behind the panel: it is a separate page */
+#heAdminDashboardModal .he-admin-bg-wallpaper{display:none !important;}
+#heAdminDashboardModal .he-admin-panel{background:transparent !important;}
+#heAdminDashboardModal .he-admin-header{
+  position:sticky;top:0;z-index:30;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid rgba(244,114,182,.25);
+}
+#heAdminDashboardModal .he-admin-body{max-width:1120px;margin:0 auto;width:100%;box-sizing:border-box;padding-bottom:48px;}
+#heAdminDashboardModal .he-admin-tabs{max-width:1120px;margin-left:auto;margin-right:auto;width:100%;box-sizing:border-box;}
+#heAdminDashboardModal .he-tab-btn{border-radius:999px !important;transition:transform .18s ease,box-shadow .18s ease,background .18s ease;}
+#heAdminDashboardModal .he-tab-btn:hover{transform:translateY(-1px);}
+#heAdminDashboardModal .he-tab-btn.active{box-shadow:0 6px 20px rgba(244,114,182,.45);}
+#heAdminDashboardModal .he-admin-card{
+  border-radius:20px !important;
+  box-shadow:0 10px 34px rgba(0,0,0,.18);
+  transition:box-shadow .25s ease,border-color .25s ease;
+}
+#heAdminDashboardModal button{transition:transform .16s ease,box-shadow .16s ease,filter .16s ease;}
+#heAdminDashboardModal button:active{transform:scale(.97);}
+/* ===== v3.18 accordion (every section / sub-section) ===== */
+.he-acc-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.he-acc-head .he-acc-title{flex:1 1 auto;min-width:0;}
+.he-acc-edit-btn{
+  margin-left:auto;flex:0 0 auto;cursor:pointer;border:none;
+  padding:9px 20px;border-radius:999px;font-weight:800;font-size:13.5px;letter-spacing:.3px;
+  color:#fff;background:linear-gradient(135deg,#ec4899,#f97316);
+  box-shadow:0 6px 18px rgba(236,72,153,.40);
+  display:inline-flex;align-items:center;gap:7px;
+  font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;
+}
+.he-acc-edit-btn:hover{filter:brightness(1.08);transform:translateY(-1px);}
+.he-acc-edit-btn .he-acc-chev{display:inline-block;transition:transform .3s ease;font-size:11px;}
+.he-acc-open>.he-acc-head .he-acc-edit-btn .he-acc-chev,
+.he-acc-open>.he-season-head .he-acc-edit-btn .he-acc-chev,
+.he-acc-open>.he-ny-tpl-bar .he-acc-edit-btn .he-acc-chev{transform:rotate(180deg);}
+.he-acc-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .38s cubic-bezier(.22,1,.36,1);}
+.he-acc-body>.he-acc-inner{overflow:hidden;min-height:0;opacity:0;transition:opacity .3s ease;}
+.he-acc-open>.he-acc-body{grid-template-rows:1fr;}
+.he-acc-open>.he-acc-body>.he-acc-inner{opacity:1;}
+.he-season-box .he-season-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.he-ny-tpl-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.he-acc-flash{animation:heAccFlash 1s ease 0s 3;border-color:#ec4899 !important;}
+@keyframes heAccFlash{0%,100%{box-shadow:0 0 0 0 rgba(236,72,153,0);}50%{box-shadow:0 0 0 4px rgba(236,72,153,.65),0 0 26px rgba(236,72,153,.55);}}
+/* ===== v3.18 admin settings search ===== */
+.he-adm-search-wrap{max-width:1120px;margin:10px auto 2px;width:100%;box-sizing:border-box;padding:0 14px;position:relative;z-index:25;}
+.he-adm-search-box{display:flex;align-items:center;gap:10px;border-radius:16px;padding:4px 6px 4px 16px;
+  background:rgba(255,255,255,.08);border:1.5px solid rgba(244,114,182,.45);
+  box-shadow:0 8px 26px rgba(0,0,0,.20);}
+body.light-mode .he-adm-search-box,body.honey-mode .he-adm-search-box{background:rgba(255,255,255,.85);}
+.he-adm-search-box .he-adm-search-ico{font-size:18px;flex:0 0 auto;}
+#heAdmSearchInput{flex:1;min-width:0;border:none;outline:none;background:transparent;color:var(--text-color);
+  font-size:15.5px;font-weight:600;padding:11px 2px;
+  font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;}
+#heAdmSearchInput::placeholder{color:var(--text-color);opacity:.55;font-weight:500;}
+.he-adm-search-clear{border:none;cursor:pointer;border-radius:999px;padding:8px 16px;font-weight:800;font-size:13px;
+  color:#fff;background:linear-gradient(135deg,#ec4899,#f97316);display:none;
+  font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;}
+.he-adm-search-results{position:absolute;left:14px;right:14px;top:calc(100% + 6px);border-radius:16px;overflow:hidden;
+  background:#1d1428;border:1.5px solid rgba(244,114,182,.5);box-shadow:0 22px 50px rgba(0,0,0,.5);display:none;max-height:56dvh;overflow-y:auto;}
+body.light-mode .he-adm-search-results,body.honey-mode .he-adm-search-results{background:#ffffff;}
+.he-adm-search-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:none;cursor:pointer;
+  padding:13px 16px;background:transparent;color:var(--text-color);font-size:14.5px;font-weight:700;
+  font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;border-bottom:1px solid rgba(244,114,182,.14);}
+.he-adm-search-item:hover{background:rgba(244,114,182,.14);}
+.he-adm-search-item .he-adm-search-tab{margin-left:auto;flex:0 0 auto;font-size:11px;font-weight:800;opacity:.75;
+  padding:3px 10px;border-radius:999px;background:rgba(244,114,182,.18);}
+.he-adm-search-none{padding:16px;color:var(--text-color);font-weight:700;font-size:14.5px;text-align:center;
+  font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;}
+.he-kw-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px;}
+.he-kw-chip{border:1.5px solid rgba(244,114,182,.6);cursor:pointer;border-radius:999px;padding:8px 18px;
+  font-weight:800;font-size:13.5px;color:var(--text-color);background:rgba(244,114,182,.12);
+  font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;transition:transform .16s ease,background .16s ease;}
+.he-kw-chip:hover{background:rgba(244,114,182,.28);transform:translateY(-1px);}
+/* ===== v3.18 homepage search: video results + suggestions ===== */
+#heSearchVideoResults{max-width:980px;margin:14px auto 4px;width:100%;box-sizing:border-box;padding:0 12px;display:none;}
+.he-sv-title{font-weight:900;font-size:16px;margin:6px 2px 10px;color:var(--text-color);
+  font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;}
+.he-sv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;}
+@media(max-width:560px){.he-sv-grid{grid-template-columns:1fr;}}
+.he-sv-card{border-radius:18px;overflow:hidden;background:var(--card-bg);border:1.5px solid rgba(244,114,182,.35);
+  box-shadow:0 10px 30px rgba(0,0,0,.22);}
+.he-sv-thumbwrap{position:relative;aspect-ratio:16/9;background:#000;}
+.he-sv-thumbwrap img{width:100%;height:100%;object-fit:cover;display:block;}
+.he-sv-thumbwrap iframe{position:absolute;inset:0;width:100%;height:100%;border:none;}
+.he-sv-sec{position:absolute;top:10px;left:10px;z-index:2;font-size:11px;font-weight:900;letter-spacing:.4px;
+  color:#fff;background:linear-gradient(135deg,#ec4899,#f97316);padding:4px 11px;border-radius:999px;
+  box-shadow:0 4px 14px rgba(236,72,153,.5);font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;}
+.he-sv-body{padding:11px 13px 13px;}
+.he-sv-cap{font-weight:800;font-size:14.5px;color:var(--text-color);line-height:1.35;min-height:20px;
+  font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.he-sv-btns{display:flex;gap:9px;margin-top:11px;}
+.he-sv-play{flex:1;border:none;cursor:pointer;border-radius:12px;padding:11px 10px;font-weight:900;font-size:14px;color:#fff;
+  background:linear-gradient(135deg,#ec4899,#f97316);box-shadow:0 7px 20px rgba(236,72,153,.42);
+  font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;transition:transform .16s ease,filter .16s ease;}
+.he-sv-play:hover{filter:brightness(1.08);}
+.he-sv-play:active{transform:scale(.97);}
+.he-sv-goto{flex:0 0 auto;border:2px solid #ec4899;cursor:pointer;border-radius:12px;padding:11px 15px;
+  font-weight:900;font-size:14px;color:#ec4899;background:rgba(236,72,153,.10);
+  font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;
+  animation:heSvGotoPulse 1.6s ease-in-out infinite;}
+@keyframes heSvGotoPulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(236,72,153,.55);}50%{opacity:.55;box-shadow:0 0 0 7px rgba(236,72,153,0);}}
+.he-goto-blink{animation:heGotoBlink .5s ease-in-out 0s 6 !important;position:relative;z-index:5;}
+@keyframes heGotoBlink{0%,100%{box-shadow:0 0 0 0 rgba(236,72,153,0);filter:none;}
+  50%{box-shadow:0 0 0 5px rgba(236,72,153,.9),0 0 34px rgba(236,72,153,.8);filter:brightness(1.25);}}
+#heBackToSearchBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;z-index:99990;display:none;
+  border:none;cursor:pointer;border-radius:999px;padding:13px 26px;font-weight:900;font-size:15px;color:#fff;
+  background:linear-gradient(135deg,#ec4899,#f97316);box-shadow:0 14px 38px rgba(236,72,153,.55);
+  font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;animation:heSvGotoPulse 1.8s ease-in-out infinite;}
+#heSearchSuggest{margin-top:14px;display:none;}
+.he-suggest-label{font-weight:800;font-size:13.5px;opacity:.85;color:var(--text-color);text-align:center;
+  font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;}
+</style>
+
 </head>
 <body class="honey-mode" onclick="resetAllCaptions(event)">
     <!-- ===== OFFLINE OVERLAY ===== -->
@@ -19463,5 +19598,389 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
 })();
 </script>
 <script id="heSeasonalModesScript" src="honey-seasonal.js"></script>
+
+<script>
+/* ===== v3.18: Homepage search — videos too, random suggestions, go-to =====
+   Search now also finds related videos (Reels, Full Episode, Baahubali 2D,
+   Baahubali Full Episode, Rock Song) by caption/title or admin keywords.
+   Videos play right inside search; the pulsing button jumps to the video's
+   own page/section, blinks it for 3 seconds, and Back returns to the
+   search exactly as it was. No result = random keyword suggestions,
+   never the same set twice in a row. */
+(function () {
+    "use strict";
+    function isBN318() { return (typeof currentLang !== "undefined" && currentLang === "BN"); }
+    function esc318(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+    }
+    function normKw318(raw) {
+        if (typeof window.heNormalizeKeywords318 === "function") return window.heNormalizeKeywords318(raw);
+        return String(raw || "").replace(/#/g, " ").split(/[,\s]+/).filter(Boolean).join(", ");
+    }
+
+    /* ---------- video catalog from the live (config-applied) lists ---------- */
+    function catalog318() {
+        var out = [];
+        var bn = isBN318();
+        try {
+            (typeof originalFeedData !== "undefined" ? originalFeedData : []).forEach(function (v, i) {
+                out.push({ kind: "reels", idx: i, cap: v.title || "", kw: v.keywords || "",
+                    thumb: v.thumb || "", ytId: v.ytId || "", fbEmbed: v.fbEmbed || "",
+                    sec: bn ? "🎬 রিলস ভিডিও" : "🎬 Reels Video" });
+            });
+        } catch (e) {}
+        try {
+            (typeof welcomeVideoData !== "undefined" ? welcomeVideoData : []).forEach(function (v, i) {
+                out.push({ kind: "fullEp", idx: i,
+                    cap: v.title || (bn ? "ফুল এপিসোড" : "Full Episode") + " " + (i + 1),
+                    kw: v.keywords || "",
+                    thumb: (typeof getWelcomeThumb === "function") ? getWelcomeThumb(v) : (v.thumb || ""),
+                    ytId: (v.type === "youtube" ? v.id : "") || "", fbEmbed: v.fbEmbed || "",
+                    sec: bn ? "🎥 ফুল এপিসোড" : "🎥 Full Episode" });
+            });
+        } catch (e) {}
+        try {
+            (typeof baahubaliFbShortsList !== "undefined" ? baahubaliFbShortsList : []).forEach(function (v, i) {
+                out.push({ kind: "bhShort", idx: i, cap: v.caption || ("Baahubali Part " + (i + 1)),
+                    kw: v.keywords || "", thumb: v.thumb || "", ytId: "", fbEmbed: v.embedCode || "",
+                    sec: bn ? "⚔️ বাহুবলী 2D" : "⚔️ Baahubali 2D" });
+            });
+        } catch (e) {}
+        try {
+            var bhEmb = (typeof BAAHUBALI_FULL_EPISODE_EMBED_CODE !== "undefined") ? BAAHUBALI_FULL_EPISODE_EMBED_CODE : "";
+            if (bhEmb) {
+                var bhKw = "";
+                try { bhKw = (heLiveConfig.customTitles && heLiveConfig.customTitles.bhFullKeywords) || ""; } catch (e2) {}
+                out.push({ kind: "bhFull", idx: 0,
+                    cap: bn ? "বাহুবলী 2D ফুল এপিসোড" : "Baahubali 2D Full Episode",
+                    kw: bhKw,
+                    thumb: (typeof BAAHUBALI_FULL_EPISODE_THUMB !== "undefined") ? BAAHUBALI_FULL_EPISODE_THUMB : "",
+                    ytId: "", fbEmbed: bhEmb,
+                    sec: bn ? "⚔️ বাহুবলী ফুল এপিসোড" : "⚔️ Baahubali Full Episode" });
+            }
+        } catch (e) {}
+        try {
+            var rocks = (typeof getHeRockVideosList === "function") ? getHeRockVideosList() : [];
+            rocks.forEach(function (v, i) {
+                out.push({ kind: "rock", idx: i,
+                    cap: (bn ? (v.labelBn || v.labelEn) : (v.labelEn || v.labelBn)) || "Rock Song",
+                    kw: v.keywords || "", thumb: v.thumb || "", ytId: "", fbEmbed: v.embed || "",
+                    sec: bn ? "🎸 রক সং" : "🎸 Rock Song" });
+            });
+        } catch (e) {}
+        return out;
+    }
+
+    function videoMatches318(query) {
+        if (!query) return [];
+        if (typeof isSpecialSearch === "function" && isSpecialSearch(query)) return [];
+        return catalog318().filter(function (v) {
+            var hay = (v.cap + " " + normKw318(v.kw)).trim();
+            if (typeof matchesSearch === "function") return matchesSearch(hay, query);
+            return hay.toLowerCase().indexOf(query.toLowerCase()) !== -1;
+        }).slice(0, 24);
+    }
+
+    /* ---------- random suggestion keywords (never same set twice) ---------- */
+    var lastSuggestSet318 = "";
+    function keywordPool318() {
+        var pool = {}, out = [];
+        function add(text) {
+            String(text || "").replace(/[^\p{L}\p{N}\s#]/gu, " ").split(/\s+/).forEach(function (w) {
+                var t = w.replace(/^#+/, "").trim();
+                if (t.length < 3) return;
+                var k = t.toLowerCase();
+                if (pool[k]) return;
+                pool[k] = 1; out.push(t);
+            });
+        }
+        try { (window.galleryItems || []).forEach(function (p) { add(p.cap); add(normKw318(p.keywords)); }); } catch (e) {}
+        document.querySelectorAll(".gallery-item-wrapper").forEach(function (el) { add(el.dataset.keywords || ""); });
+        catalog318().forEach(function (v) { add(v.cap); add(normKw318(v.kw)); });
+        try {
+            if (typeof getHeFilterBarConfig === "function") {
+                getHeFilterBarConfig().forEach(function (f) {
+                    if (!f || f.id === "all") return;
+                    add(f.labelEn); add(f.labelBn); add(f.keywords);
+                });
+            }
+        } catch (e) {}
+        ["Honey", "Baahubali", "Rock Song", "Reels", "Full Episode"].forEach(add);
+        return out;
+    }
+    function randomSuggestions318() {
+        var pool = keywordPool318();
+        if (!pool.length) return [];
+        var n = Math.min(pool.length, 3 + Math.floor(Math.random() * 2)); /* 3 or 4 */
+        var picked = [], guard = 0;
+        while (guard++ < 40) {
+            var copy = pool.slice();
+            for (var i = copy.length - 1; i > 0; i--) {
+                var j = Math.floor(Math.random() * (i + 1));
+                var t = copy[i]; copy[i] = copy[j]; copy[j] = t;
+            }
+            picked = copy.slice(0, n);
+            var key = picked.slice().sort().join("|").toLowerCase();
+            if (key !== lastSuggestSet318) { lastSuggestSet318 = key; break; }
+        }
+        return picked;
+    }
+
+    /* ---------- inline player (play / pause inside search) ---------- */
+    var playingCard318 = null;
+    function fbSrc318(embed, autoplay) {
+        var href = (typeof extractFbVideoHref === "function") ? extractFbVideoHref(embed) : "";
+        if (!href) return "";
+        return "https://www.facebook.com/plugins/video.php?href=" + encodeURIComponent(href) +
+            "&show_text=false&autoplay=" + (autoplay ? "true" : "false") + "&mute=false";
+    }
+    function setPlayBtn318(card, playing) {
+        var btn = card.querySelector(".he-sv-play");
+        if (!btn) return;
+        btn.textContent = playing
+            ? (isBN318() ? "⏸️ পজ করুন" : "⏸️ Pause")
+            : (isBN318() ? "▶️ প্লে করুন" : "▶️ Play");
+        btn.title = playing
+            ? (isBN318() ? "ভিডিও পজ করুন" : "Pause this video")
+            : (isBN318() ? "এখানেই ভিডিও চালান" : "Play this video here");
+    }
+    function stopCard318(card, keepFrame) {
+        if (!card) return;
+        var frame = card.querySelector("iframe");
+        if (frame) {
+            if (frame.dataset.heKind === "yt") {
+                try { frame.contentWindow.postMessage(JSON.stringify({ event: "command", func: "pauseVideo", args: [] }), "*"); } catch (e) {}
+                if (!keepFrame) frame.remove();
+            } else {
+                frame.remove(); /* Facebook: removing the frame pauses it surely */
+            }
+        }
+        card.dataset.hePlaying = "";
+        setPlayBtn318(card, false);
+        if (playingCard318 === card) playingCard318 = null;
+    }
+    function togglePlay318(card, v) {
+        if (card.dataset.hePlaying === "1") { stopCard318(card, true); return; }
+        if (playingCard318 && playingCard318 !== card) stopCard318(playingCard318, true);
+        var wrap = card.querySelector(".he-sv-thumbwrap");
+        var frame = wrap.querySelector("iframe");
+        if (frame && frame.dataset.heKind === "yt") {
+            try { frame.contentWindow.postMessage(JSON.stringify({ event: "command", func: "playVideo", args: [] }), "*"); } catch (e) {}
+        } else {
+            if (frame) frame.remove();
+            frame = document.createElement("iframe");
+            frame.setAttribute("allowfullscreen", "true");
+            frame.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
+            if (v.ytId) {
+                frame.dataset.heKind = "yt";
+                frame.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(v.ytId) +
+                    "?rel=0&modestbranding=1&playsinline=1&autoplay=1&enablejsapi=1";
+            } else {
+                frame.dataset.heKind = "fb";
+                frame.src = fbSrc318(v.fbEmbed, true);
+            }
+            wrap.appendChild(frame);
+        }
+        card.dataset.hePlaying = "1";
+        playingCard318 = card;
+        setPlayBtn318(card, true);
+    }
+
+    /* ---------- go to the video's own page/section + blink 3s ---------- */
+    var savedSearch318 = null;
+    function blink318(el) {
+        if (!el) return;
+        setTimeout(function () {
+            el.scrollIntoView({ behavior: "smooth", block: "center" });
+            el.classList.remove("he-goto-blink");
+            void el.offsetWidth;
+            el.classList.add("he-goto-blink");
+            setTimeout(function () { el.classList.remove("he-goto-blink"); }, 3100);
+        }, 450);
+    }
+    function targetEl318(v) {
+        if (v.kind === "reels") {
+            return document.querySelector('.feed-item[data-orig-idx="' + v.idx + '"]') ||
+                   document.getElementById("videoFeedContainer");
+        }
+        if (v.kind === "fullEp") {
+            var cards = document.querySelectorAll("#welcomeVideoGrid .welcome-video-card");
+            return cards[v.idx] || document.getElementById("welcomeVideoGrid");
+        }
+        if (v.kind === "bhShort") return document.getElementById("baahubaliShortsStack");
+        if (v.kind === "bhFull") return document.getElementById("baahubaliFullEpContainer") ||
+            document.querySelector("#baahubaliPage .baahubali-full-ep-box");
+        if (v.kind === "rock") return document.getElementById("rockSongPlayerContainer") ||
+            document.querySelector("#rockSongPage .rock-song-showcase");
+        return null;
+    }
+    function goToVideo318(v) {
+        var inp = document.getElementById("searchInput");
+        savedSearch318 = { query: inp ? inp.value : "", scrollY: window.scrollY || 0 };
+        try { history.pushState({ heSearchReturn318: 1 }, ""); } catch (e) {}
+        if (playingCard318) stopCard318(playingCard318, true);
+        if (v.kind === "fullEp" && typeof showWelcomePage === "function") showWelcomePage();
+        else if ((v.kind === "bhShort" || v.kind === "bhFull") && typeof openBaahubaliPageFromHome === "function") openBaahubaliPageFromHome();
+        else if (v.kind === "rock" && typeof openRockSongPage === "function") openRockSongPage();
+        showBackBtn318(true);
+        blink318(targetEl318(v));
+    }
+    function showBackBtn318(show) {
+        var btn = document.getElementById("heBackToSearchBtn");
+        if (!btn) {
+            btn = document.createElement("button");
+            btn.type = "button";
+            btn.id = "heBackToSearchBtn";
+            btn.addEventListener("click", function () { restoreSearch318(); });
+            document.body.appendChild(btn);
+        }
+        btn.textContent = isBN318() ? "⬅️ সার্চে ফিরে যান" : "⬅️ Back to Search";
+        btn.title = btn.textContent;
+        btn.style.display = show ? "block" : "none";
+    }
+    function restoreSearch318() {
+        showBackBtn318(false);
+        /* leave whichever page we jumped to, back to the home search */
+        try { if (typeof hideRockSongPage === "function" &&
+                  document.getElementById("rockSongPage") &&
+                  document.getElementById("rockSongPage").classList.contains("active")) hideRockSongPage(); } catch (e) {}
+        try { if (typeof hideBaahubaliPage === "function" &&
+                  document.getElementById("baahubaliPage") &&
+                  document.getElementById("baahubaliPage").classList.contains("active")) hideBaahubaliPage(); } catch (e) {}
+        try { if (typeof showMainPage === "function") showMainPage(); } catch (e) {}
+        var inp = document.getElementById("searchInput");
+        if (inp && savedSearch318) inp.value = savedSearch318.query;
+        if (typeof performSearch === "function") performSearch();
+        var y = savedSearch318 ? savedSearch318.scrollY : 0;
+        setTimeout(function () { window.scrollTo({ top: y, behavior: "instant" }); }, 80);
+    }
+    window.addEventListener("popstate", function (e) {
+        if (savedSearch318 && document.getElementById("heBackToSearchBtn") &&
+            document.getElementById("heBackToSearchBtn").style.display === "block") {
+            restoreSearch318();
+        }
+    });
+
+    /* ---------- render video results + suggestions after each search ---------- */
+    function ensureBoxes318() {
+        var host = document.getElementById("searchContainer");
+        if (!host) return null;
+        var box = document.getElementById("heSearchVideoResults");
+        if (!box) {
+            box = document.createElement("div");
+            box.id = "heSearchVideoResults";
+            host.parentNode.insertBefore(box, host.nextSibling);
+        }
+        var sug = document.getElementById("heSearchSuggest");
+        if (!sug) {
+            sug = document.createElement("div");
+            sug.id = "heSearchSuggest";
+            var noRes = document.getElementById("searchNoResult");
+            if (noRes) noRes.appendChild(sug);
+        }
+        return box;
+    }
+    function render318() {
+        var inp = document.getElementById("searchInput");
+        var box = ensureBoxes318();
+        if (!inp || !box) return;
+        var query = inp.value.trim();
+        var sug = document.getElementById("heSearchSuggest");
+        if (!query) {
+            box.style.display = "none"; box.innerHTML = "";
+            if (sug) { sug.style.display = "none"; sug.innerHTML = ""; }
+            return;
+        }
+        var videos = videoMatches318(query);
+        var photoCount = document.querySelectorAll(".gallery-item-wrapper:not([style*='display: none'])").length;
+        /* count only truly visible photos */
+        photoCount = 0;
+        document.querySelectorAll(".gallery-item-wrapper").forEach(function (el) {
+            if (el.style.display !== "none" && el.style.opacity !== "0") photoCount++;
+        });
+        var noRes = document.getElementById("searchNoResult");
+        var info = document.getElementById("searchResultInfo");
+
+        if (videos.length) {
+            if (noRes) noRes.style.display = "none";
+            if (sug) { sug.style.display = "none"; sug.innerHTML = ""; }
+            if (info) {
+                var total = photoCount + videos.length;
+                info.innerHTML = "<span id=\"searchResultCount\">" + total + "</span> <span id=\"searchResultText\">" +
+                    (isBN318() ? "টা ফলাফল পাওয়া গেছে" : "results found") + "</span>";
+                info.style.display = "block";
+            }
+            var bn = isBN318();
+            box.innerHTML = '<div class="he-sv-title">' +
+                (bn ? "🎬 সম্পর্কিত ভিডিও (" + videos.length + "টা)" : "🎬 Related Videos (" + videos.length + ")") +
+                '</div><div class="he-sv-grid"></div>';
+            var grid = box.querySelector(".he-sv-grid");
+            videos.forEach(function (v) {
+                var card = document.createElement("div");
+                card.className = "he-sv-card";
+                card.innerHTML =
+                    '<div class="he-sv-thumbwrap"><span class="he-sv-sec">' + esc318(v.sec) + "</span>" +
+                    (v.thumb ? '<img src="' + esc318(v.thumb) + '" alt="" loading="lazy">' : "") + "</div>" +
+                    '<div class="he-sv-body"><div class="he-sv-cap">' + esc318(v.cap) + "</div>" +
+                    '<div class="he-sv-btns"><button type="button" class="he-sv-play"></button>' +
+                    '<button type="button" class="he-sv-goto"></button></div></div>';
+                setPlayBtn318(card, false);
+                var goBtn = card.querySelector(".he-sv-goto");
+                goBtn.textContent = bn ? "📍 মূল জায়গায় যান" : "📍 Go to Video";
+                goBtn.title = bn ? "ভিডিওটা যেখানে আছে সেখানে যান" : "Go to where this video lives";
+                card.querySelector(".he-sv-play").addEventListener("click", function () { togglePlay318(card, v); });
+                goBtn.addEventListener("click", function () { goToVideo318(v); });
+                grid.appendChild(card);
+            });
+            box.style.display = "block";
+            playingCard318 = null;
+        } else {
+            box.style.display = "none"; box.innerHTML = "";
+            if (photoCount === 0 && sug) {
+                var picks = randomSuggestions318();
+                sug.innerHTML = '<div class="he-suggest-label">' +
+                    (isBN318() ? "এগুলো দিয়ে সার্চ করে দেখুন:" : "Try searching with these:") + "</div>";
+                var chips = document.createElement("div");
+                chips.className = "he-kw-chips";
+                picks.forEach(function (kw) {
+                    var chip = document.createElement("button");
+                    chip.type = "button";
+                    chip.className = "he-kw-chip";
+                    chip.textContent = kw;
+                    chip.title = (isBN318() ? "সার্চ করুন: " : "Search: ") + kw;
+                    chip.addEventListener("click", function () {
+                        inp.value = kw;
+                        if (typeof performSearch === "function") performSearch();
+                    });
+                    chips.appendChild(chip);
+                });
+                sug.appendChild(chips);
+                sug.style.display = "block";
+            } else if (sug) {
+                sug.style.display = "none"; sug.innerHTML = "";
+            }
+        }
+    }
+
+    /* Wrap the existing search so photo behaviour stays exactly as before. */
+    function hook318() {
+        if (typeof performSearch !== "function" || performSearch._he318) return;
+        var orig = performSearch;
+        var wrapped = function () {
+            var r = orig.apply(this, arguments);
+            setTimeout(render318, 360); /* after the photo fade transition */
+            return r;
+        };
+        wrapped._he318 = true;
+        window.performSearch = wrapped;
+        try { performSearch = wrapped; } catch (e) {}
+    }
+    hook318();
+    window.heSearchRender318 = render318;
+})();
+</script>
+
 </body>
 </html>
