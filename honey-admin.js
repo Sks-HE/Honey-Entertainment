@@ -1,4 +1,27 @@
     // ===== HONEY ENTERTAINMENT ADMIN, BILINGUAL I18N, LOCKOUT, FONTS & CLOUD SYNC ENGINE =====
+/* ===== WEBSITE VERSION — প্রতিটা নতুন update-এ শুধু এই এক জায়গা বদলালেই
+   admin panel-এ Cloud Sync-এর পাশে নতুন version automatic দেখাবে ===== */
+const HE_WEBSITE_VERSION = "v3.20";
+window.HE_WEBSITE_VERSION = HE_WEBSITE_VERSION;
+function heRenderVersionPill320() {
+    var sync = document.getElementById("heSyncStatusPill");
+    if (!sync) return;
+    var pill = document.getElementById("heVersionPill");
+    if (!pill) {
+        pill = document.createElement("span");
+        pill.id = "heVersionPill";
+        pill.className = "he-sync-pill";
+        pill.style.cssText = "color:var(--accent);border-color:var(--accent);" +
+            "background:transparent;margin-left:6px;white-space:nowrap;";
+        sync.parentNode.insertBefore(pill, sync.nextSibling);
+    }
+    var bn = (typeof currentLang !== "undefined" && currentLang === "BN");
+    pill.textContent = HE_WEBSITE_VERSION;
+    pill.title = bn ? "ওয়েবসাইটের বর্তমান ভার্সন" : "Current website version";
+}
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", heRenderVersionPill320);
+} else { heRenderVersionPill320(); }
 const HONEY_FIREBASE_DB_URL = "https://honey-65aad-default-rtdb.asia-southeast1.firebasedatabase.app";
 const HONEY_ADMIN_STORAGE_KEY = "he_admin_live_config_v1";
 const HONEY_LOCKOUT_STORAGE_KEY = "he_admin_pin_lockout_v1";
@@ -1150,6 +1173,7 @@ function showHeAdminFeedback(message, isSuccess) {
 }
 
 function applyHeAdminLanguageUI() {
+    heRenderVersionPill320();
     const t = getHeAdminLang();
     const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
     const setPh = (id, txt) => { const el = document.getElementById(id); if (el) el.placeholder = txt; };
@@ -6828,6 +6852,10 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
             ? "সার্চ কিওয়ার্ড (ঐচ্ছিক — কমা বা # দিয়ে, ওয়েবসাইটে দেখাবে না)"
             : "Search Keywords (optional — comma or #, hidden on website)";
         searchIndex318 = null; /* labels may have changed language */
+        /* v3.20: open admin-search results switch language instantly too */
+        if (resultsBox318 && resultsBox318.style.display === "block" && inp && inp.value.trim()) {
+            runAdminSearch318(inp.value);
+        }
     }
     window.heRefreshAdmin318Texts = refreshAdmin318Texts;
 
