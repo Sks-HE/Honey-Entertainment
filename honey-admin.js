@@ -1,4 +1,3 @@
-
     // ===== HONEY ENTERTAINMENT ADMIN, BILINGUAL I18N, LOCKOUT, FONTS & CLOUD SYNC ENGINE =====
 const HONEY_FIREBASE_DB_URL = "https://honey-65aad-default-rtdb.asia-southeast1.firebasedatabase.app";
 const HONEY_ADMIN_STORAGE_KEY = "he_admin_live_config_v1";
@@ -1845,8 +1844,19 @@ function openHeEditModal(type, idx) {
     if (type !== "gallery") {
         const galTabs = document.getElementById("heEditGallerySongSourceTabs");
         if (galTabs) galTabs.style.display = "none";
+        /* v3.18: search keywords can be edited for every item type */
         const kwWrap = document.getElementById("heEditKeywordsWrap");
-        if (kwWrap) kwWrap.style.display = "none";
+        const kwInp = document.getElementById("heEditKeywordsInput");
+        let curKw318 = "";
+        try {
+            if (type === "shorts") curKw318 = (originalFeedData[idx] || {}).keywords || "";
+            else if (type === "fullEp") curKw318 = (welcomeVideoData[idx] || {}).keywords || "";
+            else if (type === "baahubali") curKw318 = (baahubaliFbShortsList[idx] || {}).keywords || "";
+            else if (type === "bhFull") curKw318 = (heLiveConfig.customTitles && heLiveConfig.customTitles.bhFullKeywords) || "";
+            else if (type === "rockSong") { const rl = getHeRockVideosList(); curKw318 = (rl[idx] || rl[0] || {}).keywords || ""; }
+        } catch (e) {}
+        if (kwWrap && kwInp) { kwWrap.style.display = "block"; kwInp.value = curKw318; }
+        if (typeof heRefreshAdmin318Texts === "function") heRefreshAdmin318Texts();
     }
     const modal = document.getElementById("heEditItemModal");
     if (modal) modal.classList.add("active");
@@ -1866,6 +1876,7 @@ function submitHeEditModal() {
     const endVal = Number(document.getElementById("heEditSongEnd")?.value) || 0;
     const isNewVal = !!document.getElementById("heEditNewInput")?.checked;
     const contentBtnVal = (document.getElementById("heEditContentBtnSelect")?.value || "").trim();
+    const kwVal318 = (typeof heNormalizeKeywords318 === "function") ? heNormalizeKeywords318(document.getElementById("heEditKeywordsInput")?.value || "") : (document.getElementById("heEditKeywordsInput")?.value || "").trim();
     const fsToggleVal = !!document.getElementById("heEditFsInput")?.checked;
     const popToggleVal = !!document.getElementById("heEditPopupInput")?.checked;
     const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
@@ -1884,7 +1895,8 @@ function submitHeEditModal() {
                 thumb: thumbVal || item.thumb,
                 title: titleVal || item.title,
                 fbEmbed: codeVal || item.fbEmbed || "",
-                isNew: isNewVal
+                isNew: isNewVal,
+                keywords: kwVal318
             };
             if (typeof item._addedIdx === "number" && heLiveConfig.addedShorts[item._addedIdx]) {
                 heOrderRekey("shortsOrder", heShortOrderKey(item), heShortOrderKey(Object.assign({}, item, patch))); Object.assign(heLiveConfig.addedShorts[item._addedIdx], patch);
@@ -1934,7 +1946,8 @@ function submitHeEditModal() {
                 title: titleVal,
                 fbEmbed: codeVal || item.fbEmbed || "",
                 type: (codeVal || item.fbEmbed) ? "facebook" : item.type,
-                isNew: isNewVal
+                isNew: isNewVal,
+                keywords: kwVal318
             };
             if (typeof item._addedIdx === "number" && heLiveConfig.addedFullEpisodes[item._addedIdx]) {
                 Object.assign(heLiveConfig.addedFullEpisodes[item._addedIdx], patch);
@@ -1982,7 +1995,8 @@ function submitHeEditModal() {
             const patch = {
                 thumb: thumbVal || item.thumb,
                 caption: titleVal || item.caption,
-                embedCode: codeVal || item.embedCode || ""
+                embedCode: codeVal || item.embedCode || "",
+                keywords: kwVal318
             };
             if (typeof item._addedIdx === "number" && heLiveConfig.addedBaahubaliShorts[item._addedIdx]) {
                 heOrderRekey("baahubaliOrder", heBhOrderKey(item), heBhOrderKey(Object.assign({}, item, patch))); Object.assign(heLiveConfig.addedBaahubaliShorts[item._addedIdx], patch);
@@ -2024,7 +2038,7 @@ function submitHeEditModal() {
             const isGalFbEdit = (heEditGallerySongSource === "fb");
             const parsedYt = (!isGalFbEdit && codeVal) ? ((typeof extractYtIdSmart === "function") ? (extractYtIdSmart(codeVal) || codeVal) : codeVal) : "";
             const parsedFb = (isGalFbEdit && codeVal) ? codeVal : "";
-            const kwVal = (document.getElementById("heEditKeywordsInput")?.value || "").trim();
+            const kwVal = kwVal318;
             const patch = {
                 img: thumbVal || item.img,
                 cap: titleVal,
@@ -2084,6 +2098,8 @@ function submitHeEditModal() {
             const nextEmbed = codeVal || BAAHUBALI_FULL_EPISODE_EMBED_CODE;
             heLiveConfig.baahubaliFullThumb = nextThumb;
             heLiveConfig.baahubaliFullEmbed = nextEmbed;
+            if (!heLiveConfig.customTitles || typeof heLiveConfig.customTitles !== "object") heLiveConfig.customTitles = {};
+            heLiveConfig.customTitles.bhFullKeywords = kwVal318;
             heLiveConfig.bhFullFullscreenEnabled = fsToggleVal;
             heLiveConfig.bhFullPopupEnabled = popToggleVal;
             BAAHUBALI_FULL_EPISODE_THUMB = nextThumb;
@@ -2108,7 +2124,8 @@ function submitHeEditModal() {
                 labelBn: nextLblBn,
                 allowFs: fsToggleVal,
                 allowPopup: popToggleVal,
-                isNew: isNewVal
+                isNew: isNewVal,
+                keywords: kwVal318
             });
             heLiveConfig.rockVideos = vList;
             if (rIdx === 0) {
@@ -2125,6 +2142,10 @@ function submitHeEditModal() {
             logDetails = "Updated Rock Song via Edit modal";
             logPreviewImg = nextThumb;
             logExtra = { previewImg: nextThumb, videoEmbed: nextEmbed, videoType: "facebook" };
+        }
+        if (type !== "gallery" && kwVal318) {
+            logDetails += " | Keywords: " + kwVal318;
+            logExtra.keywords = kwVal318;
         }
         if (typeof logHeActivity === "function") {
             logHeActivity("Edit", logCat, logTitle, logDetails, logExtra);
@@ -2903,7 +2924,7 @@ if (typeof originalFeedData !== "undefined") {
             cfg.addedShorts.forEach((s, aIdx) => {
                 if (!delShorts.has(getHeShortKey(s)) && !rebuiltShorts.some(x => getHeShortKey(x) === getHeShortKey(s))) {
                     const pos = Math.max(0, Math.min(rebuiltShorts.length, Number(s.pos) || 0));
-                    rebuiltShorts.splice(pos, 0, { thumb: s.thumb, title: s.title, fbEmbed: s.fbEmbed || "", ytId: s.ytId || "", isNew: !!s.isNew, _addedIdx: aIdx });
+                    rebuiltShorts.splice(pos, 0, { thumb: s.thumb, title: s.title, fbEmbed: s.fbEmbed || "", ytId: s.ytId || "", isNew: !!s.isNew, keywords: s.keywords || "", _addedIdx: aIdx });
                 }
             });
         }
@@ -2934,6 +2955,7 @@ if (typeof originalFeedData !== "undefined") {
                         fbEmbed: ep.fbEmbed || "",
                         thumb: ep.thumb || "",
                         title: ep.title || "",
+                        keywords: ep.keywords || "",
                         isNew: !!ep.isNew,
                         _addedIdx: i
                     });
@@ -2964,7 +2986,7 @@ if (typeof originalFeedData !== "undefined") {
         if (Array.isArray(cfg.addedBaahubaliShorts)) {
             cfg.addedBaahubaliShorts.forEach((b, aIdx) => {
                 if (!delBh.has(getHeBhKey(b)) && !rebuiltBh.some(x => getHeBhKey(x) === getHeBhKey(b))) {
-                    rebuiltBh.push({ embedCode: b.embedCode, thumb: b.thumb, caption: b.caption, _addedIdx: aIdx });
+                    rebuiltBh.push({ embedCode: b.embedCode, thumb: b.thumb, caption: b.caption, keywords: b.keywords || "", _addedIdx: aIdx });
                 }
             });
         }
@@ -3659,8 +3681,9 @@ async function admAddShortVideo() {
     const isNew = document.getElementById("admShortIsNew").checked;
     if (!fbHref || !thumb || !title) return showHeAdminFeedback(t.errShort, false);
 
-   heLiveConfig.addedShorts.push({ fbEmbed, thumb, title, pos, isNew });
-logHeActivity("Add", "Reels Video", title, "Added new Reels video", { previewImg: thumb, videoEmbed: fbEmbed, videoType: "facebook" });
+   const keywords318 = (typeof heReadKeywords318 === "function") ? heReadKeywords318("admShortKeywords") : "";
+   heLiveConfig.addedShorts.push({ fbEmbed, thumb, title, pos, isNew, keywords: keywords318 });
+logHeActivity("Add", "Reels Video", title, "Added new Reels video" + (keywords318 ? " | Keywords: " + keywords318 : ""), { previewImg: thumb, videoEmbed: fbEmbed, videoType: "facebook", keywords: keywords318 });
     applyHeLiveConfigToSite(heLiveConfig);
     const ok = await saveHeLiveConfig();
     populateAdminControls();
@@ -3677,8 +3700,9 @@ async function admAddFullEpisode() {
     if (!fbHref) return showHeAdminFeedback(t.errFullEp, false);
 
     const id = "fb_" + btoa(unescape(encodeURIComponent(fbHref))).replace(/[^a-zA-Z0-9]/g, "").slice(-16);
-  heLiveConfig.addedFullEpisodes.unshift({ id, type: "facebook", fbEmbed, thumb, title, isNew });
-logHeActivity("Add", "Full Episodes", title || id, "Added new Full Episode", { previewImg: thumb, videoEmbed: fbEmbed, videoType: "facebook" });
+  const keywords318 = (typeof heReadKeywords318 === "function") ? heReadKeywords318("admFullEpKeywords") : "";
+  heLiveConfig.addedFullEpisodes.unshift({ id, type: "facebook", fbEmbed, thumb, title, isNew, keywords: keywords318 });
+logHeActivity("Add", "Full Episodes", title || id, "Added new Full Episode" + (keywords318 ? " | Keywords: " + keywords318 : ""), { previewImg: thumb, videoEmbed: fbEmbed, videoType: "facebook", keywords: keywords318 });
     applyHeLiveConfigToSite(heLiveConfig);
     const ok = await saveHeLiveConfig();
     populateAdminControls();
@@ -3701,8 +3725,9 @@ async function admAddBaahubaliShort() {
     const embedCode = document.getElementById("admBhEmbed").value.trim();
     if (!thumb || !embedCode) return showHeAdminFeedback(t.errBhShort, false);
 
-    heLiveConfig.addedBaahubaliShorts.push({ thumb, caption: caption || "Baahubali Short", embedCode });
-logHeActivity("Add", "Baahubali 2D", caption || "Baahubali Short", "Added Baahubali 2D video", { previewImg: thumb, videoEmbed: embedCode, videoType: "facebook" });
+    const keywords318 = (typeof heReadKeywords318 === "function") ? heReadKeywords318("admBhKeywords") : "";
+    heLiveConfig.addedBaahubaliShorts.push({ thumb, caption: caption || "Baahubali Short", embedCode, keywords: keywords318 });
+logHeActivity("Add", "Baahubali 2D", caption || "Baahubali Short", "Added Baahubali 2D video" + (keywords318 ? " | Keywords: " + keywords318 : ""), { previewImg: thumb, videoEmbed: embedCode, videoType: "facebook", keywords: keywords318 });
     applyHeLiveConfigToSite(heLiveConfig);
     const ok = await saveHeLiveConfig();
     showHeAdminFeedback(ok ? t.okBhShort : t.syncFail, ok);
@@ -4006,7 +4031,8 @@ async function admAddNewRockVideo() {
     const allowPop = Boolean(document.getElementById("admRockNewPopupToggle")?.checked);
     const isNew = Boolean(document.getElementById("admRockNewBadgeToggle")?.checked);
     const vList = getHeRockVideosList().map(x => Object.assign({}, x));
-    vList.unshift({ id: "rock_" + Date.now(), embed, thumb, labelEn, labelBn, allowFs, allowPopup: allowPop, isNew });
+    const keywords318 = (typeof heReadKeywords318 === "function") ? heReadKeywords318("admRockNewKeywords") : "";
+    vList.unshift({ id: "rock_" + Date.now(), embed, thumb, labelEn, labelBn, allowFs, allowPopup: allowPop, isNew, keywords: keywords318 });
     heLiveConfig.rockVideos = vList;
     heLiveConfig.rockSongEmbed = embed;
     heLiveConfig.rockSongThumb = thumb;
@@ -4028,7 +4054,7 @@ async function admAddNewRockVideo() {
     const drawer = document.getElementById("heRockAddVideoDrawer");
     if (drawer) drawer.classList.remove("open");
     if (typeof logHeActivity === "function") {
-        logHeActivity("Add", "Rock Song", labelEn, "Added new Rock Song video", { videoEmbed: embed, videoType: "facebook", previewImg: thumb });
+        logHeActivity("Add", "Rock Song", labelEn, "Added new Rock Song video" + (keywords318 ? " | Keywords: " + keywords318 : ""), { videoEmbed: embed, videoType: "facebook", previewImg: thumb, keywords: keywords318 });
     }
     applyHeLiveConfigToSite(heLiveConfig);
     const ok = await saveHeLiveConfig();
@@ -4280,7 +4306,7 @@ async function admAddNewPhoto() {
     const cap = document.getElementById("admPhotoCap").value.trim();
     let date = document.getElementById("admPhotoDate").value.trim();
     let time = document.getElementById("admPhotoTime").value.trim();
-    const keywords = (document.getElementById("admPhotoKeywords")?.value || "").trim();
+    const keywords = (typeof heNormalizeKeywords318 === "function") ? heNormalizeKeywords318(document.getElementById("admPhotoKeywords")?.value || "") : (document.getElementById("admPhotoKeywords")?.value || "").trim();
     const contentBtn = (document.getElementById("admPhotoContentBtn")?.value || "").trim();
     const assignedFilters = Array.from(document.querySelectorAll(".he-gstep2-filt-cb:checked")).map(cb => cb.value);
     const isFbSong = (heGallerySongSource === "fb");
@@ -6323,3 +6349,451 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
         });
     });
 })();
+
+/* ===== v3.18: Admin panel separate-page accordion + settings search =====
+   Every section, sub-section and sub-sub-section gets an Edit button.
+   Opening one closes the previously open one at the same level.
+   A settings search (Bengali / English / Roman Bengali) brings any
+   setting in front of the admin: tab switch + open chain + scroll + flash. */
+(function () {
+    "use strict";
+    function isBN318() { return (typeof currentLang !== "undefined" && currentLang === "BN"); }
+    function editLabel() { return isBN318() ? "✏️ এডিট" : "✏️ Edit"; }
+
+    function makeEditBtn(onToggle) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "he-acc-edit-btn";
+        b.innerHTML = '<span class="he-acc-edit-txt">' + editLabel() + '</span><span class="he-acc-chev">▼</span>';
+        b.title = isBN318() ? "এই সেকশন খুলুন / বন্ধ করুন" : "Open / close this section";
+        b.addEventListener("click", function (e) { e.stopPropagation(); onToggle(); });
+        return b;
+    }
+
+    /* Close siblings at the same level, then toggle this one. */
+    function accToggle(unit, siblings) {
+        var willOpen = !unit.classList.contains("he-acc-open");
+        siblings.forEach(function (s) { if (s !== unit) s.classList.remove("he-acc-open"); });
+        unit.classList.toggle("he-acc-open", willOpen);
+        return willOpen;
+    }
+    function siblingUnits(unit, selector) {
+        var parent = unit.parentElement;
+        if (!parent) return [unit];
+        return Array.prototype.slice.call(parent.querySelectorAll(":scope > " + selector));
+    }
+
+    function wrapBody(unit, keepEls) {
+        var body = document.createElement("div");
+        body.className = "he-acc-body";
+        var inner = document.createElement("div");
+        inner.className = "he-acc-inner";
+        body.appendChild(inner);
+        var kids = Array.prototype.slice.call(unit.childNodes);
+        kids.forEach(function (k) {
+            if (keepEls.indexOf(k) === -1) inner.appendChild(k);
+        });
+        unit.appendChild(body);
+        return body;
+    }
+
+    var built318 = false;
+    function buildAccordion318() {
+        if (built318) return;
+        var modal = document.getElementById("heAdminDashboardModal");
+        if (!modal) return;
+        built318 = true;
+
+        /* --- sub-sub level first: New Year template bars + their grid --- */
+        modal.querySelectorAll(".he-ny-tpl-bar").forEach(function (bar) {
+            var next = bar.nextElementSibling;
+            if (!next || bar.dataset.heAcc318) return;
+            bar.dataset.heAcc318 = "1";
+            var unit = document.createElement("div");
+            unit.className = "he-acc-unit he-acc-sub2";
+            bar.parentNode.insertBefore(unit, bar);
+            unit.appendChild(bar);
+            var body = document.createElement("div");
+            body.className = "he-acc-body";
+            var inner = document.createElement("div");
+            inner.className = "he-acc-inner";
+            inner.appendChild(next);
+            body.appendChild(inner);
+            unit.appendChild(body);
+            bar.appendChild(makeEditBtn(function () {
+                accToggle(unit, siblingUnits(unit, ".he-acc-sub2"));
+            }));
+        });
+
+        /* --- sub level: Winter / New Year season boxes --- */
+        modal.querySelectorAll(".he-season-box").forEach(function (box) {
+            if (box.dataset.heAcc318) return;
+            box.dataset.heAcc318 = "1";
+            box.classList.add("he-acc-unit", "he-acc-sub");
+            var head = box.querySelector(":scope > .he-season-head");
+            var keep = head ? [head] : [];
+            wrapBody(box, keep);
+            if (head) head.appendChild(makeEditBtn(function () {
+                accToggle(box, siblingUnits(box, ".he-acc-sub"));
+            }));
+        });
+
+        /* --- top level: every admin card in every tab --- */
+        modal.querySelectorAll(".he-tab-pane").forEach(function (pane) {
+            var cards = Array.prototype.slice.call(pane.querySelectorAll(".he-admin-card"));
+            cards.forEach(function (card) {
+                if (card.dataset.heAcc318) return;
+                card.dataset.heAcc318 = "1";
+                card.classList.add("he-acc-unit", "he-acc-card");
+                var title = card.querySelector(":scope > .he-admin-card-title");
+                var head;
+                if (title && title.tagName === "DIV") {
+                    head = title;
+                    head.classList.add("he-acc-head");
+                    var firstSpan = head.querySelector(":scope > span");
+                    if (firstSpan) firstSpan.classList.add("he-acc-title");
+                } else {
+                    head = document.createElement("div");
+                    head.className = "he-acc-head";
+                    if (title) { title.classList.add("he-acc-title"); head.appendChild(title); }
+                    card.insertBefore(head, card.firstChild);
+                }
+                wrapBody(card, [head]);
+                head.appendChild(makeEditBtn(function () {
+                    accToggle(card, cards);
+                }));
+                /* Existing header drawer buttons (Logo / Wallpaper / Add …)
+                   also open the card so their drawer is never hidden. */
+                head.querySelectorAll("button:not(.he-acc-edit-btn)").forEach(function (btn) {
+                    btn.addEventListener("click", function () {
+                        cards.forEach(function (c) { if (c !== card) c.classList.remove("he-acc-open"); });
+                        card.classList.add("he-acc-open");
+                    });
+                });
+            });
+            /* First card of each tab starts open so the panel is never blank. */
+            if (cards.length) cards[0].classList.add("he-acc-open");
+        });
+
+        injectKeywordInputs318();
+        buildAdminSearch318();
+        refreshAdmin318Texts();
+    }
+
+    /* ===== Optional search-keyword inputs on the add forms ===== */
+    function kwField(id) {
+        var wrap = document.createElement("div");
+        wrap.className = "he-kw-add-wrap";
+        wrap.innerHTML = '<label class="he-label he-kw-add-label"></label>' +
+            '<input type="text" id="' + id + '" class="he-input he-kw-add-input" placeholder="e.g. honey, #romantic, cute">';
+        return wrap;
+    }
+    function injectKeywordInputs318() {
+        var spots = [
+            ["admShortTitle", "admShortKeywords"],
+            ["admFullEpTitle", "admFullEpKeywords"],
+            ["admBhTitle", "admBhKeywords"],
+            ["admRockNewLabelBn", "admRockNewKeywords"]
+        ];
+        spots.forEach(function (pair) {
+            var anchor = document.getElementById(pair[0]);
+            if (!anchor || document.getElementById(pair[1])) return;
+            var host = anchor.closest("div") || anchor.parentElement;
+            if (host && host.parentElement) host.parentElement.insertBefore(kwField(pair[1]), host.nextSibling);
+        });
+    }
+    /* Normalise "a, #b c" -> "a, b, c" (comma or hashtag, both fine). */
+    window.heNormalizeKeywords318 = function (raw) {
+        var seen = {}, out = [];
+        String(raw || "").split(/[,\n]+/).forEach(function (part) {
+            part.trim().split(/\s+/).forEach(function (w) {
+                var t = w.replace(/^#+/, "").trim();
+                if (!t) return;
+                var k = t.toLowerCase();
+                if (seen[k]) return;
+                seen[k] = 1; out.push(t);
+            });
+        });
+        return out.join(", ");
+    };
+    window.heReadKeywords318 = function (id) {
+        var el = document.getElementById(id);
+        return el ? window.heNormalizeKeywords318(el.value) : "";
+    };
+
+    /* ===== Admin settings search ===== */
+    /* Synonym dictionary: English + Bengali + Roman Bengali for every area. */
+    var SYN318 = [
+        ["website name title brand", "ওয়েবসাইটের নাম টাইটেল ব্র্যান্ডিং", "website er naam title branding"],
+        ["wallpaper cover slideshow background", "ওয়ালপেপার কভার স্লাইডশো ব্যাকগ্রাউন্ড ছবি", "wallpaper cover chobi background"],
+        ["seasonal winter snow snowfall", "সিজনাল শীত বরফ তুষার স্নো", "shit borof snow winter"],
+        ["new year countdown celebration fireworks greeting glass bar", "নতুন বছর নিউ ইয়ার কাউন্টডাউন উদযাপন আতশবাজি", "notun bochor new year countdown udjapon"],
+        ["logo light fx animation spotlight", "লোগো আলো অ্যানিমেশন লাইট", "logo alo animation light"],
+        ["reels short video add preview", "রিলস শর্ট ভিডিও যোগ প্রিভিউ", "reels short video jog preview"],
+        ["full episode welcome video", "ফুল এপিসোড সম্পূর্ণ পর্ব ভিডিও", "full episode sompurno porbo"],
+        ["baahubali 2d short full episode", "বাহুবলী শর্ট ফুল এপিসোড", "bahubali baahubali short"],
+        ["rock song comic video", "রক সং গান ভিডিও", "rock song gaan"],
+        ["gallery photo picture collection caption", "গ্যালারি ছবি কালেকশন ক্যাপশন", "gallery chobi caption"],
+        ["filter bar keyword assign create", "ফিল্টার বার কিওয়ার্ড তৈরি", "filter keyword toiri"],
+        ["button style switch label shape template", "বাটন স্টাইল সুইচ লেবেল আকার", "button style label akar"],
+        ["ui style search placeholder thank you menu", "ইউআই স্টাইল সার্চ ধন্যবাদ মেনু", "ui style search dhonnobad menu"],
+        ["font fonts typography letter", "ফন্ট লেখার স্টাইল অক্ষর", "font lekha okkhor"],
+        ["activity log history record", "অ্যাক্টিভিটি লগ ইতিহাস রেকর্ড", "activity log itihas"],
+        ["recycle bin deleted restore trash", "রিসাইকেল বিন ডিলিট ফিরিয়ে আনা", "recycle bin delete firiye"],
+        ["security pin password master key lock", "সিকিউরিটি পিন পাসওয়ার্ড মাস্টার কি লক", "security pin password lock"],
+        ["keyword keywords search tag hashtag", "কিওয়ার্ড সার্চ ট্যাগ হ্যাশট্যাগ", "keyword search tag"],
+        ["sound voice music audio", "সাউন্ড ভয়েস গান অডিও", "sound voice gaan audio"],
+        ["template style design look", "টেমপ্লেট স্টাইল ডিজাইন", "template style design"],
+        ["fullscreen cover photo right click long press", "ফুলস্ক্রিন কভার ছবি লং প্রেস", "fullscreen cover chobi"]
+    ];
+    function tokens318(text) {
+        return String(text || "").toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+    }
+    function tokenHit318(tokens, w) {
+        return tokens.some(function (t) { return t === w || (w.length >= 4 && t.indexOf(w) === 0); });
+    }
+    function expandSyn318(text) {
+        var tokens = tokens318(text);
+        var extra = [];
+        SYN318.forEach(function (row) {
+            var hit = row.some(function (cell) {
+                return cell.split(/\s+/).some(function (w) { return w.length > 2 && tokenHit318(tokens, w); });
+            });
+            if (hit) extra.push(row.join(" "));
+        });
+        return (text + " " + extra.join(" ")).toLowerCase();
+    }
+
+    var searchIndex318 = null;
+    function buildSearchIndex318() {
+        var modal = document.getElementById("heAdminDashboardModal");
+        var entries = [];
+        modal.querySelectorAll(".he-tab-pane").forEach(function (pane) {
+            var tabBtn = document.querySelector('#heAdminTabs .he-tab-btn[onclick*="\'' + paneTabName318(pane.id) + '\'"]');
+            var tabName = tabBtn ? tabBtn.textContent.trim() : pane.id;
+            pane.querySelectorAll(".he-admin-card").forEach(function (card) {
+                var titleEl = card.querySelector(".he-admin-card-title, .he-acc-title");
+                var title = titleEl ? titleEl.textContent.replace(/✏️\s*(Edit|এডিট)\s*▼?/g, "").trim() : tabName;
+                entries.push({ label: title, tab: tabName, pane: pane, card: card, sub: null,
+                    hay: expandSyn318(title + " " + tabName) });
+                /* sub-sections + every labelled setting inside the card */
+                card.querySelectorAll(".he-season-box, .he-acc-sub2").forEach(function (sub) {
+                    var st = sub.querySelector(".he-season-name, .he-ny-label");
+                    var sTitle = st ? st.textContent.trim() : "";
+                    if (sTitle) entries.push({ label: sTitle, tab: tabName, pane: pane, card: card, sub: sub,
+                        hay: expandSyn318(sTitle + " " + title + " " + tabName) });
+                });
+                card.querySelectorAll("label, .he-ny-label").forEach(function (lab) {
+                    var lt = lab.textContent.trim().replace(/\s+/g, " ");
+                    if (lt.length < 3 || lt.length > 90) return;
+                    var sub = lab.closest(".he-season-box, .he-acc-sub2");
+                    entries.push({ label: lt, tab: tabName, pane: pane, card: card, sub: sub,
+                        hay: expandSyn318(lt + " " + title + " " + tabName) });
+                });
+            });
+        });
+        /* de-duplicate identical labels keeping the first */
+        var seen = {};
+        searchIndex318 = entries.filter(function (e) {
+            var k = e.label.toLowerCase() + "|" + e.tab;
+            if (seen[k]) return false;
+            seen[k] = 1; return true;
+        });
+        return searchIndex318;
+    }
+    function paneTabName318(paneId) {
+        var map = { hePaneBrand: "brand", hePaneLogo: "logo", hePaneVideos: "videos",
+            hePaneBaahubali: "baahubali", hePaneRockSong: "rockSong", hePaneGallery: "gallery",
+            hePaneFilters: "filters", hePaneDualBtn: "dualBtn", hePaneUiStyles: "uiStyles",
+            hePaneFonts: "fonts", hePaneActivityLog: "activityLog",
+            hePaneRecycleBin: "recycleBin", hePaneSecurity: "security" };
+        return map[paneId] || "";
+    }
+
+    function gotoSetting318(entry) {
+        var tabName = paneTabName318(entry.pane.id);
+        var btn = document.querySelector('#heAdminTabs .he-tab-btn[onclick*="\'' + tabName + '\'"]');
+        if (typeof switchHeAdminTab === "function") switchHeAdminTab(tabName, btn);
+        /* open the chain: card, then sub-section */
+        entry.pane.querySelectorAll(".he-admin-card").forEach(function (c) {
+            c.classList.toggle("he-acc-open", c === entry.card);
+        });
+        if (entry.sub) {
+            var parent = entry.sub.parentElement;
+            if (parent) parent.querySelectorAll(":scope > .he-acc-unit").forEach(function (s) {
+                s.classList.toggle("he-acc-open", s === entry.sub);
+            });
+            entry.sub.classList.add("he-acc-open");
+            /* open any drawer hiding it */
+            var drawer = entry.sub.closest(".he-logo-drawer");
+            if (drawer) drawer.classList.add("open");
+        }
+        var target = entry.sub || entry.card;
+        setTimeout(function () {
+            target.scrollIntoView({ behavior: "smooth", block: "start" });
+            target.classList.remove("he-acc-flash");
+            void target.offsetWidth;
+            target.classList.add("he-acc-flash");
+            setTimeout(function () { target.classList.remove("he-acc-flash"); }, 3200);
+        }, 120);
+        hideSearchResults318();
+    }
+
+    var resultsBox318 = null;
+    function hideSearchResults318() { if (resultsBox318) resultsBox318.style.display = "none"; }
+
+    function suggestionKeywords318() {
+        var pool = isBN318()
+            ? ["ওয়ালপেপার", "লোগো", "নতুন বছর", "বরফ", "রিলস ভিডিও", "ফুল এপিসোড", "বাহুবলী", "রক সং", "গ্যালারি ছবি", "ফিল্টার", "বাটন স্টাইল", "ফন্ট", "পাসওয়ার্ড", "কিওয়ার্ড"]
+            : ["Wallpaper", "Logo", "New Year", "Snow", "Reels Video", "Full Episode", "Baahubali", "Rock Song", "Gallery Photo", "Filter", "Button Style", "Fonts", "Password", "Keywords"];
+        var copy = pool.slice();
+        for (var i = copy.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var t = copy[i]; copy[i] = copy[j]; copy[j] = t;
+        }
+        return copy.slice(0, 3);
+    }
+
+    function runAdminSearch318(query) {
+        if (!resultsBox318) return;
+        var q = String(query || "").trim().toLowerCase();
+        if (!q) { hideSearchResults318(); return; }
+        var idx = searchIndex318 || buildSearchIndex318();
+        var words = q.split(/\s+/).filter(Boolean);
+        var scored = [];
+        idx.forEach(function (e) {
+            var score = 0;
+            var hayTokens = e.hayTokens || (e.hayTokens = tokens318(e.hay));
+            words.forEach(function (w) {
+                if (e.label.toLowerCase().indexOf(w) !== -1) score += 3;
+                else if (tokenHit318(hayTokens, w)) score += 1;
+            });
+            if (score >= words.length) scored.push({ e: e, score: score });
+        });
+        scored.sort(function (a, b) { return b.score - a.score; });
+        resultsBox318.innerHTML = "";
+        if (!scored.length) {
+            var none = document.createElement("div");
+            none.className = "he-adm-search-none";
+            none.innerHTML = (isBN318()
+                ? "আপনার search দেওয়া জিনিসটি খুঁজে পাইনি। নিচের keyword দিয়ে চেষ্টা করুন:"
+                : "Could not find what you searched for. Try one of these keywords:");
+            var chips = document.createElement("div");
+            chips.className = "he-kw-chips";
+            suggestionKeywords318().forEach(function (kw) {
+                var chip = document.createElement("button");
+                chip.type = "button";
+                chip.className = "he-kw-chip";
+                chip.textContent = kw;
+                chip.addEventListener("click", function () {
+                    var inp = document.getElementById("heAdmSearchInput");
+                    if (inp) { inp.value = kw; runAdminSearch318(kw); inp.focus(); }
+                });
+                chips.appendChild(chip);
+            });
+            none.appendChild(chips);
+            resultsBox318.appendChild(none);
+        } else {
+            scored.slice(0, 12).forEach(function (s) {
+                var item = document.createElement("button");
+                item.type = "button";
+                item.className = "he-adm-search-item";
+                item.innerHTML = "<span></span><span class=\"he-adm-search-tab\"></span>";
+                item.children[0].textContent = s.e.label;
+                item.children[1].textContent = s.e.tab;
+                item.addEventListener("click", function () { gotoSetting318(s.e); });
+                resultsBox318.appendChild(item);
+            });
+        }
+        resultsBox318.style.display = "block";
+    }
+
+    function buildAdminSearch318() {
+        if (document.getElementById("heAdmSearchInput")) return;
+        var tabs = document.getElementById("heAdminTabs");
+        if (!tabs) return;
+        var wrap = document.createElement("div");
+        wrap.className = "he-adm-search-wrap";
+        wrap.innerHTML =
+            '<div class="he-adm-search-box"><span class="he-adm-search-ico">🔍</span>' +
+            '<input type="text" id="heAdmSearchInput" autocomplete="off">' +
+            '<button type="button" class="he-adm-search-clear" id="heAdmSearchClear"></button></div>' +
+            '<div class="he-adm-search-results" id="heAdmSearchResults"></div>';
+        tabs.parentNode.insertBefore(wrap, tabs.nextSibling);
+        resultsBox318 = wrap.querySelector("#heAdmSearchResults");
+        var inp = wrap.querySelector("#heAdmSearchInput");
+        var clear = wrap.querySelector("#heAdmSearchClear");
+        var timer = null;
+        inp.addEventListener("input", function () {
+            clear.style.display = inp.value ? "block" : "none";
+            clearTimeout(timer);
+            timer = setTimeout(function () { runAdminSearch318(inp.value); }, 160);
+        });
+        inp.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") {
+                var first = resultsBox318.querySelector(".he-adm-search-item");
+                if (first) first.click();
+            } else if (e.key === "Escape") { hideSearchResults318(); }
+        });
+        clear.addEventListener("click", function () {
+            inp.value = ""; clear.style.display = "none";
+            hideSearchResults318(); inp.focus();
+        });
+        document.addEventListener("click", function (e) {
+            if (!wrap.contains(e.target)) hideSearchResults318();
+        });
+    }
+
+    function refreshAdmin318Texts() {
+        var inp = document.getElementById("heAdmSearchInput");
+        if (inp) inp.placeholder = isBN318()
+            ? "সেটিং খুঁজুন… (বাংলা / English যেভাবেই লিখুন)"
+            : "Search settings… (Bengali or English)";
+        var clear = document.getElementById("heAdmSearchClear");
+        if (clear) clear.textContent = isBN318() ? "মুছুন" : "Clear";
+        document.querySelectorAll(".he-acc-edit-txt").forEach(function (s) { s.textContent = editLabel(); });
+        document.querySelectorAll(".he-kw-add-label").forEach(function (s) {
+            s.textContent = isBN318()
+                ? "সার্চ কিওয়ার্ড (ঐচ্ছিক — কমা বা # দিয়ে)"
+                : "Search Keywords (optional — comma or #)";
+        });
+        var kwLbl = document.getElementById("heEditKeywordsLabel");
+        if (kwLbl) kwLbl.textContent = isBN318()
+            ? "সার্চ কিওয়ার্ড (ঐচ্ছিক — কমা বা # দিয়ে, ওয়েবসাইটে দেখাবে না)"
+            : "Search Keywords (optional — comma or #, hidden on website)";
+        searchIndex318 = null; /* labels may have changed language */
+    }
+    window.heRefreshAdmin318Texts = refreshAdmin318Texts;
+
+    /* Build when the dashboard opens (password screen untouched). */
+    var origOpen318 = window.openHeAdminDashboard;
+    if (typeof origOpen318 === "function") {
+        window.openHeAdminDashboard = function () {
+            var r = origOpen318.apply(this, arguments);
+            try { buildAccordion318(); refreshAdmin318Texts(); } catch (e) {}
+            return r;
+        };
+    }
+    var origToggleLang318 = window.toggleLang;
+    if (typeof origToggleLang318 === "function") {
+        window.toggleLang = function () {
+            var r = origToggleLang318.apply(this, arguments);
+            setTimeout(refreshAdmin318Texts, 60);
+            return r;
+        };
+    }
+    var origLang318 = window.heAdmToggleLang;
+    if (typeof origLang318 === "function") {
+        window.heAdmToggleLang = function () {
+            var r = origLang318.apply(this, arguments);
+            setTimeout(refreshAdmin318Texts, 60);
+            return r;
+        };
+    }
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", function () { try { buildAccordion318(); } catch (e) {} });
+    } else {
+        try { buildAccordion318(); } catch (e) {}
+    }
+})();
+
