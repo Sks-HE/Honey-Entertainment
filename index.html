@@ -9301,7 +9301,9 @@ body.light-mode #heNewYearBanner {
 .he-mood-toggle[data-state="dark"] .he-mt-track::before{opacity:1}
 .he-mood-toggle[data-state="dark"] .he-mt-track{border-color:rgba(255,255,255,.28);box-shadow:inset 0 2px 9px rgba(0,0,0,.75),0 0 16px rgba(147,197,253,.35)}
 .he-mood-toggle[data-state="light"] .he-mt-track{border-color:rgba(245,158,11,.65);box-shadow:inset 0 2px 7px rgba(180,83,9,.18),0 0 18px rgba(251,191,36,.65)}
-.he-mood-toggle[data-state="default"] .he-mt-track{filter:saturate(.72);opacity:.94}
+.he-mood-toggle[data-state="default"] .he-mt-track{filter:grayscale(1) brightness(.94);opacity:.5;box-shadow:inset 0 2px 7px rgba(15,23,42,.25)}
+.he-mood-toggle[data-state="default"] .he-mt-sun{filter:grayscale(1);opacity:.4;box-shadow:none}
+.he-mood-toggle[data-state="default"] .he-mt-moon{filter:grayscale(1);opacity:.45;box-shadow:none}
 .he-mt-sun{position:absolute;top:50%;right:6px;width:28px;height:28px;margin-top:-14px;border-radius:50%;
  background:radial-gradient(circle at 42% 38%,#fffbe6 0%,#fef08a 45%,#facc15 78%,#f59e0b 100%);
  box-shadow:0 0 14px 4px rgba(250,204,21,.75),0 0 30px 10px rgba(251,191,36,.35);
@@ -9336,6 +9338,40 @@ body.light-mode #heNewYearBanner {
 body.he-mood-animating{transition:background-color 1.05s cubic-bezier(.4,0,.2,1),color 1.05s cubic-bezier(.4,0,.2,1)}
 #heMoodVeil{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity .55s ease}
 @media (prefers-reduced-motion:reduce){.he-mt-moon,.he-mt-sun,.he-mt-track::before{transition-duration:.15s}.he-mood-toggle[data-state="dark"] .he-mt-stars{animation:none}}
+
+
+/* ===== v3.23: Facebook-style date/time dropdown picker (no typing) ===== */
+.he-dt-btn323{width:100%;text-align:left;cursor:pointer;display:flex;align-items:center;gap:8px;justify-content:space-between}
+.he-dt-btn323 .he-dt-val323{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.he-dt-btn323 .he-dt-caret323{flex-shrink:0;opacity:.75}
+.he-dt-back323{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+@media(min-width:641px){.he-dt-back323{align-items:center}}
+.he-dt-panel323{width:min(430px,96vw);max-height:92dvh;overflow:auto;border-radius:18px 18px 0 0;padding:16px;box-sizing:border-box;
+ background:var(--card-bg,#fff);color:var(--text-color,#111);border:1px solid var(--glow-color,rgba(0,0,0,.15));
+ box-shadow:0 -12px 44px rgba(0,0,0,.35);animation:heDtDrop323 .28s cubic-bezier(.2,.9,.3,1)}
+@media(min-width:641px){.he-dt-panel323{border-radius:18px}}
+@keyframes heDtDrop323{from{transform:translateY(26px);opacity:0}to{transform:none;opacity:1}}
+.he-dt-title323{font-weight:800;font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.he-dt-x323{background:none;border:none;font-size:20px;cursor:pointer;color:inherit;opacity:.7;padding:4px 8px}
+.he-dt-sum323{margin:10px 0;padding:10px 12px;border-radius:12px;font-weight:700;text-align:center;
+ background:color-mix(in srgb,var(--accent,#f59e0b) 14%,transparent);border:1px solid var(--glow-color,rgba(0,0,0,.12))}
+.he-dt-live323{font-size:11.5px;font-weight:600;opacity:.8;text-align:center;margin-top:-4px}
+.he-dt-row323{display:flex;gap:8px;align-items:center;margin:10px 0}
+.he-dt-row323 select{flex:1;min-width:0;padding:10px 6px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;
+ background:var(--card-bg,#fff);color:var(--text-color,#111);border:1px solid var(--glow-color,rgba(0,0,0,.2))}
+.he-dt-nav323{width:40px;height:42px;border-radius:10px;border:1px solid var(--glow-color,rgba(0,0,0,.2));background:transparent;color:inherit;font-size:18px;cursor:pointer;flex-shrink:0}
+.he-dt-grid323{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:6px 0}
+.he-dt-dow323{text-align:center;font-size:11px;font-weight:800;opacity:.65;padding:4px 0}
+.he-dt-day323{aspect-ratio:1;border-radius:50%;border:none;background:transparent;color:inherit;font-size:14.5px;font-weight:600;cursor:pointer}
+.he-dt-day323:hover{background:color-mix(in srgb,var(--accent,#f59e0b) 18%,transparent)}
+.he-dt-day323.sel{background:var(--accent,#f59e0b);color:#fff;font-weight:900;box-shadow:0 4px 14px var(--glow-color,rgba(0,0,0,.3))}
+.he-dt-day323.today{outline:2px solid var(--accent,#f59e0b);outline-offset:-2px}
+.he-dt-day323:disabled{opacity:.25;cursor:not-allowed}
+.he-dt-day323.blank{visibility:hidden}
+.he-dt-err323{display:none;color:#dc2626;font-weight:700;font-size:13px;text-align:center;margin:8px 0}
+.he-dt-actions323{display:flex;gap:10px;margin-top:14px}
+.he-dt-cancel323{flex:1;padding:13px;border-radius:12px;border:1px solid var(--glow-color,rgba(0,0,0,.25));background:transparent;color:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.he-dt-ok323{flex:1.4;padding:13px;border-radius:12px;border:none;background:var(--accent,#f59e0b);color:#fff;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 6px 18px var(--glow-color,rgba(0,0,0,.3))}
 
 /* ===== v3.19: mood color grading everywhere (admin / search / reels wheel) =====
    Every colour below comes from the current mood variables
@@ -9483,7 +9519,7 @@ body.he-mood-animating{transition:background-color 1.05s cubic-bezier(.4,0,.2,1)
 .he-goto-blink{animation:heGotoBlink .5s ease-in-out 0s 6 !important;position:relative;z-index:5;}
 @keyframes heGotoBlink{0%,100%{box-shadow:0 0 0 0 transparent;filter:none;}
   50%{box-shadow:0 0 0 5px var(--accent),0 0 36px var(--glow-color);filter:brightness(1.28);}}
-#heBackToSearchBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;z-index:99990;display:none;
+#heBackToSearchBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;z-index:2147483000;display:none;
   border:none;cursor:pointer;border-radius:999px;padding:13px 26px;font-weight:900;font-size:15px;color:#fff;
   background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 68%,#000));
   box-shadow:0 14px 38px var(--glow-color);
@@ -17872,16 +17908,16 @@ document.addEventListener('DOMContentLoaded', function() {
                         </div>
                         <div>
                             <label class="he-label"><span id="admLblPhotoDate">Date</span> <span class="he-optional-tag" id="admTagOptDate">(Optional)</span></label>
-                            <input type="date" id="admPhotoDate" class="he-input" oninput="updateHeGalleryLiveCardPreview()">
+                            <input type="hidden" id="admPhotoDate" value=""><button type="button" class="he-input he-dt-btn323" id="admPhotoDateBtn323" data-dt-mode="date" data-dt-target="admPhotoDate" title="Tap to choose a date"><span class="he-dt-val323"></span><span class="he-dt-caret323">📅 ▾</span></button>
                         </div>
                         <div>
                             <label class="he-label"><span id="admLblPhotoTime">Time (e.g. 6:30 PM)</span> <span class="he-optional-tag" id="admTagOptTime">(Optional)</span></label>
-                            <input type="text" id="admPhotoTime" class="he-input" placeholder="6:30 PM" oninput="updateHeGalleryLiveCardPreview()">
+                            <input type="hidden" id="admPhotoTime" value=""><button type="button" class="he-input he-dt-btn323" id="admPhotoTimeBtn323" data-dt-mode="time" data-dt-target="admPhotoTime" title="Tap to choose a time"><span class="he-dt-val323"></span><span class="he-dt-caret323">🕒 ▾</span></button>
                         </div>
                         <div>
                             <label class="he-label" id="admLblPhotoPublishAt">🕒 Schedule Publish Date &amp; Time (Optional — Dhaka time)</label>
-                            <input type="datetime-local" id="admPhotoPublishAt" class="he-input" title="Optional: photo stays hidden until this Dhaka date and time">
-                            <div id="admHintPhotoPublishAt" style="font-size:11.5px;opacity:0.8;margin-top:4px;line-height:1.45;">Leave empty to publish now. With a time set, the photo stays hidden until then. The date/time above is only shown on the photo — separate from scheduling.</div>
+                            <input type="hidden" id="admPhotoPublishAt" value=""><button type="button" class="he-input he-dt-btn323" id="admPhotoPublishAtBtn323" data-dt-mode="schedule" data-dt-target="admPhotoPublishAt" title="Tap to schedule — photo stays hidden until this Dhaka date and time"><span class="he-dt-val323"></span><span class="he-dt-caret323">🕒 ▾</span></button>
+                            <div id="admHintPhotoPublishAt" style="font-size:11.5px;opacity:0.8;margin-top:4px;line-height:1.45;">Tap to pick a date & time — no typing. Leave unset to publish now; with a time set, the photo stays hidden until then. The date/time above is only shown on the photo — separate from scheduling.</div>
                         </div>
                         <div>
                             <label class="he-label" id="admLblPhotoSongSource">Photo Song Source (YouTube or Facebook)</label>
