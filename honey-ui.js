@@ -1,7620 +1,3775 @@
-    // ===== HONEY ENTERTAINMENT ADMIN, BILINGUAL I18N, LOCKOUT, FONTS & CLOUD SYNC ENGINE =====
-/* ===== WEBSITE VERSION — প্রতিটা নতুন update-এ শুধু এই এক জায়গা বদলালেই
-   admin panel-এ Cloud Sync-এর পাশে নতুন version automatic দেখাবে ===== */
-const HE_WEBSITE_VERSION = "v3.29";
-window.HE_WEBSITE_VERSION = HE_WEBSITE_VERSION;
-function heRenderVersionPill320() {
-    var sync = document.getElementById("heSyncStatusPill");
-    if (!sync) return;
-    var pill = document.getElementById("heVersionPill");
-    if (!pill) {
-        pill = document.createElement("span");
-        pill.id = "heVersionPill";
-        pill.className = "he-sync-pill";
-        pill.style.cssText = "color:var(--accent);border-color:var(--accent);" +
-            "background:transparent;margin-left:6px;white-space:nowrap;";
-        sync.parentNode.insertBefore(pill, sync.nextSibling);
-    }
-    var bn = (typeof currentLang !== "undefined" && currentLang === "BN");
-    pill.textContent = HE_WEBSITE_VERSION;
-    pill.title = bn ? "ওয়েবসাইটের বর্তমান ভার্সন" : "Current website version";
-}
-if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", heRenderVersionPill320);
-} else { heRenderVersionPill320(); }
-const HONEY_FIREBASE_DB_URL = "https://honey-65aad-default-rtdb.asia-southeast1.firebasedatabase.app";
-const HONEY_ADMIN_STORAGE_KEY = "he_admin_live_config_v1";
-const HONEY_LOCKOUT_STORAGE_KEY = "he_admin_pin_lockout_v1";
-// ===== ADMIN PASSWORD PROTECTION (v3) =====
-// The admin password and the master key are no longer written anywhere in this file, in the cloud config,
-// or in localStorage. Only a slow one-way "verifier" (PBKDF2-HMAC-SHA-256, random salt) is kept:
-//   pinV = { a:"pbkdf2-sha256", i:<iterations>, s:<salt base64>, h:<hash base64>[, t:<hash of trimmed value>] }
-// HONEY_PIN_V below is the verifier of the built-in (default) password; the cloud config field `pinV`
-// overrides it after a password change. An old plain `pin` still found in the cloud/local cache keeps working
-// (kept in memory only) and is replaced by a verifier on the next save.
-const HONEY_PIN_KDF_ITERS = 300000;
-const HONEY_PIN_V = {"a":"pbkdf2-sha256","i":300000,"s":"TT0sPl8VQa5dUUFL96fAdw==","h":"LlecM5J11VmSHgr3X02vGLkK1ieZVVc37/BbM/CX9Lw="};
-const HONEY_MASTER_V = {"a":"pbkdf2-sha256","i":300000,"s":"0DifMxKmuUZqwGXlfMEHFQ==","h":"+cAHzuD90H16+F/wHvzYDO80D8WYZO4dZSaed32qFz0="};
-const HONEY_PINV_SEEN_KEY = "he_admin_pinv_seen_v1";
-// ---- pure-JS SHA-256 / PBKDF2 (fallback) ----
-const HE_SHA_K = new Int32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
-const HE_SHA_W = new Int32Array(64);
-// one SHA-256 compression: st (Int32Array 8) is updated in place with block m (Int32Array 16, big-endian words)
-function heShaCompress(st, m) {
-    const w = HE_SHA_W, K = HE_SHA_K;
-    let i, a = st[0], b = st[1], c = st[2], d = st[3], e = st[4], f = st[5], g = st[6], h = st[7], t1, t2, x, y;
-    for (i = 0; i < 16; i++) w[i] = m[i];
-    for (i = 16; i < 64; i++) {
-        x = w[i - 15]; y = w[i - 2];
-        w[i] = (w[i - 16] + (((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3)) + w[i - 7] + (((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10))) | 0;
-    }
-    for (i = 0; i < 64; i++) {
-        t1 = (h + (((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7))) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
-        t2 = ((((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10))) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
-        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
-    }
-    st[0] = (st[0] + a) | 0; st[1] = (st[1] + b) | 0; st[2] = (st[2] + c) | 0; st[3] = (st[3] + d) | 0;
-    st[4] = (st[4] + e) | 0; st[5] = (st[5] + f) | 0; st[6] = (st[6] + g) | 0; st[7] = (st[7] + h) | 0;
-}
-function heShaInit() { return new Int32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]); }
-// hash `bytes` continuing from state `st` that has already absorbed `prevLen` bytes (multiple of 64)
-function heShaFinish(st, bytes, prevLen) {
-    const total = prevLen + bytes.length;
-    const padLen = (((bytes.length + 9) + 63) >> 6) << 6;
-    const buf = new Uint8Array(padLen);
-    buf.set(bytes); buf[bytes.length] = 0x80;
-    const bits = total * 8;
-    buf[padLen - 4] = (bits >>> 24) & 255; buf[padLen - 3] = (bits >>> 16) & 255; buf[padLen - 2] = (bits >>> 8) & 255; buf[padLen - 1] = bits & 255;
-    buf[padLen - 5] = Math.floor(total / 536870912) & 255;
-    const m = new Int32Array(16);
-    for (let o = 0; o < padLen; o += 64) {
-        for (let j = 0; j < 16; j++) m[j] = (buf[o + j * 4] << 24) | (buf[o + j * 4 + 1] << 16) | (buf[o + j * 4 + 2] << 8) | buf[o + j * 4 + 3];
-        heShaCompress(st, m);
-    }
-    return st;
-}
-function heShaWordsToBytes(st) {
-    const out = new Uint8Array(32);
-    for (let j = 0; j < 8; j++) { out[j * 4] = st[j] >>> 24; out[j * 4 + 1] = (st[j] >>> 16) & 255; out[j * 4 + 2] = (st[j] >>> 8) & 255; out[j * 4 + 3] = st[j] & 255; }
-    return out;
-}
-// PBKDF2-HMAC-SHA-256, 32-byte output, pure JS. Works in slices so the page never freezes.
-async function hePbkdf2Js(pwBytes, saltBytes, iters) {
-    let key = pwBytes;
-    if (key.length > 64) key = heShaWordsToBytes(heShaFinish(heShaInit(), key, 0));
-    const ik = new Uint8Array(64), ok = new Uint8Array(64);
-    for (let j = 0; j < 64; j++) { const kb = j < key.length ? key[j] : 0; ik[j] = kb ^ 0x36; ok[j] = kb ^ 0x5c; }
-    const toWords = b => { const m = new Int32Array(16); for (let j = 0; j < 16; j++) m[j] = (b[j * 4] << 24) | (b[j * 4 + 1] << 16) | (b[j * 4 + 2] << 8) | b[j * 4 + 3]; return m; };
-    const iState = heShaInit(); heShaCompress(iState, toWords(ik));
-    const oState = heShaInit(); heShaCompress(oState, toWords(ok));
-    // U1 = HMAC(pw, salt || 00000001)
-    const first = new Uint8Array(saltBytes.length + 4); first.set(saltBytes); first[saltBytes.length + 3] = 1;
-    const st = new Int32Array(8), blk = new Int32Array(16);
-    st.set(iState); heShaFinish(st, first, 64);
-    blk[8] = 0x80000000 | 0; blk[15] = 768; // 32-byte message after one 64-byte block
-    for (let j = 0; j < 8; j++) blk[j] = st[j];
-    st.set(oState); heShaCompress(st, blk);
-    const acc = new Int32Array(st);
-    let sliceStart = Date.now();
-    for (let n = 1; n < iters; n++) {
-        for (let j = 0; j < 8; j++) blk[j] = st[j];
-        st.set(iState); heShaCompress(st, blk);
-        for (let j = 0; j < 8; j++) blk[j] = st[j];
-        st.set(oState); heShaCompress(st, blk);
-        for (let j = 0; j < 8; j++) acc[j] ^= st[j];
-        if ((n & 255) === 0 && Date.now() - sliceStart > 16) { await new Promise(r => setTimeout(r, 0)); sliceStart = Date.now(); }
-    }
-    return heShaWordsToBytes(acc);
-}
-// ---- helpers ----
-function heUtf8Bytes(str) {
-    str = String(str);
-    if (typeof TextEncoder !== "undefined") return new TextEncoder().encode(str);
-    const esc = unescape(encodeURIComponent(str));
-    const out = new Uint8Array(esc.length);
-    for (let j = 0; j < esc.length; j++) out[j] = esc.charCodeAt(j);
-    return out;
-}
-function heB64FromBytes(bytes) { let s = ""; for (let j = 0; j < bytes.length; j++) s += String.fromCharCode(bytes[j]); return btoa(s); }
-function heB64ToBytes(b64) { const s = atob(b64); const out = new Uint8Array(s.length); for (let j = 0; j < s.length; j++) out[j] = s.charCodeAt(j); return out; }
-function heStrEqSafe(a, b) {
-    a = String(a); b = String(b);
-    let diff = a.length ^ b.length;
-    for (let j = 0; j < a.length && j < b.length; j++) diff |= a.charCodeAt(j) ^ b.charCodeAt(j);
-    return diff === 0;
-}
-// PBKDF2 through WebCrypto when the browser offers it (https pages), otherwise the pure-JS version above.
-// There is never a plain-text fallback.
-async function hePinKdf(text, saltB64, iters) {
-    const pw = heUtf8Bytes(text), salt = heB64ToBytes(saltB64);
-    try {
-        const subtle = (typeof crypto !== "undefined" && crypto) ? crypto.subtle : null;
-        if (subtle && typeof subtle.importKey === "function") {
-            const key = await subtle.importKey("raw", pw, "PBKDF2", false, ["deriveBits"]);
-            const bits = await subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: salt, iterations: iters }, key, 256);
-            const out = new Uint8Array(bits);
-            if (out.length === 32) return heB64FromBytes(out);
-        }
-    } catch (e) {}
-    return heB64FromBytes(await hePbkdf2Js(pw, salt, iters));
-}
-function hePinVValid(v) {
-    return Boolean(v) && typeof v === "object" && v.a === "pbkdf2-sha256"
-        && typeof v.i === "number" && v.i === Math.floor(v.i) && v.i >= 1000 && v.i <= 5000000
-        && typeof v.s === "string" && /^[A-Za-z0-9+/]{8,88}={0,2}$/.test(v.s)
-        && typeof v.h === "string" && /^[A-Za-z0-9+/]{43}=$/.test(v.h)
-        && (v.t === undefined || v.t === null || (typeof v.t === "string" && /^[A-Za-z0-9+/]{43}=$/.test(v.t)));
-}
-function hePinVClean(v) {
-    const out = { a: "pbkdf2-sha256", i: v.i, s: v.s, h: v.h };
-    if (typeof v.t === "string" && v.t) out.t = v.t;
-    return out;
-}
-// trimmed=true is the login box rule of the original code (typed text and stored password both trimmed);
-// trimmed=false is the exact comparison used by the confirm steps and the Security screen.
-async function heVerifierCheck(v, text, trimmed) {
-    const got = await hePinKdf(text, v.s, v.i);
-    return heStrEqSafe(got, (trimmed && v.t) ? v.t : v.h);
-}
-async function heVerifierMake(text) {
-    text = String(text);
-    const saltBytes = new Uint8Array(16);
-    try { crypto.getRandomValues(saltBytes); }
-    catch (e) { for (let j = 0; j < 16; j++) saltBytes[j] = Math.floor(Math.random() * 256) ^ ((Date.now() >>> (j % 4)) & 255); }
-    const v = { a: "pbkdf2-sha256", i: HONEY_PIN_KDF_ITERS, s: heB64FromBytes(saltBytes), h: "" };
-    v.h = await hePinKdf(text, v.s, v.i);
-    if (text.trim() !== text) v.t = await hePinKdf(text.trim(), v.s, v.i);
-    return v;
-}
-// Last verifier this device saw in the config. Used only to notice when a not-yet-refreshed old page
-// has written the old plain password back over a newer one (see HeLegacyPin.resolve).
-let hePinVSeenJson = null;
-function hePinVSeenGet() {
-    try {
-        if (hePinVSeenJson === null) hePinVSeenJson = localStorage.getItem(HONEY_PINV_SEEN_KEY) || "";
-        if (hePinVSeenJson) { const v = JSON.parse(hePinVSeenJson); if (hePinVValid(v)) return hePinVClean(v); }
-    } catch (e) {}
-    return null;
-}
-function hePinVSeenSet(v) {
-    try {
-        const json = JSON.stringify(v);
-        if (json === hePinVSeenJson) return;
-        hePinVSeenJson = json;
-        localStorage.setItem(HONEY_PINV_SEEN_KEY, json);
-    } catch (e) {}
-}
-// Holder for an old plain `pin` that is still in the cloud (or in an old local cache). It lives in memory only:
-// toJSON() returns undefined, so JSON.stringify() leaves it out of every save and every localStorage write.
-function HeLegacyPin(plain, seen) { this.p = plain; this.seen = seen || null; this.r = undefined; }
-HeLegacyPin.prototype.toJSON = function() { return undefined; };
-// Decides what is really the password when a plain `pin` shows up:
-//  - this device has never seen a verifier            -> the plain pin (exactly the old behaviour)
-//  - plain pin is the same password as the verifier   -> the verifier (an old page only wrote it back)
-//  - plain pin is the built-in default password       -> the verifier (an old page fell back to its default
-//                                                        and overwrote a newer password; ignore that)
-//  - anything else                                     -> the plain pin (password was changed from an old page)
-HeLegacyPin.prototype.resolve = function() {
-    if (this.r !== undefined) return Promise.resolve(this.r);
-    if (!this._job) {
-        const self = this;
-        this._job = (async function() {
-            let eff = null;
-            if (self.seen) {
-                const plain = String(self.p);
-                if ((await heVerifierCheck(self.seen, plain, false)) || (await heVerifierCheck(HONEY_PIN_V, plain, false))) eff = self.seen;
-            }
-            self.r = eff;
-            return eff;
-        })();
-    }
-    return this._job;
+/* v3.30: correct honey-ui.js restored — live file had honey-admin.js code pasted into it, which broke UI/admin functions. */
+/* ===== HONEY ENTERTAINMENT: FILTER BAR, DUAL BUTTON & GLASS UI STYLE ENGINE ===== */
+const HE_DEFAULT_FILTERS = [
+    { id: "all", labelEn: "All", labelBn: "সব", keywords: "", builtin: true, visible: true },
+    { id: "honey-sticker", labelEn: "Honey Sticker🥀", labelBn: "Honey স্টিকার 🥀", keywords: "honey sticker,honey স্টিকার", builtin: true, visible: true },
+    { id: "2026", labelEn: "2026", labelBn: "2026", keywords: "2026", builtin: true, visible: true },
+    { id: "2025", labelEn: "2025", labelBn: "2025", keywords: "2025", builtin: true, visible: true },
+    { id: "emoji", labelEn: "😃", labelBn: "😃", keywords: "emoji,ইমোজি", builtin: true, visible: true },
+    { id: "fifa", labelEn: "FIFA 2026", labelBn: "FIFA 2026", keywords: "fifa,fifa 2026", builtin: true, visible: true }
+];
+const HE_FILTER_SHAPE_TEMPLATES = [
+    { id: "pill_frosted", nameEn: "Frosted Pill", nameBn: "ফ্রস্টেড পিল", radius: "999px", blur: 18, borderStyle: "1px solid", shadow: "0 6px 20px rgba(0,0,0,0.16)", extra: "" },
+    { id: "soft_square", nameEn: "Soft Square Glass", nameBn: "সফট স্কয়ার গ্লাস", radius: "10px", blur: 18, borderStyle: "1px solid", shadow: "0 6px 18px rgba(0,0,0,0.16)", extra: "" },
+    { id: "sharp_crystal", nameEn: "Sharp Crystal", nameBn: "শার্প ক্রিস্টাল", radius: "2px", blur: 20, borderStyle: "1px solid", shadow: "0 4px 16px rgba(0,0,0,0.18)", extra: "" },
+    { id: "beveled_cut", nameEn: "Beveled Diamond Cut", nameBn: "বেভেলড ডায়মন্ড কাট", radius: "0px", blur: 18, borderStyle: "1px solid", shadow: "0 6px 18px rgba(0,0,0,0.18)", extra: "clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);" },
+    { id: "rhombus_slant", nameEn: "Slanted Rhombus", nameBn: "হেলানো রম্বস", radius: "6px", blur: 16, borderStyle: "1px solid", shadow: "0 6px 18px rgba(0,0,0,0.16)", extra: "transform: skewX(-12deg);" },
+    { id: "rhombus_reverse", nameEn: "Reverse Slant", nameBn: "রিভার্স রম্বস", radius: "6px", blur: 16, borderStyle: "1px solid", shadow: "0 6px 18px rgba(0,0,0,0.16)", extra: "transform: skewX(12deg);" },
+    { id: "double_rim", nameEn: "Double Rim Glass", nameBn: "ডাবল রিম গ্লাস", radius: "999px", blur: 20, borderStyle: "2px double", shadow: "0 0 0 3px rgba(255,255,255,0.14), 0 8px 20px rgba(0,0,0,0.18)", extra: "" },
+    { id: "hex_cut", nameEn: "Hexagon Cut", nameBn: "হেক্সাগন কাট", radius: "0px", blur: 18, borderStyle: "1px solid", shadow: "0 6px 18px rgba(0,0,0,0.18)", extra: "clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%); padding-left: 18px !important; padding-right: 18px !important;" },
+    { id: "leaf_curve", nameEn: "Leaf Asymmetric", nameBn: "পাতা আকৃতি", radius: "22px 4px 22px 4px", blur: 18, borderStyle: "1px solid", shadow: "0 6px 20px rgba(0,0,0,0.16)", extra: "" },
+    { id: "leaf_mirror", nameEn: "Mirror Leaf", nameBn: "মিরর পাতা", radius: "4px 22px 4px 22px", blur: 18, borderStyle: "1px solid", shadow: "0 6px 20px rgba(0,0,0,0.16)", extra: "" },
+    { id: "ticket_notch", nameEn: "Ticket Notch", nameBn: "টিকিট নচ", radius: "8px", blur: 18, borderStyle: "1px dashed", shadow: "0 6px 16px rgba(0,0,0,0.16)", extra: "" },
+    { id: "ultra_blur", nameEn: "Deep Frosted Mist", nameBn: "গভীর ঘোলাটে কাঁচ", radius: "18px", blur: 28, borderStyle: "1px solid", shadow: "inset 0 1px 0 rgba(255,255,255,0.35), 0 8px 24px rgba(0,0,0,0.18)", extra: "" },
+    { id: "thin_wire", nameEn: "Hairline Wire Glass", nameBn: "সরু ওয়্যার গ্লাস", radius: "999px", blur: 12, borderStyle: "1px solid", shadow: "none", extra: "" },
+    { id: "thick_frame", nameEn: "Bold Frame Glass", nameBn: "মোটা ফ্রেম গ্লাস", radius: "14px", blur: 18, borderStyle: "2px solid", shadow: "0 8px 20px rgba(0,0,0,0.18)", extra: "" },
+    { id: "floating_3d", nameEn: "3D Floating Pill", nameBn: "থ্রিডি ফ্লোটিং পিল", radius: "999px", blur: 20, borderStyle: "1px solid", shadow: "0 10px 24px rgba(0,0,0,0.24), inset 0 2px 3px rgba(255,255,255,0.35)", extra: "" },
+    { id: "inset_press", nameEn: "Inset Engraved", nameBn: "খোদাই করা গ্লাস", radius: "14px", blur: 16, borderStyle: "1px solid", shadow: "inset 0 2px 8px rgba(0,0,0,0.22)", extra: "" },
+    { id: "top_arch", nameEn: "Top Arch Dome", nameBn: "টপ আর্চ ডোম", radius: "20px 20px 6px 6px", blur: 18, borderStyle: "1px solid", shadow: "0 6px 18px rgba(0,0,0,0.16)", extra: "" },
+    { id: "bottom_arch", nameEn: "Bottom Bowl", nameBn: "বটম বোল", radius: "6px 6px 20px 20px", blur: 18, borderStyle: "1px solid", shadow: "0 6px 18px rgba(0,0,0,0.16)", extra: "" },
+    { id: "octagon_prism", nameEn: "Octagon Prism", nameBn: "অষ্টভুজ প্রিজম", radius: "0px", blur: 20, borderStyle: "1px solid", shadow: "0 6px 18px rgba(0,0,0,0.18)", extra: "clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);" },
+    { id: "shield_tag", nameEn: "Shield Badge", nameBn: "শিল্ড ব্যাজ", radius: "12px 12px 24px 24px", blur: 18, borderStyle: "1.5px solid", shadow: "0 8px 20px rgba(0,0,0,0.18)", extra: "" },
+    { id: "ribbon_tail", nameEn: "Chevron Arrow", nameBn: "শেভরন অ্যারো", radius: "0px", blur: 18, borderStyle: "1px solid", shadow: "0 6px 18px rgba(0,0,0,0.16)", extra: "clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%, 8px 50%); padding-left: 16px !important; padding-right: 16px !important;" },
+    { id: "dotted_halo", nameEn: "Dotted Halo", nameBn: "ডটেড হ্যালো", radius: "999px", blur: 18, borderStyle: "1.5px dotted", shadow: "0 6px 18px rgba(0,0,0,0.14)", extra: "" },
+    { id: "crystal_mirror", nameEn: "Crystal Mirror", nameBn: "ক্রিস্টাল মিরর", radius: "16px", blur: 24, borderStyle: "1px solid", shadow: "inset 0 1px 1px rgba(255,255,255,0.45), 0 8px 22px rgba(0,0,0,0.18)", extra: "" },
+    { id: "capsule_orbit", nameEn: "Orbit Ring Pill", nameBn: "অরবিট রিং পিল", radius: "999px", blur: 18, borderStyle: "1px solid", shadow: "0 0 0 2px rgba(255,255,255,0.22), 0 8px 22px rgba(0,0,0,0.18)", extra: "" },
+    { id: "cyber_chamfer", nameEn: "Cyber Chamfer", nameBn: "সাইবার চ্যাম্ফার", radius: "0px", blur: 18, borderStyle: "1px solid", shadow: "0 6px 18px rgba(0,0,0,0.2)", extra: "clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);" },
+    { id: "pill_minimal", nameEn: "Minimal Glass Pill", nameBn: "মিনিমাল গ্লাস পিল", radius: "999px", blur: 14, borderStyle: "1px solid", shadow: "0 4px 12px rgba(0,0,0,0.10)", extra: "" },
+    { id: "soft_brick", nameEn: "Soft Brick", nameBn: "সফট ব্রিক", radius: "6px", blur: 18, borderStyle: "1px solid", shadow: "0 6px 16px rgba(0,0,0,0.16)", extra: "" },
+    { id: "trapezoid_up", nameEn: "Trapezoid Frame", nameBn: "ট্রাপিজয়েড ফ্রেম", radius: "4px", blur: 18, borderStyle: "1px solid", shadow: "0 6px 18px rgba(0,0,0,0.16)", extra: "clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 100%, 0 100%); padding-left: 16px !important; padding-right: 16px !important;" },
+    { id: "notch_corners", nameEn: "Corner Notched", nameBn: "কোণ কাটা গ্লাস", radius: "0px", blur: 20, borderStyle: "1px solid", shadow: "0 6px 18px rgba(0,0,0,0.18)", extra: "clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);" },
+    { id: "diamond_pill", nameEn: "Diamond Edge Pill", nameBn: "ডায়মন্ড এজ পিল", radius: "28px 6px 28px 6px", blur: 20, borderStyle: "1.5px solid", shadow: "0 8px 22px rgba(0,0,0,0.18)", extra: "" },
+    { id: "cloud_puff", nameEn: "Cloud Puff Glass", nameBn: "ক্লাউড পাফ গ্লাস", radius: "32px", blur: 26, borderStyle: "1px solid", shadow: "0 10px 28px rgba(0,0,0,0.16), inset 0 1px 0 rgba(255,255,255,0.4)", extra: "" },
+    { id: "ridge_border", nameEn: "Ridge Frame Glass", nameBn: "রিজ ফ্রেম গ্লাস", radius: "14px", blur: 18, borderStyle: "2px ridge", shadow: "0 6px 18px rgba(0,0,0,0.16)", extra: "" },
+    { id: "groove_frame", nameEn: "Groove Frame Glass", nameBn: "গ্রুভ ফ্রেম গ্লাস", radius: "14px", blur: 18, borderStyle: "2px groove", shadow: "0 6px 18px rgba(0,0,0,0.16)", extra: "" },
+    { id: "tab_folder", nameEn: "Folder Tab", nameBn: "ফোল্ডার ট্যাব", radius: "14px 14px 0 0", blur: 18, borderStyle: "1px solid", shadow: "0 4px 14px rgba(0,0,0,0.14)", extra: "" },
+    { id: "ticket_stub", nameEn: "Ticket Stub", nameBn: "টিকিট স্টাব", radius: "12px", blur: 18, borderStyle: "1.5px dashed", shadow: "0 6px 18px rgba(0,0,0,0.16)", extra: "" },
+    { id: "pulse_float", nameEn: "Soft Pulse Float", nameBn: "সফট পালস ফ্লোট", radius: "999px", blur: 20, borderStyle: "1px solid", shadow: "0 8px 24px rgba(0,0,0,0.20)", extra: "animation: heSoftFloatPulse 3.2s ease-in-out infinite;" },
+    { id: "tilt_badge", nameEn: "Gentle Tilt Badge", nameBn: "হালকা টিল্ট ব্যাজ", radius: "14px", blur: 18, borderStyle: "1px solid", shadow: "0 8px 20px rgba(0,0,0,0.18)", extra: "transform: rotate(-1.5deg);" },
+    { id: "glass_slab", nameEn: "Thick Glass Slab", nameBn: "মোটা কাঁচের স্ল্যাব", radius: "12px", blur: 24, borderStyle: "1px solid", shadow: "0 12px 26px rgba(0,0,0,0.22), inset 0 1px 0 rgba(255,255,255,0.35)", extra: "" },
+    { id: "aero_wing", nameEn: "Aero Wing", nameBn: "অ্যারো উইং", radius: "999px 12px 999px 12px", blur: 20, borderStyle: "1px solid", shadow: "0 8px 20px rgba(0,0,0,0.18)", extra: "" },
+    { id: "prism_edge", nameEn: "Prism Edge", nameBn: "প্রিজম এজ", radius: "8px 24px 8px 24px", blur: 22, borderStyle: "1.5px solid", shadow: "0 8px 24px rgba(0,0,0,0.18)", extra: "" }
+];
+
+const HE_SEARCH_ICON_SVGS = {
+    magnifier: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>',
+    binoculars: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 10h4"/><path d="M19 7V4a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1v3"/><path d="M20 21a2 2 0 0 0 2-2v-3.851c0-1.39-2-2.962-2-4.829V8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v11a2 2 0 0 0 2 2z"/><path d="M 22 16 L 2 16"/><path d="M4 21a2 2 0 0 1-2-2v-3.851c0-1.39 2-2.962 2-4.829V8a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v11a2 2 0 0 1-2 2z"/><path d="M9 7V4a1 1 0 0 0-1-1H6a1 1 0 0 0-1 1v3"/></svg>',
+    radar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg>',
+    sparkle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg>',
+    telescope: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.065 12.493-6.18 1.318a.934.934 0 0 1-1.108-.702l-.537-2.15a1.07 1.07 0 0 1 .691-1.265l13.504-4.44"/><path d="m13.56 11.747 4.332-.924"/><path d="m16 21-3.105-6.21"/><path d="M16.485 5.94a2 2 0 0 1 1.455-2.425l1.09-.272a1 1 0 0 1 1.212.727l1.515 6.06a1 1 0 0 1-.727 1.213l-1.09.272a2 2 0 0 1-2.425-1.455z"/><path d="m6.158 8.633 1.114 4.456"/><path d="m8 21 3.105-6.21"/></svg>'
 };
-// An old local cache written by the previous code still holds the plain password: take it out of
-// localStorage right now and keep it in memory only (needed if the cloud cannot be reached).
-let heScrubbedLocalPin = null;
-(function() {
-    try {
-        const raw = localStorage.getItem(HONEY_ADMIN_STORAGE_KEY);
-        if (!raw || raw.indexOf('"pin"') === -1) return;
-        const obj = JSON.parse(raw);
-        if (!obj || typeof obj !== "object" || !Object.prototype.hasOwnProperty.call(obj, "pin")) return;
-        if (obj.pin && !hePinVValid(obj.pinV)) heScrubbedLocalPin = obj.pin;
-        delete obj.pin;
-        localStorage.setItem(HONEY_ADMIN_STORAGE_KEY, JSON.stringify(obj));
-    } catch (e) {}
-})();
-// Used by normalizeHeConfig(): returns the verifier, or an in-memory holder for an old plain pin, or undefined
-// (= built-in password). The plain `pin` field itself is never copied into the config again.
-function hePinNorm(r) {
-    const v = r ? r.pinV : null;
-    if (v instanceof HeLegacyPin) return v;
-    if (hePinVValid(v)) { const c = hePinVClean(v); hePinVSeenSet(c); return c; }
-    const plain = (r && r.pin) || heScrubbedLocalPin;
-    if (plain) return new HeLegacyPin(plain, hePinVSeenGet());
-    return undefined;
-}
-// The one place where a typed password is checked (login box, confirm steps, Security screen).
-async function hePinMatches(entered, trimmed) {
-    const v = heLiveConfig ? heLiveConfig.pinV : null;
-    if (v instanceof HeLegacyPin) {
-        const eff = await v.resolve();
-        if (eff) return heVerifierCheck(eff, entered, trimmed);
-        return trimmed ? (entered === String(v.p).trim()) : (entered === v.p);
-    }
-    if (hePinVValid(v)) return heVerifierCheck(v, entered, trimmed);
-    return heVerifierCheck(HONEY_PIN_V, entered, trimmed);
-}
-// Before a save: turn an old plain pin into a verifier, so the save removes the plain pin from the cloud.
-function hePinNeedsMigration() { return Boolean(heLiveConfig && heLiveConfig.pinV instanceof HeLegacyPin); }
-let hePinMigrateJob = null;
-function hePinMigrateBeforeSave() {
-    if (!hePinMigrateJob) {
-        hePinMigrateJob = (async function() {
-            try {
-                const holder = heLiveConfig.pinV;
-                const eff = await holder.resolve();
-                const next = eff || await heVerifierMake(holder.p);
-                if (heLiveConfig && heLiveConfig.pinV === holder) heLiveConfig.pinV = next;
-            } catch (e) {
-                console.warn("Password verifier migration skipped:", e && e.message);
-            } finally {
-                hePinMigrateJob = null;
-            }
-        })();
-    }
-    return hePinMigrateJob;
-}
-let heLiveConfig = {
-    logoUrl: "",
-    siteNameLine1: "",
-    siteNameLine2: "",
-    coverUrl: "",
-    wallpapers: {
-        honey: { single: "", customEnabled: false, slides: ["", "", ""], intervalSec: 5 },
-        dark:  { single: "", customEnabled: false, slides: ["", "", ""], intervalSec: 5 },
-        light: { single: "", customEnabled: false, slides: ["", "", ""], intervalSec: 5 }
-    },
-    addedShorts: [],
-    deletedShorts: [],
-    editedShorts: {},
-    addedFullEpisodes: [],
-    deletedFullEpisodes: [],
-    editedFullEpisodes: {},
-    fullEpNewOverrides: {},
-    addedBaahubaliShorts: [],
-    deletedBaahubaliShorts: [],
-    editedBaahubaliShorts: {},
-    baahubaliFullEmbed: null,
-    baahubaliFullThumb: null,
-    addedPhotos: [],
-    deletedPhotos: [],
-    editedPhotos: {},
-    activityLog: [],
-    recycleBin: [],
-    fonts: { EN: {}, BN: {} },
-    seasonalModes: {
-        winter: false,
-        newYear: false,
-        newYearTarget: new Date().getFullYear() + 1,
-        newYearAnims: ["fw_gold", "sf_gold", "gl_amber"],
-        newYearMsgEn: "Welcome to " + (new Date().getFullYear() + 1),
-        newYearMsgBn: "নতুন বছরকে স্বাগতম " + (new Date().getFullYear() + 1),
-        snowAmount: 5,
-        snowSpeed: 110,
-        snowMaxHeight: 16,
-        snowPlay: true
-    }
+
+const HE_SEARCH_TEMPLATES = [
+    { id: "pill_typing_cursor", nameEn: "Typing Cursor Pill", nameBn: "ব্লিঙ্কিং কার্সর টাইপিং পিল", radius: "999px", blur: 20, icon: "magnifier", anim: "typing", borderStyle: "1px solid" },
+    { id: "binoculars_typing", nameEn: "Binoculars + Typing", nameBn: "দূরবীন আইকন + টাইপিং", radius: "999px", blur: 22, icon: "binoculars", anim: "typing", borderStyle: "1.5px solid" },
+    { id: "binoculars_glass", nameEn: "Binoculars Frosted Pill", nameBn: "দূরবীন ফ্রস্টেড পিল", radius: "999px", blur: 20, icon: "binoculars", anim: "float", borderStyle: "1px solid" },
+    { id: "square_typing", nameEn: "Square Glass + Typing", nameBn: "স্কয়ার গ্লাস + টাইপিং", radius: "10px", blur: 20, icon: "magnifier", anim: "typing", borderStyle: "1px solid" },
+    { id: "beveled_binoculars", nameEn: "Beveled + Binoculars", nameBn: "বেভেলড কাট + দূরবীন", radius: "4px", blur: 20, icon: "binoculars", anim: "none", borderStyle: "1px solid", clip: "polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px)" },
+    { id: "radar_scan", nameEn: "Radar Scan Pill", nameBn: "রাডার স্ক্যান পিল", radius: "999px", blur: 22, icon: "radar", anim: "spin", borderStyle: "1px solid" },
+    { id: "sparkle_typing", nameEn: "Sparkle + Typing", nameBn: "স্পার্কেল + টাইপিং", radius: "22px", blur: 22, icon: "sparkle", anim: "typing", borderStyle: "1px solid" },
+    { id: "telescope_glass", nameEn: "Telescope Discovery", nameBn: "টেলিস্কোপ গ্লাস", radius: "999px", blur: 20, icon: "telescope", anim: "float", borderStyle: "1px solid" },
+    { id: "double_ring_pill", nameEn: "Double Ring Glass", nameBn: "ডাবল রিং গ্লাস", radius: "999px", blur: 22, icon: "magnifier", anim: "none", borderStyle: "2px double" },
+    { id: "sharp_crystal_bar", nameEn: "Sharp Crystal Bar", nameBn: "শার্প ক্রিস্টাল বার", radius: "2px", blur: 20, icon: "magnifier", anim: "none", borderStyle: "1px solid" },
+    { id: "leaf_search", nameEn: "Leaf Asymmetric Bar", nameBn: "পাতা আকৃতির সার্চ", radius: "26px 6px 26px 6px", blur: 20, icon: "sparkle", anim: "none", borderStyle: "1px solid" },
+    { id: "mirror_leaf_search", nameEn: "Mirror Leaf Search", nameBn: "মিরর পাতা সার্চ", radius: "6px 26px 6px 26px", blur: 20, icon: "binoculars", anim: "none", borderStyle: "1px solid" },
+    { id: "dashed_ticket_search", nameEn: "Dashed Ticket Bar", nameBn: "ড্যাশড টিকিট বার", radius: "14px", blur: 18, icon: "magnifier", anim: "typing", borderStyle: "1.5px dashed" },
+    { id: "deep_mist_pill", nameEn: "Deep Frosted Mist", nameBn: "গভীর ঘোলাটে কাঁচ", radius: "999px", blur: 30, icon: "magnifier", anim: "pulse", borderStyle: "1px solid" },
+    { id: "orbit_glow_search", nameEn: "Orbit Border Search", nameBn: "অরবিট বর্ডার সার্চ", radius: "999px", blur: 20, icon: "radar", anim: "typing", borderStyle: "1px solid" },
+    { id: "rhombus_search", nameEn: "Slanted Rhombus Bar", nameBn: "হেলানো রম্বস বার", radius: "8px", blur: 18, icon: "magnifier", anim: "none", borderStyle: "1px solid", extraCss: "transform: skewX(-8deg);" },
+    { id: "hex_search", nameEn: "Hexagon Cut Bar", nameBn: "হেক্সাগন কাট বার", radius: "0px", blur: 20, icon: "radar", anim: "none", borderStyle: "1px solid", clip: "polygon(16px 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 16px 100%, 0 50%)" },
+    { id: "floating_3d_bar", nameEn: "3D Floating Bar", nameBn: "থ্রিডি ফ্লোটিং বার", radius: "999px", blur: 22, icon: "binoculars", anim: "float", borderStyle: "1px solid" },
+    { id: "inset_glass_bar", nameEn: "Engraved Glass Bar", nameBn: "খোদাই করা কাঁচ বার", radius: "18px", blur: 18, icon: "magnifier", anim: "none", borderStyle: "1px solid" },
+    { id: "thin_wire_bar", nameEn: "Minimal Hairline Bar", nameBn: "মিনিমাল সরু বার", radius: "999px", blur: 12, icon: "magnifier", anim: "typing", borderStyle: "1px solid" },
+    { id: "bold_frame_bar", nameEn: "Bold Glass Frame", nameBn: "মোটা ফ্রেম গ্লাস", radius: "16px", blur: 20, icon: "binoculars", anim: "none", borderStyle: "2px solid" },
+    { id: "dotted_halo_bar", nameEn: "Dotted Halo Bar", nameBn: "ডটেড হ্যালো বার", radius: "999px", blur: 18, icon: "sparkle", anim: "none", borderStyle: "1.5px dotted" },
+    { id: "ridge_search", nameEn: "Ridge Frame Bar", nameBn: "রিজ ফ্রেম বার", radius: "16px", blur: 18, icon: "magnifier", anim: "none", borderStyle: "2px ridge" },
+    { id: "arch_top_search", nameEn: "Top Dome Search", nameBn: "টপ ডোম সার্চ", radius: "24px 24px 8px 8px", blur: 20, icon: "telescope", anim: "typing", borderStyle: "1px solid" },
+    { id: "cloud_puff_search", nameEn: "Cloud Puff Search", nameBn: "ক্লাউড পাফ সার্চ", radius: "34px", blur: 28, icon: "sparkle", anim: "pulse", borderStyle: "1px solid" },
+    { id: "octagon_search", nameEn: "Octagon Glass Bar", nameBn: "অষ্টভুজ গ্লাস বার", radius: "0px", blur: 20, icon: "radar", anim: "typing", borderStyle: "1px solid", clip: "polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px)" },
+    { id: "shield_search", nameEn: "Shield Curve Bar", nameBn: "শিল্ড কার্ভ বার", radius: "14px 14px 26px 26px", blur: 20, icon: "binoculars", anim: "none", borderStyle: "1.5px solid" },
+    { id: "aero_wing_search", nameEn: "Aero Wing Bar", nameBn: "অ্যারো উইং বার", radius: "999px 14px 999px 14px", blur: 22, icon: "telescope", anim: "float", borderStyle: "1px solid" },
+    { id: "pulse_radar_search", nameEn: "Pulse Radar + Typing", nameBn: "পালস রাডার + টাইপিং", radius: "999px", blur: 22, icon: "radar", anim: "typing", borderStyle: "1.5px solid" },
+    { id: "prism_crystal_search", nameEn: "Prism Crystal Bar", nameBn: "প্রিজম ক্রিস্টাল বার", radius: "10px 26px 10px 26px", blur: 24, icon: "sparkle", anim: "typing", borderStyle: "1.5px solid" }
+];
+
+const HE_BTT_ICON_SVGS = {
+    arrow_up: '<svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
+    winged_arrow: '<svg viewBox="0 0 24 24"><path d="M12 19V5M8 9l4-4 4 4"/><path d="M3 13c2.5-2.5 5-2 7-1M21 13c-2.5-2.5-5-2-7-1"/></svg>',
+    double_chevron: '<svg viewBox="0 0 24 24"><path d="M17 11l-5-5-5 5M17 18l-5-5-5 5"/></svg>',
+    triple_chevron: '<svg viewBox="0 0 24 24"><path d="M16 9l-4-4-4 4M16 14l-4-4-4 4M16 19l-4-4-4 4"/></svg>',
+    rocket: '<svg viewBox="0 0 24 24"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/></svg>',
+    feather_wing: '<svg viewBox="0 0 24 24"><path d="M12 20V4M6 10l6-6 6 6"/><path d="M4 16q4-3 8 0q4-3 8 0"/></svg>',
+    paper_plane: '<svg viewBox="0 0 24 24"><path d="M12 3l8 17-8-4-8 4 8-17z"/></svg>',
+    crown_up: '<svg viewBox="0 0 24 24"><path d="M12 18V6M7 11l5-5 5 5M5 20h14"/></svg>',
+    spark_up: '<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6M4 17l2-2M20 17l-2-2"/></svg>',
+    orbit_up: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16V8M8 12l4-4 4 4"/></svg>'
 };
-/* Winter snow settings: a missing / broken value always falls back to its default */
-function heSnowNum(v, min, max, def) {
-    const n = Math.round(Number(v));
-    return (isFinite(n) && n >= min && n <= max) ? n : def;
-}
-/* Build-up speed is a percentage of the v3.2 default speed (100% = v3.2 slider 5).
-   Admin range 20%-600%; unset/invalid = 110% (v3.3 default, 10% faster than v3.2).
-   An old saved 1-10 slider value converts to the percentage that meant the same speed in v3.2,
-   so a saved setting never silently jumps. */
-function heSnowSpeedPct(v) {
-    const n = Number(v);
-    if (!isFinite(n) || n <= 0) return 110;
-    if (n === 5) return 110;   /* the old default itself: it follows the new default (+10%) */
-    if (n <= 10) return Math.round(100 * Math.pow(2, (Math.max(1, n) - 5) / 2.5));
-    return Math.min(600, Math.max(20, Math.round(n)));
-}
-const HE_BASE_SHORTS = (typeof originalFeedData !== "undefined") ? originalFeedData.slice() : [];
-const HE_BASE_FULL_EPS = (typeof welcomeVideoData !== "undefined") ? welcomeVideoData.slice() : [];
-const HE_BASE_BH_SHORTS = (typeof baahubaliFbShortsList !== "undefined") ? baahubaliFbShortsList.slice() : [];
-const HE_BASE_GALLERY = (window.galleryItems) ? window.galleryItems.slice() : [];
-const hePendingFonts = { EN: {}, BN: {} };
-/* ===== NEW YEAR v3: extra seasonalModes keys (shared helper, hoisted) =====
-   Returns ALL extra New Year keys, validated, with defaults when missing or invalid.
-   nySound: which real recorded celebration sound ("none" = silent); old synthesised ids map to the nearest real one.
-   nyCelebDays: how long the celebration lasts. */
-function heNyExtraNormalize(sm) {
-    var s = (sm && typeof sm === "object") ? sm : {};
-    var sounds = ["fw_show", "fw_finale", "fw_booms", "fw_crackle", "fw_distant", "none"];
-    var oldMap = { boom: "fw_booms", whistle: "fw_show", crackle: "fw_crackle", pop: "fw_distant", chime: "fw_show", party: "fw_finale" };
-    var snd = (typeof s.nySound === "string" && sounds.indexOf(s.nySound) !== -1) ? s.nySound : (oldMap[s.nySound] || "fw_show");
-    var d = parseInt(s.nyCelebDays, 10);
-    if (d !== 1 && d !== 2 && d !== 3 && d !== 7) d = 2;
-    /* v3.5: countdown style + countdown voice (admin-chosen, synced like the sound above).
-       Missing/invalid = the original gold-ring look and the default voice, so old settings load unchanged. */
-    /* v3.6: ten countdown styles, sixteen countdown voices (8 female + 8 male, same ids as
-       v3.5 for the first ten so saved choices keep working), and the optional greeting voice.
-       Missing greeting setting (old settings) = ON with the celebration female voice. */
-    var countStyles = ["cd_gold", "cd_spark", "cd_crystal", "cd_festive", "cd_royal", "cd_neon", "cd_rose", "cd_emerald", "cd_snowglobe", "cd_sunset"];
-    var countVoices = ["vc_clear_f", "vc_studio_f", "vc_cheer_f", "vc_soft_f", "vc_whisper_f", "vc_party_f", "vc_bright_f", "vc_golden_f", "vc_announcer_m", "vc_deep_m", "vc_calm_m", "vc_warm_m", "vc_cinema_m", "vc_hero_m", "vc_bold_m", "vc_star_m", "none"];
-    var greetVoices = ["gr_celebration_f", "gr_warm_f", "gr_announcer_m", "gr_party_m", "none"];
-    var cst = (typeof s.nyCountStyle === "string" && countStyles.indexOf(s.nyCountStyle) !== -1) ? s.nyCountStyle : "cd_gold";
-    var cvo = (typeof s.nyCountVoice === "string" && countVoices.indexOf(s.nyCountVoice) !== -1) ? s.nyCountVoice : "vc_clear_f";
-    var gvo = (typeof s.nyGreetVoice === "string" && greetVoices.indexOf(s.nyGreetVoice) !== -1) ? s.nyGreetVoice : "gr_celebration_f";
-    return { nySound: snd, nyCelebDays: d, nyCountStyle: cst, nyCountVoice: cvo, nyGreetVoice: gvo };
-}
-/* Default target year when none is saved: stays on the year that has just begun while its
-   celebration is still running, instead of jumping to the following year at midnight. */
-function heNyDefaultTargetYear() {
-    var now = new Date(), y = now.getFullYear(), days = 2;
-    try { days = heNyExtraNormalize(heLiveConfig && heLiveConfig.seasonalModes).nyCelebDays; } catch (e) {}
-    return (now.getTime() - new Date(y, 0, 1, 0, 0, 0).getTime() < days * 86400000) ? y : y + 1;
-}
 
-/* ===== ALL GOOGLE FONTS LIST (ENGLISH & BANGLA) ===== */
-const HE_BANGLA_FONTS = [
-    "Hind Siliguri", "Noto Sans Bengali", "Noto Serif Bengali", "Baloo Da 2",
-    "Galada", "Mina", "Atma", "Tiro Bangla", "Anek Bengali", "Alkatra", "Shantell Sans"
-];
-
-const HE_ENGLISH_FONTS = [
-    "Inter", "Roboto", "Open Sans", "Lato", "Montserrat", "Poppins", "Source Sans 3",
-    "Oswald", "Raleway", "Nunito", "Ubuntu", "Merriweather", "Playfair Display",
-    "Rubik", "PT Sans", "Noto Sans", "Work Sans", "Fira Sans", "Quicksand", "Karla",
-    "Barlow", "Mulish", "Titillium Web", "Heebo", "IBM Plex Sans", "DM Sans",
-    "Manrope", "Plus Jakarta Sans", "Space Grotesk", "Outfit", "Syne", "Urbanist",
-    "Figtree", "Lexend", "Sora", "Archivo", "Chivo", "Jost", "Kanit", "Prompt",
-    "Bebas Neue", "Anton", "Orbitron", "Cinzel", "Cinzel Decorative", "Cormorant Garamond",
-    "EB Garamond", "Libre Baskerville", "Lora", "Bitter", "Crimson Text", "PT Serif",
-    "DM Serif Display", "Abril Fatface", "Righteous", "Alfa Slab One", "Russo One",
-    "Bungee", "Black Ops One", "Teko", "Fjalla One", "Fredoka", "Comfortaa",
-    "Varela Round", "Pacifico", "Lobster", "Dancing Script", "Caveat", "Satisfy",
-    "Great Vibes", "Sacramento", "Courgette", "Kaushan Script", "Permanent Marker",
-    "Shadows Into Light", "Indie Flower", "Amatic SC", "Patrick Hand", "Cookie",
-    "Yellowtail", "Tangerine", "Allura", "Alex Brush", "Parisienne", "Mr Dafoe",
-    "JetBrains Mono", "Fira Code", "Source Code Pro", "Roboto Mono", "Space Mono",
-    "IBM Plex Mono", "Inconsolata", "Ubuntu Mono", "Courier Prime", "Share Tech Mono",
-    "Exo 2", "Rajdhani", "Audiowide", "Chakra Petch", "Michroma", "Electrolize",
-    "Press Start 2P", "VT323", "Silkscreen", "Bangers", "Creepster", "Bungee Shade",
-    "Monoton", "Unbounded", "Syne Mono", "Instrument Serif", "Fraunces", "Bodoni Moda",
-    "Spectral", "Vollkorn", "Zilla Slab", "Arvo", "Rokkitt", "Crete Round",
-    "Josefin Sans", "Catamaran", "Cabin", "Oxygen", "Dosis", "Abel", "Asap",
-    "Signika", "Varela", "Exo", "Maven Pro", "Questrial", "Didact Gothic",
-    "Alegreya", "Alegreya Sans", "Yanone Kaffeesatz", "Passion One", "Staatliches",
-    "Patua One", "Concert One", "Titan One", "Luckiest Guy", "Boogaloo", "Chewy"
-];
-const HE_FONT_CATEGORIES = [
-    { key: "brand", en: "Website Title (HONEY ENTERTAINMENT)", bn: "মূল টাইটেল (HONEY ENTERTAINMENT)", enOnly: true },
-    { key: "heading", en: "Section Headings (Reels Video, Collections, etc.)", bn: "সেকশন হেডিং (Reels ভিডিও, কালেকশন ইত্যাদি)" },
-    { key: "topLabel", en: "Top Labels (Full episode / Baahubali 2D)", bn: "বাটনের উপরের লেখা (সম্পূর্ণ পর্ব / বাহুবলী 2D)" },
-    { key: "button", en: "All Buttons (Watch, Filters, Menu, etc.)", bn: "সব বাটনের লেখা (Watch, ফিল্টার, মেনু ইত্যাদি)" },
-    { key: "search", en: "Search Bar & Results", bn: "সার্চ বার ও ফলাফল" },
-    { key: "subtext", en: "Status & Info Subtext", bn: "স্ট্যাটাস ও তথ্য সাব-টেক্সট" },
-    { key: "footer", en: "Follow Us, Thank You, Footer, Full Ep Title & Coming Soon", bn: "Follow Us, ধন্যবাদ, ফুটার, ফুল এপিসোড টাইটেল ও Coming Soon" },
-  { key: "baahubali", en: "Baahubali Epic Heading (BAAHUBALI)", bn: "বাহুবলী মূল টাইটেল (BAAHUBALI)", enOnly: true },
-    { key: "rockSong", en: "Rock Song Comic Heading (COMIC ROCK SONG / কমিক রক সং)", bn: "রক সং কমিক টাইটেল (COMIC ROCK SONG / কমিক রক সং)" },
-    { key: "toast", en: "Notification & Toast Messages", bn: "নোটিফিকেশন ও মেসেজ (Toast)" },
-    { key: "admin", en: "Admin Panel & PIN Box", bn: "অ্যাডমিন প্যানেল ও পিন বক্স" },
-    { key: "activityLog", en: "Admin Activity Log", bn: "অ্যাডমিন অ্যাক্টিভিটি লগ" },
-    { key: "recycleBin", en: "Admin Recycle Bin", bn: "অ্যাডমিন রিসাইকেল বিন" }
-];
-
-let heFontEditLang = "EN";
-const heLoadedGoogleFonts = new Set();
-
-function loadHeGoogleFont(fontName) {
-    if (!fontName || fontName === "default" || heLoadedGoogleFonts.has(fontName)) return;
-    heLoadedGoogleFonts.add(fontName);
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = "https://fonts.googleapis.com/css2?family=" + encodeURIComponent(fontName).replace(/%20/g, "+") + ":wght@400;600;700;800;900&display=swap";
-    document.head.appendChild(link);
-}
-
-function applyHeFontsToSite() {
-    const activeLang = (typeof currentLang !== "undefined" && currentLang === "BN") ? "BN" : "EN";
-    const enMap = (heLiveConfig.fonts && heLiveConfig.fonts.EN) ? heLiveConfig.fonts.EN : {};
-    const bnMap = (heLiveConfig.fonts && heLiveConfig.fonts.BN) ? heLiveConfig.fonts.BN : {};
-    const root = document.documentElement;
-
-    HE_FONT_CATEGORIES.forEach(cat => {
-        const sourceMap = (cat.enOnly || activeLang === "EN") ? enMap : bnMap;
-        const fontName = (sourceMap[cat.key] || "").trim();
-        const attr = "data-he-f-" + cat.key.toLowerCase();
-        const cssVar = "--he-f-" + cat.key.toLowerCase();
-        if (fontName) {
-            loadHeGoogleFont(fontName);
-            root.setAttribute(attr, "1");
-            root.style.setProperty(cssVar, `'${fontName}', 'Hind Siliguri', 'Inter', sans-serif`);
-        } else {
-            root.removeAttribute(attr);
-            root.style.removeProperty(cssVar);
-        }
+const HE_BTT_TEMPLATES = (function() {
+    const shapes = [
+        { s: "circle", nEn: "Circle", nBn: "গোল", r: "50%", clip: "" },
+        { s: "squircle", nEn: "Squircle", nBn: "স্কুইর্কল", r: "16px", clip: "" },
+        { s: "square", nEn: "Sharp Square", nBn: "স্কয়ার", r: "4px", clip: "" },
+        { s: "diamond", nEn: "Diamond Cut", nBn: "ডায়মন্ড", r: "0px", clip: "polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)" },
+        { s: "hexagon", nEn: "Hexagon", nBn: "হেক্সাগন", r: "0px", clip: "polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0% 50%)" }
+    ];
+    const styles = [
+        { k: "winged_float", icon: "winged_arrow", anim: "heBttFly 2s ease-in-out infinite", lEn: "Winged Flying", lBn: "ডানাওয়ালা উড়ন্ত" },
+        { k: "rocket_launch", icon: "rocket", anim: "heBttRocket 1.8s ease-in-out infinite", lEn: "Rocket Launch", lBn: "রকেট লঞ্চ" },
+        { k: "double_bounce", icon: "double_chevron", anim: "heBttBounce 1.6s ease-in-out infinite", lEn: "Double Chevron", lBn: "ডাবল শেভরন" },
+        { k: "triple_climb", icon: "triple_chevron", anim: "heBttBounce 1.4s ease-in-out infinite", lEn: "Triple Climb", lBn: "ট্রিপল ক্লাইম্ব" },
+        { k: "feather_glide", icon: "feather_wing", anim: "heBttFly 2.2s ease-in-out infinite", lEn: "Feather Glide", lBn: "পালক গ্লাইড" },
+        { k: "paper_jet", icon: "paper_plane", anim: "heBttRocket 2s ease-in-out infinite", lEn: "Paper Jet", lBn: "পেপার জেট" },
+        { k: "spark_lift", icon: "spark_up", anim: "heSoftFloatPulse 2.4s ease-in-out infinite", lEn: "Spark Lift", lBn: "স্পার্ক লিফট" },
+        { k: "orbit_ring", icon: "orbit_up", anim: "heBttBounce 2s ease-in-out infinite", lEn: "Orbit Ring", lBn: "অরবিট রিং" },
+        { k: "crown_top", icon: "crown_up", anim: "heSoftFloatPulse 2.6s ease-in-out infinite", lEn: "Crown Top", lBn: "ক্রাউন টপ" },
+        { k: "classic_glass", icon: "arrow_up", anim: "none", lEn: "Crystal Classic", lBn: "ক্রিস্টাল ক্লাসিক" }
+    ];
+    const out = [];
+    styles.forEach(st => {
+        shapes.forEach(sh => {
+            out.push({
+                id: `btt_${st.k}_${sh.s}`,
+                nameEn: `${st.lEn} (${sh.nEn})`,
+                nameBn: `${st.lBn} (${sh.nBn})`,
+                icon: st.icon,
+                anim: st.anim,
+                radius: sh.r,
+                clip: sh.clip
+            });
+        });
     });
+    return out;
+})();
+const HE_DUAL_TEMPLATES = HE_FILTER_SHAPE_TEMPLATES.slice(0, 24);
+(function expandHeDualTemplates() {
+    const radii = ["4px", "10px", "16px", "22px", "999px", "24px 6px 24px 6px", "6px 24px 6px 24px", "18px 18px 4px 4px", "4px 4px 18px 18px", "30px"];
+    const borders = ["1px solid", "2px solid", "1.5px dashed", "2px double", "1.5px dotted"];
+    const blurs = [8, 14, 18, 22, 26];
+    const accents = ["rgba(245,158,11,0.34)", "rgba(56,189,248,0.34)", "rgba(236,72,153,0.34)", "rgba(16,185,129,0.32)", "rgba(168,85,247,0.34)", "rgba(255,255,255,0.24)"];
+    let n = HE_DUAL_TEMPLATES.length + 1;
+    while (HE_DUAL_TEMPLATES.length < 54) {
+        const i = HE_DUAL_TEMPLATES.length;
+        HE_DUAL_TEMPLATES.push({
+            id: "dual_pro_" + n,
+            nameEn: "Pro Glass #" + n,
+            nameBn: "প্রো গ্লাস #" + n,
+            radius: radii[i % radii.length],
+            blur: blurs[i % blurs.length],
+            borderStyle: borders[i % borders.length],
+            shadow: `0 10px 28px ${accents[i % accents.length]}, inset 0 1px 0 rgba(255,255,255,0.35)`,
+            extra: i % 3 === 0 ? "letter-spacing:0.6px;" : ""
+        });
+        n++;
+    }
+})();
+const HE_MENU_THANK_TEMPLATES = HE_FILTER_SHAPE_TEMPLATES.slice(0, 24);
+const HE_TOP_MENU_TEMPLATES = (function() {
+    const shapes = [
+        { id: "pill", nEn: "Frosted Pill", nBn: "ফ্রস্টেড পিল", r: "999px", blur: 18, bs: "1px solid", sh: "0 6px 20px rgba(0,0,0,0.16)", ex: "" },
+        { id: "squircle", nEn: "Squircle Glass", nBn: "স্কুইর্কল গ্লাস", r: "16px", blur: 18, bs: "1px solid", sh: "0 6px 18px rgba(0,0,0,0.16)", ex: "" },
+        { id: "crystal", nEn: "Sharp Crystal", nBn: "শার্প ক্রিস্টাল", r: "4px", blur: 20, bs: "1px solid", sh: "0 4px 16px rgba(0,0,0,0.18)", ex: "" },
+        { id: "bevel", nEn: "Beveled Cut", nBn: "বেভেলড কাট", r: "0px", blur: 18, bs: "1px solid", sh: "0 6px 18px rgba(0,0,0,0.18)", ex: "clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);" },
+        { id: "leaf", nEn: "Leaf Asymmetric", nBn: "পাতা আকৃতি", r: "22px 6px 22px 6px", blur: 18, bs: "1px solid", sh: "0 6px 20px rgba(0,0,0,0.16)", ex: "" },
+        { id: "mirror", nEn: "Mirror Leaf", nBn: "মিরর পাতা", r: "6px 22px 6px 22px", blur: 18, bs: "1px solid", sh: "0 6px 20px rgba(0,0,0,0.16)", ex: "" },
+        { id: "double", nEn: "Double Rim", nBn: "ডাবল রিম", r: "20px", blur: 20, bs: "2px double", sh: "0 0 0 3px rgba(255,255,255,0.14), 0 8px 20px rgba(0,0,0,0.18)", ex: "" },
+        { id: "dome", nEn: "Top Dome", nBn: "টপ ডোম", r: "24px 24px 8px 8px", blur: 20, bs: "1px solid", sh: "0 6px 18px rgba(0,0,0,0.16)", ex: "" },
+        { id: "shield", nEn: "Shield Curve", nBn: "শিল্ড কার্ভ", r: "10px 10px 24px 24px", blur: 18, bs: "1.5px solid", sh: "0 8px 20px rgba(0,0,0,0.18)", ex: "" },
+        { id: "mist", nEn: "Deep Mist", nBn: "গভীর কুয়াশা", r: "18px", blur: 28, bs: "1px solid", sh: "inset 0 1px 0 rgba(255,255,255,0.35), 0 8px 24px rgba(0,0,0,0.18)", ex: "" }
+    ];
+    const styles = [
+        { k: "classic", lEn: "Classic", lBn: "ক্লাসিক", bs: null, ex: "" },
+        { k: "glow", lEn: "Neon Glow", lBn: "নিয়ন গ্লো", bs: "1.5px solid", ex: "box-shadow: 0 0 18px var(--glow-color), 0 8px 24px rgba(0,0,0,0.2);" },
+        { k: "dashed", lEn: "Dashed Rim", lBn: "ড্যাশড রিম", bs: "1.5px dashed", ex: "" },
+        { k: "dotted", lEn: "Dotted Halo", lBn: "ডটেড হ্যালো", bs: "1.5px dotted", ex: "" },
+        { k: "slab", lEn: "3D Slab", lBn: "থ্রিডি স্ল্যাব", bs: "2px solid", ex: "box-shadow: 0 10px 26px rgba(0,0,0,0.24), inset 0 2px 3px rgba(255,255,255,0.35);" }
+    ];
+    const out = [];
+    styles.forEach(st => {
+        shapes.forEach(sh => {
+            out.push({
+                id: `menu_${st.k}_${sh.id}`,
+                nameEn: `${sh.nEn} • ${st.lEn}`,
+                nameBn: `${sh.nBn} • ${st.lBn}`,
+                radius: sh.r,
+                blur: sh.blur,
+                borderStyle: st.bs || sh.bs,
+                shadow: sh.sh,
+                extra: st.ex || sh.ex
+            });
+        });
+    });
+    return out;
+})();
+function getHeFilterBarConfig() {
+    return (typeof heLiveConfig !== "undefined" && Array.isArray(heLiveConfig.filterBar) && heLiveConfig.filterBar.length)
+        ? heLiveConfig.filterBar
+        : HE_DEFAULT_FILTERS.map(f => Object.assign({}, f));
 }
 
-function switchHeFontEditLang(langCode) {
-    heFontEditLang = (langCode === "BN") ? "BN" : "EN";
-    const enBtn = document.getElementById("heFontModeEnBtn");
-    const bnBtn = document.getElementById("heFontModeBnBtn");
-    if (enBtn) enBtn.classList.toggle("active", heFontEditLang === "EN");
-    if (bnBtn) bnBtn.classList.toggle("active", heFontEditLang === "BN");
-    renderHeFontControls();
+function applyHeDynamicFilterBar() {
+    const bar = document.getElementById("filterBar");
+    if (!bar) return;
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    const list = getHeFilterBarConfig();
+    const activeF = (typeof currentFilter !== "undefined" && currentFilter) ? currentFilter : "all";
+    bar.innerHTML = list.filter(f => f.visible !== false && !(Number(f.publishAt) > Date.now())).map(f => { /* v3.25 scheduled filter hidden until its time */
+        const label = isBN ? (f.labelBn || f.labelEn || f.id) : (f.labelEn || f.labelBn || f.id);
+        const isAct = (f.id === activeF) ? " active" : "";
+        return `<button class="filter-btn${isAct}" data-filter="${String(f.id).replace(/"/g, "&quot;")}" onclick="applyFilter('${String(f.id).replace(/'/g, "\\'")}', this)">${label}</button>`;
+    }).join("");
+    renderHeFilterLivePreview();
 }
 
-function renderHeFontControls() {
-    const grid = document.getElementById("heFontControlsGrid");
-    if (!grid) return;
-    const t = getHeAdminLang();
-    const isSiteBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    if (!heLiveConfig.fonts) heLiveConfig.fonts = { EN: {}, BN: {} };
-    if (!heLiveConfig.fonts[heFontEditLang]) heLiveConfig.fonts[heFontEditLang] = {};
-    if (!hePendingFonts[heFontEditLang]) hePendingFonts[heFontEditLang] = {};
+/* ===== FILTER + CAPTION + DATE SHAPE TEMPLATES (SELECT -> OK) ===== */
+let heFilterStyleSubTarget = "filterBtn";
+let hePendingFilterTplId = "";
 
-    const selectedMap = heLiveConfig.fonts[heFontEditLang];
-    const pendingMap = hePendingFonts[heFontEditLang];
-    const visibleCategories = HE_FONT_CATEGORIES.filter(cat => !(heFontEditLang === "BN" && cat.enOnly));
-
-    grid.innerHTML = visibleCategories.map(cat => {
-        const hasPending = Object.prototype.hasOwnProperty.call(pendingMap, cat.key);
-        const curVal = hasPending ? pendingMap[cat.key] : (selectedMap[cat.key] || "");
-        const labelTxt = isSiteBN ? cat.bn : cat.en;
-        const displayVal = curVal || t.fontDefault;
-        if (curVal) loadHeGoogleFont(curVal);
-        return `
-            <div>
-                <label class="he-label">${labelTxt}</label>
-                <div class="he-font-row-controls">
-                    <div class="he-font-dropdown" id="heFontDrop_${cat.key}">
-                        <div class="he-font-combo-wrap">
-                            <input type="text"
-                                   readonly
-                                   class="he-font-combo-input"
-                                   id="heFontInput_${cat.key}"
-                                   value="${displayVal.replace(/"/g, '&quot;')}"
-                                   data-saved="${displayVal.replace(/"/g, '&quot;')}"
-                                   placeholder="${t.fontSearchPh}"
-                                   autocomplete="off"
-                                   style="${curVal ? `font-family:'${curVal}',sans-serif;` : ''}"
-                                   onclick="handleHeFontBoxTap('${cat.key}', this, event)"
-                                   oninput="filterHeFontList('${cat.key}', this.value)">
-                            <span class="he-font-arrow">▾</span>
-                        </div>
-                        <div class="he-font-menu" onclick="event.stopPropagation()">
-                            <div class="he-font-list" id="heFontList_${cat.key}"></div>
-                        </div>
-                    </div>
-                    <button type="button" class="he-font-all-btn" onclick="admApplyFontToAll('${cat.key}')" title="${isSiteBN ? 'সব ক্যাটাগরিতে এই ফন্ট দিন' : 'Apply to all categories'}">${isSiteBN ? 'সব' : 'All'}</button>
-                    <button type="button" class="he-font-tick-btn ${hasPending ? 'pending' : ''}" id="heFontTick_${cat.key}" onclick="admConfirmFont('${cat.key}')" title="${isSiteBN ? 'কনফার্ম ও সেভ করুন' : 'Confirm & Save'}">✓</button>
-                </div>
+function selectHeFilterStyleSub(sub, btn) {
+    heFilterStyleSubTarget = sub;
+    hePendingFilterTplId = "";
+    const btns = btn?.parentElement?.querySelectorAll(".he-wp-mode-tab");
+    if (btns) btns.forEach(b => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+    renderHeFilterStylePanel();
+}
+function renderHeFilterLivePreview() {
+    const stage = document.getElementById("heFilterLivePreviewStage");
+    if (!stage) return;
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    const ui = (heLiveConfig && heLiveConfig.uiStyles) ? heLiveConfig.uiStyles : {};
+    if (heFilterStyleSubTarget === "captionDate") {
+        const cCfg = ui.captionDate || {};
+        const cTpl = HE_FILTER_SHAPE_TEMPLATES.find(x => x.id === (hePendingFilterTplId || cCfg.templateId));
+        const capCss = cTpl ? `border-radius:${cTpl.radius};backdrop-filter:blur(${cTpl.blur}px);border:${cTpl.borderStyle} currentColor;box-shadow:${cTpl.shadow};${cTpl.extra}` : "border-radius:12px;border:1px solid currentColor;";
+        stage.innerHTML = `
+            <div style="display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;">
+                <div style="padding:7px 14px;font-size:13px;font-weight:700;background:rgba(255,255,255,0.12);${capCss}">${isBN ? "হানি এন্টারটেইনমেন্ট স্পেশাল মোমেন্ট ✨" : "Honey Entertainment Special Moment ✨"}</div>
+                <div style="padding:4px 11px;font-size:11px;font-weight:600;opacity:0.85;background:rgba(255,255,255,0.08);${capCss}">2026-12-05 • 6:30 PM</div>
             </div>
         `;
-    }).join("");
-
-    visibleCategories.forEach(cat => {
-        populateHeFontOptions(cat.key, "");
-    });
-}
-
-function populateHeFontOptions(catKey, query) {
-    const listEl = document.getElementById("heFontList_" + catKey);
-    if (!listEl) return;
-    const t = getHeAdminLang();
-    const fontList = (heFontEditLang === "BN") ? HE_BANGLA_FONTS : HE_ENGLISH_FONTS;
-    const pendingMap = hePendingFonts[heFontEditLang] || {};
-    const savedMap = (heLiveConfig.fonts && heLiveConfig.fonts[heFontEditLang]) || {};
-    const curVal = Object.prototype.hasOwnProperty.call(pendingMap, catKey) ? pendingMap[catKey] : (savedMap[catKey] || "");
-    const q = (query || "").trim().toLowerCase();
-
-    let matches = fontList.filter(f => !q || f.toLowerCase().includes(q));
-    if (q) {
-        matches.sort((a, b) => {
-            const aStarts = a.toLowerCase().startsWith(q) ? 0 : 1;
-            const bStarts = b.toLowerCase().startsWith(q) ? 0 : 1;
-            return aStarts - bStarts || a.localeCompare(b);
-        });
-    }
-
-    let html = '';
-    if (!q) {
-        html += `<button type="button" class="he-font-option ${curVal === '' ? 'selected' : ''}" onclick="admSelectFont('${catKey}', '')">${t.fontDefault}</button>`;
-    }
-    matches.slice(0, 60).forEach(f => {
-        (window._heLagPreviewFont || loadHeGoogleFont)(f);
-        html += `<button type="button" class="he-font-option ${curVal === f ? 'selected' : ''}" style="font-family:'${f}',sans-serif;" onclick="admSelectFont('${catKey}', '${f.replace(/'/g, "\\'")}')">${f}</button>`;
-    });
-
-    const trimmedRaw = (query || "").trim();
-    if (trimmedRaw && !fontList.some(f => f.toLowerCase() === q)) {
-        html += `<button type="button" class="he-font-option" onclick="admSelectFont('${catKey}', '${trimmedRaw.replace(/'/g, "\\'")}')">✨ "${trimmedRaw}"</button>`;
-    }
-    listEl.innerHTML = html;
-}
-
-function closeAllHeFontDropdowns() {
-    document.querySelectorAll(".he-font-dropdown.open").forEach(el => {
-        el.classList.remove("open");
-        const inp = el.querySelector(".he-font-combo-input");
-        if (inp) {
-            inp.readOnly = true;
-            inp.value = inp.dataset.saved || "";
-            inp.blur();
-        }
-    });
-}
-
-function handleHeFontBoxTap(catKey, inp, ev) {
-    if (ev) ev.stopPropagation();
-    const target = document.getElementById("heFontDrop_" + catKey);
-    if (!target || !inp) return;
-
-    const now = Date.now();
-    const lastTap = Number(inp.dataset.lastTap || 0);
-    inp.dataset.lastTap = String(now);
-
-    if (now - lastTap < 420) {
-        document.querySelectorAll(".he-font-dropdown.open").forEach(el => {
-            if (el !== target) el.classList.remove("open");
-        });
-        target.classList.add("open");
-        inp.readOnly = false;
-        inp.value = "";
-        populateHeFontOptions(catKey, "");
-        inp.focus();
         return;
     }
-
-    if (!inp.readOnly) return;
-    inp.blur();
-    const wasOpen = target.classList.contains("open");
-    closeAllHeFontDropdowns();
-    if (!wasOpen) {
-        target.classList.add("open");
-        populateHeFontOptions(catKey, "");
-    }
+    const list = getHeFilterBarConfig().filter(f => f.visible !== false && !(Number(f.publishAt) > Date.now())).slice(0, 5);
+    const fCfg = ui.filterBtn || {};
+    const fTpl = HE_FILTER_SHAPE_TEMPLATES.find(x => x.id === (hePendingFilterTplId || fCfg.templateId));
+    const btnCss = fTpl ? `border-radius:${fTpl.radius};backdrop-filter:blur(${fTpl.blur}px);border:${fTpl.borderStyle} currentColor;box-shadow:${fTpl.shadow};${fTpl.extra}` : "border-radius:999px;border:1px solid currentColor;";
+    stage.innerHTML = list.map((f, i) => `
+        <span style="padding:6px 13px;font-size:12px;font-weight:700;display:inline-block;background:rgba(255,255,255,0.12);${btnCss}${i === 0 ? "box-shadow:0 0 0 1px currentColor;" : ""}">${isBN ? (f.labelBn || f.labelEn) : (f.labelEn || f.labelBn)}</span>
+    `).join("");
 }
 
-function filterHeFontList(catKey, query) {
-    populateHeFontOptions(catKey, query);
-}
-
-function admSelectFont(catKey, fontName) {
-    const t = getHeAdminLang();
-    if (!hePendingFonts[heFontEditLang]) hePendingFonts[heFontEditLang] = {};
-    hePendingFonts[heFontEditLang][catKey] = fontName;
-    if (fontName) loadHeGoogleFont(fontName);
-
-    const inp = document.getElementById("heFontInput_" + catKey);
-    if (inp) {
-        const displayVal = fontName || t.fontDefault;
-        inp.dataset.saved = displayVal;
-        inp.value = displayVal;
-        inp.style.fontFamily = fontName ? `'${fontName}',sans-serif` : "";
-    }
-    closeAllHeFontDropdowns();
-    const tickBtn = document.getElementById("heFontTick_" + catKey);
-    if (tickBtn) tickBtn.classList.add("pending");
-}
-async function admConfirmFont(catKey) {
-    const t = getHeAdminLang();
-    if (!heLiveConfig.fonts) heLiveConfig.fonts = { EN: {}, BN: {} };
-    if (!heLiveConfig.fonts[heFontEditLang]) heLiveConfig.fonts[heFontEditLang] = {};
-    const pendingMap = hePendingFonts[heFontEditLang] || {};
-    const hasPending = Object.prototype.hasOwnProperty.call(pendingMap, catKey);
-    const oldFont = heLiveConfig.fonts[heFontEditLang][catKey] || "Default (Original)";
-    const fontName = hasPending ? pendingMap[catKey] : (heLiveConfig.fonts[heFontEditLang][catKey] || "");
-
-    heLiveConfig.fonts[heFontEditLang][catKey] = fontName;
-    delete pendingMap[catKey];
-
-    const catObj = HE_FONT_CATEGORIES.find(c => c.key === catKey);
-    const catLabel = catObj ? catObj.en : catKey;
-    const langLabel = (heFontEditLang === "BN") ? "Bangla (বাংলা)" : "English";
-    if (typeof logHeActivity === "function") {
-        logHeActivity(
-            "Font Change",
-            `Fonts (${langLabel})`,
-            `${catLabel}`,
-            `${oldFont} → ${fontName || "Default (Original)"}`
-        );
-    }
-
-    applyHeFontsToSite();
-    renderHeFontControls();
-    const ok = await saveHeLiveConfig();
-    showHeAdminFeedback(ok ? t.okFontSaved : t.syncFail, ok);
-}
-
-async function admApplyFontToAll(catKey) {
-    const t = getHeAdminLang();
-    const isSiteBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    if (!heLiveConfig.fonts) heLiveConfig.fonts = { EN: {}, BN: {} };
-    if (!heLiveConfig.fonts[heFontEditLang]) heLiveConfig.fonts[heFontEditLang] = {};
-    const pendingMap = hePendingFonts[heFontEditLang] || {};
-    const fontName = Object.prototype.hasOwnProperty.call(pendingMap, catKey)
-        ? pendingMap[catKey]
-        : (heLiveConfig.fonts[heFontEditLang][catKey] || "");
-
-    HE_FONT_CATEGORIES.forEach(cat => {
-        if (heFontEditLang === "BN" && cat.enOnly) return;
-        heLiveConfig.fonts[heFontEditLang][cat.key] = fontName;
-        delete pendingMap[cat.key];
-    });
-
-    const langLabel = (heFontEditLang === "BN") ? "Bangla (বাংলা)" : "English";
-    if (typeof logHeActivity === "function") {
-        logHeActivity(
-            "Font Change (All)",
-            `Fonts (${langLabel})`,
-            "All Categories",
-            `Applied font: ${fontName || "Default (Original)"}`
-        );
-    }
-
-    applyHeFontsToSite();
-    renderHeFontControls();
-    const ok = await saveHeLiveConfig();
-    const msg = isSiteBN ? "✅ এই ফন্টটি সব ক্যাটাগরিতে সেট হয়েছে!" : "✅ Font applied to all categories!";
-    showHeAdminFeedback(ok ? msg : t.syncFail, ok);
-}
-
-async function admResetFontsForLang() {
-    const t = getHeAdminLang();
-    if (!heLiveConfig.fonts) heLiveConfig.fonts = { EN: {}, BN: {} };
-    heLiveConfig.fonts[heFontEditLang] = {};
-    hePendingFonts[heFontEditLang] = {};
-
-    const langLabel = (heFontEditLang === "BN") ? "Bangla (বাংলা)" : "English";
-    if (typeof logHeActivity === "function") {
-        logHeActivity(
-            "Font Reset",
-            `Fonts (${langLabel})`,
-            "All Categories",
-            `Reset all ${langLabel} fonts to Default`
-        );
-    }
-
-    applyHeFontsToSite();
-    renderHeFontControls();
-    const ok = await saveHeLiveConfig();
-    showHeAdminFeedback(ok ? t.okFontReset : t.syncFail, ok);
-}
-document.addEventListener("click", (e) => {
-    if (!e.target.closest(".he-font-dropdown")) {
-        closeAllHeFontDropdowns();
-    }
-});
-const HE_ADMIN_I18N = {
-    EN: {
-        lockTip: "Admin Access",
-        pinTitle: "Security Access",
-        pinSub: "Type your PIN to open Admin Control Panel",
-        pinPlaceholder: "Enter PIN",
-        unlockBtn: "Unlock Panel",
-        eyeTip: "Show / Hide PIN",
-        eyeMasterTip: "Show / Hide Master Key",
-        backTip: "Go Back (Esc)",
-        settingsTip: "Theme, Sound, Language & Share Settings",
-        honeyTip: "Switch to Default Mode",
-        darkTip: "Switch to Dark Mode",
-        lightTip: "Switch to Light Mode",
-        soundTipOn: "Turn Off Sound",
-        soundTipOff: "Turn On Sound",
-        langTip: "Switch Language (English / Bangla)",
-        shareTip: "Copy & Share Website Link",
-        admHeading: "HONEY ADMIN PANEL",
-        syncReady: "Local Ready",
-        syncLocal: "Saved Locally",
-        syncCloud: "Cloud Synced",
-        syncFail: "Cloud Sync Failed",
-        shareText: "Share",
-        tabBrand: "🎨 Branding",
-        tabVideos: "🎬 Videos",
-        tabBaahubali: "⚔️ Baahubali 2D",
-        tabGallery: "🖼️ Gallery",
-        tabFonts: "🔤 Fonts",
-        tabSecurity: "🔐 Security",
-        tFonts: "8. Website Fonts (Captions Excluded)",
-        fontReset: "Reset All",
-        fontDefault: "Default (Original)",
-        fontSearchPh: "Search font name...",
-        okFontSaved: "✅ Font updated & synced!",
-        okFontReset: "✅ Fonts reset to default!",
-        tLogo: "1. Change Website Logo",
-        logoBtn: "Logo",
-        logoDrawerTip: "Open / Close Logo Editor",
-        lLogoUrl: "Logo Image URL",
-        bSaveLogo: "Update Website Logo",
-        tSiteName: "2. Change Website Name",
-        lLine1: "First Line",
-        lLine2: "Second Line",
-        bSaveName: "Update Website Name",
-        tCover: "3. Mode-Wise Wallpaper & Custom Slideshow",
-        lCoverUrl: "Wallpaper Image URL (Single)",
-        bSaveCover: "Save Mode Wallpaper",
-        bResetWp: "Reset Default",
-        wpModeHoney: "Default",
-        wpModeDark: "🌙 Dark Mode",
-        wpModeLight: "☀️ Light Mode",
-        wpModeHoneyTip: "Configure Default Mode Wallpaper",
-        wpModeDarkTip: "Configure Dark Mode Wallpaper",
-        wpModeLightTip: "Configure Light Mode Wallpaper",
-        lWpCustom: "Custom 3-Wallpaper Animated Slideshow (Optional)",
-        lWpCustomTip: "Enable animated 3-wallpaper slideshow for the selected mode",
-        lWpSlide1: "Wallpaper 1 URL",
-        lWpSlide2: "Wallpaper 2 URL",
-        lWpSlide3: "Wallpaper 3 URL",
-        lWpInterval: "Slide Duration (Seconds)",
-        pWpSlide: "https://example.com/wallpaper.jpg",
-        bSaveWpTip: "Save & sync wallpaper settings for this mode",
-        bResetWpTip: "Reset this mode back to the default wallpaper",
-        okWpReset: "✅ Mode wallpaper reset to default!",
-        errWpEmpty: "⚠️ Enter a single Wallpaper URL or at least 1 slideshow URL.",
-        okWpSaved: "✅ Mode wallpaper & slideshow saved & synced!",
-        errWpInterval: "⚠️ Slide duration must be at least 1 second.",
-       tAddShort: "4. Add New Reels Video",
-        lShortYt: "Facebook Embed Code (<iframe ...>)",
-        lShortThumb: "Thumbnail Image URL",
-        lShortTitle: "Video Caption / Title",
-        lShortPos: "Insert Position (1 = First)",
-        lShortNew: 'Show "NEW" Badge',
-        bAddShort: "Add Reels Video",
-        tFullEp: "5. Full Episode Videos (Top-Left)",
-     lFullEpYt: "Facebook Embed Code (<iframe ...>)",
-        lFullEpThumb: "Thumbnail Image URL",
-        lFullEpNew: 'Show "NEW" Badge',
-        bAddFullEp: "Add Full Episode",
-        lManageNew: 'Manage "NEW" Badge on Existing Full Episodes',
-        tBh: "6. Baahubali 2D Manager",
-        lBhThumb: "Short Video Thumbnail URL",
-        lBhTitle: "Short Video Title",
-        lBhEmbed: "Facebook Embed Code (<iframe ...>)",
-        bAddBhShort: "Add Baahubali 2D Short",
-        lBhFull: "Baahubali 2D Full Episode Facebook Embed Code",
-        bSaveBhFull: "Save Baahubali Full Episode",
-        tPhoto: "7. Add New Gallery Photo",
-        lPhotoImg: "Photo Image URL",
-        lPhotoCap: "Photo Caption",
-        lPhotoDate: "Date",
-        lPhotoTime: "Time (e.g. 6:30 PM)",
-        lPhotoYt: "Song YouTube ID or Link",
-        lPhotoStart: "Start (Sec)",
-        lPhotoEnd: "End (Sec)",
-        bAddPhoto: "Next →",
-        bAddPhotoTip: "Continue to select filters & keywords",
-        tSecurity: "9. Security — Change PIN",
-        lOldPin: "Current PIN",
-        lMaster: "Master Key (Max 20 chars)",
-        lNewPin: "New PIN (Max 20 chars)",
-        bChangePin: "Change PIN",
-        pLogoUrl: "https://example.com/logo.jpg",
-        pLine1: "HONEY",
-        pLine2: "ENTERTAINMENT",
-        pCoverUrl: "https://example.com/cover.jpg",
-        pYtId: "e.g. 0JZgC6I7_lU or YouTube URL",
-        pThumb: "https://...",
-        pTitle: "Enter caption...",
-        pBhTitle: "Baahubali Part 4",
-        pBhEmbed: "Paste Facebook <iframe ...></iframe> code",
-        pPhotoCap: "Caption with emoji...",
-        pTime: "6:30 PM",
-        pOldPin: "Type current PIN",
-        pMaster: "Type Master Key",
-        pNewPin: "Type new PIN",
-        posFirst: "1 (Very First)",
-        posAfter: "After #",
-        errLogo: "⚠️ Please enter a valid Logo Image URL.",
-        okLogo: "✅ Website Logo updated successfully!",
-        errName: "⚠️ Please enter at least one line for Website Name.",
-        okName: "✅ Website Name updated successfully!",
-        errCover: "⚠️ Please enter a valid Cover Photo URL.",
-        okCover: "✅ Bottom Cover Photo updated successfully!",
-        errShort: "⚠️ Please enter YouTube ID/Link, Thumbnail URL, and Caption.",
-   okShort: "✅ New Reels Video added successfully!",
-        errFullEp: "⚠️ Please enter a valid YouTube ID or Link.",
-        okFullEp: "✅ Full Episode added at the top-left!",
-        okToggleNew: "✅ NEW badge status updated!",
-        errBhShort: "⚠️ Please enter Thumbnail URL and Facebook Embed Code.",
-        okBhShort: "✅ Baahubali 2D Short Video added!",
-        errBhFull: "⚠️ Please paste the Facebook Full Episode Embed Code.",
-        okBhFull: "✅ Baahubali Full Episode saved!",
-        errPhoto: "⚠️ Please enter Photo URL and Caption.",
-        okPhoto: "✅ New Photo added to Gallery!",
-        errOldPin: "❌ Current PIN is incorrect.",
-        errMaster: "❌ Invalid Master Key.",
-        errNewPin: "⚠️ New PIN must be 1 to 20 characters.",
-        okPinChanged: "✅ PIN updated successfully!",
-        wrongPinWarn: (used, max) => `❌ Incorrect PIN! (${used}/${max} attempts used)`,
-        lockedMsg: (timeStr, hrs) => `⏳ Too many wrong PINs! Blocked for ${hrs} hour(s). Try again in ${timeStr}`
-    },
-    BN: {
-        lockTip: "অ্যাডমিন অ্যাক্সেস",
-        pinTitle: "সিকিউরিটি অ্যাক্সেস",
-        pinSub: "অ্যাডমিন কন্ট্রোল প্যানেল খুলতে আপনার পিন দিন",
-        pinPlaceholder: "পিন লিখুন",
-        unlockBtn: "প্যানেল খুলুন",
-        eyeTip: "পিন দেখুন / লুকান",
-        eyeMasterTip: "মাস্টার কী দেখুন / লুকান",
-        backTip: "ফিরে যান (Esc)",
-        settingsTip: "থিম, সাউন্ড, ভাষা ও শেয়ার সেটিংস",
-        honeyTip: "ডিফল্ট মোড চালু করুন",
-        darkTip: "ডার্ক মোড চালু করুন",
-        lightTip: "লাইট মোড চালু করুন",
-        soundTipOn: "সাউন্ড বন্ধ করুন",
-        soundTipOff: "সাউন্ড চালু করুন",
-        langTip: "ভাষা পরিবর্তন করুন (বাংলা / ইংরেজি)",
-        shareTip: "ওয়েবসাইটের লিংক কপি ও শেয়ার করুন",
-        admHeading: "হানি অ্যাডমিন প্যানেল",
-        syncReady: "লোকাল প্রস্তুত",
-        syncLocal: "লোকাল সেভ হয়েছে",
-        syncCloud: "ক্লাউড সিঙ্ক সম্পন্ন",
-        syncFail: "ক্লাউড সিঙ্ক ব্যর্থ",
-        shareText: "শেয়ার",
-        tabBrand: "🎨 ব্র্যান্ডিং",
-        tabVideos: "🎬 ভিডিও",
-        tabBaahubali: "⚔️ বাহুবলী 2D",
-        tabGallery: "🖼️ গ্যালারি",
-        tabFonts: "🔤 ফন্ট",
-        tabSecurity: "🔐 সিকিউরিটি",
-        tFonts: "৮. ওয়েবসাইট ফন্ট (ক্যাপশন বাদে)",
-        fontReset: "সব রিসেট",
-        fontDefault: "ডিফল্ট (আসল ফন্ট)",
-        fontSearchPh: "ফন্টের নাম লিখে সার্চ করুন...",
-        okFontSaved: "✅ ফন্ট আপডেট ও সিঙ্ক হয়েছে!",
-        okFontReset: "✅ ফন্ট ডিফল্টে ফিরে গেছে!",
-        tLogo: "১. ওয়েবসাইটের লোগো পরিবর্তন",
-        logoBtn: "লোগো",
-        logoDrawerTip: "লোগো এডিটর খুলুন / বন্ধ করুন",
-        lLogoUrl: "লোগো ছবির লিংক (URL)",
-        bSaveLogo: "লোগো আপডেট করুন",
-        tSiteName: "২. ওয়েবসাইটের নাম পরিবর্তন",
-        lLine1: "প্রথম লাইন",
-        lLine2: "দ্বিতীয় লাইন",
-        bSaveName: "ওয়েবসাইটের নাম আপডেট করুন",
-        tCover: "৩. মোড-ভিত্তিক ওয়ালপেপার ও কাস্টম স্লাইডশো",
-        lCoverUrl: "সিঙ্গেল ওয়ালপেপার লিংক (URL)",
-        bSaveCover: "মোড ওয়ালপেপার সেভ করুন",
-        bResetWp: "ডিফল্টে রিসেট",
-        wpModeHoney: "ডিফল্ট",
-        wpModeDark: "🌙 ডার্ক মোড",
-        wpModeLight: "☀️ লাইট মোড",
-        wpModeHoneyTip: "ডিফল্ট মোডের ওয়ালপেপার সেট করুন",
-        wpModeDarkTip: "ডার্ক মোডের ওয়ালপেপার সেট করুন",
-        wpModeLightTip: "লাইট মোডের ওয়ালপেপার সেট করুন",
-        lWpCustom: "কাস্টম ৩টি ওয়ালপেপার অ্যানিমেটেড স্লাইডশো (ঐচ্ছিক)",
-        lWpCustomTip: "নির্বাচিত মোডের জন্য ৩টি ওয়ালপেপারের অ্যানিমেটেড স্লাইডশো চালু করুন",
-        lWpSlide1: "ওয়ালপেপার ১ লিংক",
-        lWpSlide2: "ওয়ালপেপার ২ লিংক",
-        lWpSlide3: "ওয়ালপেপার ৩ লিংক",
-        lWpInterval: "প্রতি ছবির সময় (সেকেন্ড)",
-        pWpSlide: "https://example.com/wallpaper.jpg",
-        bSaveWpTip: "এই মোডের ওয়ালপেপার সেটিংস সেভ ও সিঙ্ক করুন",
-        bResetWpTip: "এই মোডকে আগের ডিফল্ট ওয়ালপেপারে ফিরিয়ে নিন",
-        okWpReset: "✅ এই মোডের ওয়ালপেপার ডিফল্টে রিসেট হয়েছে!",
-        errWpEmpty: "⚠️ অনুগ্রহ করে সিঙ্গেল ওয়ালপেপার লিংক অথবা স্লাইডশোর অন্তত ১টি ছবির লিংক দিন।",
-        okWpSaved: "✅ মোডের ওয়ালপেপার ও স্লাইডশো সেভ ও সিঙ্ক হয়েছে!",
-        errWpInterval: "⚠️ প্রতিটি ছবির সময় কমপক্ষে ১ সেকেন্ড হতে হবে।",
-    tAddShort: "৪. নতুন Reels ভিডিও যোগ করুন",
-      lShortYt: "ফেসবুক এম্বেড কোড (<iframe ...>)",
-        lShortThumb: "থাম্বনেইল ছবির লিংক",
-        lShortTitle: "ভিডিওর ক্যাপশন / টাইটেল",
-        lShortPos: "কোথায় বসবে (১ = সবার আগে)",
-        lShortNew: '"NEW" ব্যাজ দেখান',
-        bAddShort: "Reels ভিডিও যোগ করুন",
-        tFullEp: "৫. সম্পূর্ণ পর্বের ভিডিও (সবার আগে বসবে)",
-       lFullEpYt: "ফেসবুক এম্বেড কোড (<iframe ...>)",
-        lFullEpThumb: "থাম্বনেইল ছবির লিংক",
-        lFullEpNew: '"NEW" ব্যাজ দেখান',
-        bAddFullEp: "ফুল এপিসোড যোগ করুন",
-        lManageNew: 'পুরোনো ভিডিওগুলোর "NEW" ব্যাজ চালু/বন্ধ করুন',
-        tBh: "৬. বাহুবলী 2D ম্যানেজার",
-        lBhThumb: "শর্টস ভিডিওর থাম্বনেইল লিংক",
-        lBhTitle: "শর্টস ভিডিওর টাইটেল",
-        lBhEmbed: "ফেসবুক এম্বেড কোড (<iframe ...>)",
-        bAddBhShort: "বাহুবলী 2D শর্টস যোগ করুন",
-        lBhFull: "বাহুবলী 2D ফুল এপিসোডের ফেসবুক এম্বেড কোড",
-        bSaveBhFull: "বাহুবলী ফুল এপিসোড সেভ করুন",
-        tPhoto: "৭. গ্যালারিতে নতুন ছবি যোগ করুন",
-        lPhotoImg: "ছবির লিংক (URL)",
-        lPhotoCap: "ছবির ক্যাপশন",
-        lPhotoDate: "তারিখ",
-        lPhotoTime: "সময় (যেমন: 6:30 PM)",
-        lPhotoYt: "গানের ইউটিউব আইডি বা লিংক",
-        lPhotoStart: "শুরু (সেকেন্ড)",
-        lPhotoEnd: "শেষ (সেকেন্ড)",
-        bAddPhoto: "পরবর্তী →",
-        bAddPhotoTip: "ফিল্টার ও কিওয়ার্ড বাছাই করতে এগিয়ে যান",
-        tSecurity: "৯. সিকিউরিটি — পিন পরিবর্তন",
-        lOldPin: "বর্তমান পিন",
-        lMaster: "মাস্টার কী (সর্বোচ্চ ২০ অক্ষর)",
-        lNewPin: "নতুন পিন (সর্বোচ্চ ২০ অক্ষর)",
-        bChangePin: "পিন পরিবর্তন করুন",
-        pLogoUrl: "https://example.com/logo.jpg",
-        pLine1: "HONEY",
-        pLine2: "ENTERTAINMENT",
-        pCoverUrl: "https://example.com/cover.jpg",
-        pYtId: "যেমন: 0JZgC6I7_lU বা ইউটিউব লিংক",
-        pThumb: "https://...",
-        pTitle: "ক্যাপশন লিখুন...",
-        pBhTitle: "Baahubali Part 4",
-        pBhEmbed: "ফেসবুকের <iframe ...></iframe> কোড পেস্ট করুন",
-        pPhotoCap: "ইমোজি সহ ক্যাপশন লিখুন...",
-        pTime: "6:30 PM",
-        pOldPin: "বর্তমান পিন লিখুন",
-        pMaster: "মাস্টার কী লিখুন",
-        pNewPin: "নতুন পিন লিখুন",
-        posFirst: "১ (সবার প্রথমে)",
-        posAfter: "এর পরে #",
-        errLogo: "⚠️ অনুগ্রহ করে একটি সঠিক লোগো ছবির লিংক দিন।",
-        okLogo: "✅ ওয়েবসাইটের লোগো সফলভাবে আপডেট হয়েছে!",
-        errName: "⚠️ অনুগ্রহ করে ওয়েবসাইটের নামের অন্তত একটি লাইন লিখুন।",
-        okName: "✅ ওয়েবসাইটের নাম সফলভাবে আপডেট হয়েছে!",
-        errCover: "⚠️ অনুগ্রহ করে একটি সঠিক কভার ফটোর লিংক দিন।",
-        okCover: "✅ নিচের কভার ফটো সফলভাবে আপডেট হয়েছে!",
-        errShort: "⚠️ অনুগ্রহ করে ইউটিউব আইডি/লিংক, থাম্বনেইল এবং ক্যাপশন দিন।",
-     okShort: "✅ নতুন Reels ভিডিও সফলভাবে যোগ হয়েছে!",
-        errFullEp: "⚠️ অনুগ্রহ করে সঠিক ইউটিউব আইডি বা লিংক দিন।",
-        okFullEp: "✅ ফুল এপিসোড সবার আগে বাম পাশে যোগ হয়েছে!",
-        okToggleNew: "✅ NEW ব্যাজ আপডেট হয়েছে!",
-        errBhShort: "⚠️ অনুগ্রহ করে থাম্বনেইল লিংক এবং ফেসবুক এম্বেড কোড দিন।",
-        okBhShort: "✅ বাহুবলী 2D শর্টস ভিডিও যোগ হয়েছে!",
-        errBhFull: "⚠️ অনুগ্রহ করে ফুল এপিসোডের ফেসবুক এম্বেড কোড পেস্ট করুন।",
-        okBhFull: "✅ বাহুবলী ফুল এপিসোড সেভ হয়েছে!",
-        errPhoto: "⚠️ অনুগ্রহ করে ছবির লিংক এবং ক্যাপশন দিন।",
-        okPhoto: "✅ নতুন ছবি গ্যালারিতে যোগ হয়েছে!",
-        errOldPin: "❌ বর্তমান পিনটি সঠিক নয়।",
-        errMaster: "❌ মাস্টার কী সঠিক নয়।",
-        errNewPin: "⚠️ নতুন পিন ১ থেকে ২০ অক্ষরের মধ্যে হতে হবে।",
-        okPinChanged: "✅ পিন সফলভাবে পরিবর্তন হয়েছে!",
-        wrongPinWarn: (used, max) => `❌ ভুল পিন! (${used}/${max} বার ভুল হয়েছে)`,
-        lockedMsg: (timeStr, hrs) => `⏳ অনেকবার ভুল পিন দিয়েছেন! ${hrs} ঘণ্টার জন্য লক করা হয়েছে। বাকি সময়: ${timeStr}`
-    }
-};
-
-function getHeAdminLang() {
-    return (typeof currentLang !== "undefined" && currentLang === "BN") ? HE_ADMIN_I18N.BN : HE_ADMIN_I18N.EN;
-}
-
-/* ===== SETTINGS GEAR DRAWER (ROTATE + 10s AUTO-CLOSE) ===== */
-let heAdmSettingsAutoTimer = null;
-
-function openHeAdmSettingsDrawer() {
-    const bar = document.getElementById("heAdmQuickbar");
-    const btn = document.getElementById("heAdmSettingsBtn");
-    if (bar) bar.classList.add("open");
-    if (btn) btn.classList.add("open");
-    resetHeAdmSettingsTimer();
-}
-
-function closeHeAdmSettingsDrawer() {
-    const bar = document.getElementById("heAdmQuickbar");
-    const btn = document.getElementById("heAdmSettingsBtn");
-    if (bar) bar.classList.remove("open");
-    if (btn) btn.classList.remove("open");
-    clearTimeout(heAdmSettingsAutoTimer);
-}
-
-function resetHeAdmSettingsTimer() {
-    clearTimeout(heAdmSettingsAutoTimer);
-    const bar = document.getElementById("heAdmQuickbar");
-    if (bar && bar.classList.contains("open")) {
-        heAdmSettingsAutoTimer = setTimeout(() => {
-            closeHeAdmSettingsDrawer();
-        }, 10000);
-    }
-}
-
-function toggleHeAdmSettingsDrawer() {
-    const bar = document.getElementById("heAdmQuickbar");
-    if (!bar) return;
-    if (bar.classList.contains("open")) {
-        closeHeAdmSettingsDrawer();
-        
-    } else {
-        openHeAdmSettingsDrawer();
-        
-    }
-}
-function heAdmSetMode(mode) {
-    document.body.classList.remove("honey-mode", "dark-mode", "light-mode");
-    document.body.classList.add(mode + "-mode");
-    if (document.getElementById("heAdminDashboardModal")?.classList.contains("active")) {
-        document.body.classList.add("admin-panel-open");
-    }
-    if (typeof applyHeActiveWallpaper === "function") applyHeActiveWallpaper();
-    if (typeof applyHeSeasonalModes === "function") applyHeSeasonalModes();
-    if (typeof heSyncMoodToggle === "function") heSyncMoodToggle();
-}
-function heAdmToggleLang() {
-    if (typeof window.toggleLang === "function") {
-        window.heSkipNextMenuToggle = true;
-        window.toggleLang();
-    }
-    syncHeAdmQuickControls();
-    if (typeof applyHeAdminLanguageUI === "function") applyHeAdminLanguageUI();
-    if (typeof applyHeNewTabsLangUI === "function") applyHeNewTabsLangUI();
-    if (typeof renderHeActivityLog === "function") renderHeActivityLog();
-    if (typeof renderHeRecycleBin === "function") renderHeRecycleBin();
-}
-function syncHeAdmQuickControls() {
-    const t = getHeAdminLang();
-    const shTxt = document.getElementById("heAdmShareText");
-    if (typeof heSyncLangPill326 === "function") heSyncLangPill326();
-    if (typeof heSyncMoodToggle === "function") heSyncMoodToggle();
-    if (shTxt) shTxt.textContent = t.shareText;
-}
-
-let heLockoutTimerInterval = null;
-
-function getHeLockoutState() {
-    try {
-        const raw = localStorage.getItem(HONEY_LOCKOUT_STORAGE_KEY);
-        if (raw) {
-            const parsed = JSON.parse(raw);
-            return {
-                wrongAttempts: Number(parsed.wrongAttempts) || 0,
-                lockLevel: Number(parsed.lockLevel) || 0,
-                lockUntil: Number(parsed.lockUntil) || 0
-            };
-        }
-    } catch (e) {}
-    return { wrongAttempts: 0, lockLevel: 0, lockUntil: 0 };
-}
-
-function saveHeLockoutState(state) {
-    try { localStorage.setItem(HONEY_LOCKOUT_STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-}
-
-function formatCountdownMs(ms) {
-    const totalSec = Math.max(0, Math.ceil(ms / 1000));
-    const hrs = Math.floor(totalSec / 3600);
-    const mins = Math.floor((totalSec % 3600) / 60);
-    const secs = totalSec % 60;
-    const pad = n => String(n).padStart(2, "0");
-    return `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
-}
-
-function refreshHeLockoutUI() {
-    const t = getHeAdminLang();
-    const state = getHeLockoutState();
-    const inp = document.getElementById("heLoginPinInput");
-    const btn = document.getElementById("heUnlockBtn");
-    const err = document.getElementById("hePinErrorMsg");
-    const now = Date.now();
-
-    if (state.lockUntil > now) {
-        if (inp) inp.disabled = true;
-        if (btn) btn.disabled = true;
-        if (err) {
-            err.style.color = "#ef4444";
-            err.textContent = t.lockedMsg(formatCountdownMs(state.lockUntil - now), state.lockLevel || 1);
-        }
-        return true;
-    } else if (state.lockUntil > 0 && now >= state.lockUntil) {
-        state.lockUntil = 0;
-        state.wrongAttempts = 0;
-        saveHeLockoutState(state);
-        if (inp) inp.disabled = false;
-        if (btn) btn.disabled = false;
-        if (err) err.textContent = "";
-    } else {
-        if (inp) inp.disabled = false;
-        if (btn) btn.disabled = false;
-    }
-    return false;
-}
-function switchHeAdminTab(tabName, btnEl) {
-    document.querySelectorAll("#heAdminTabs .he-tab-btn").forEach(b => b.classList.remove("active"));
-    document.querySelectorAll(".he-tab-pane").forEach(p => p.classList.remove("active"));
-    if (btnEl) btnEl.classList.add("active");
-    const paneMap = {
-        brand: "hePaneBrand",
-        logo: "hePaneLogo",
-        videos: "hePaneVideos",
-       baahubali: "hePaneBaahubali",
-        rockSong: "hePaneRockSong",
-        gallery: "hePaneGallery",
-        filters: "hePaneFilters",
-        dualBtn: "hePaneDualBtn",
-        uiStyles: "hePaneUiStyles",
-        fonts: "hePaneFonts",
-        activityLog: "hePaneActivityLog",
-        recycleBin: "hePaneRecycleBin",
-        security: "hePaneSecurity"
-    };
-    if (typeof hePendingFilterTplId !== "undefined") hePendingFilterTplId = "";
-    if (typeof hePendingDualTplId !== "undefined") hePendingDualTplId = "";
-    if (typeof hePendingUiTplId !== "undefined") hePendingUiTplId = "";
-    if (typeof hePendingSearchTextAnimId !== "undefined") hePendingSearchTextAnimId = "";
-    const target = document.getElementById(paneMap[tabName]);
-    if (target) target.classList.add("active");
-    if (tabName === "filters" && typeof renderHeFiltersManager === "function") renderHeFiltersManager();
-    if (tabName === "dualBtn" && typeof renderHeDualBtnPanel === "function") renderHeDualBtnPanel();
-    if (tabName === "uiStyles" && typeof renderHeUiStylesPanel === "function") renderHeUiStylesPanel();
-    if (tabName === "fonts") renderHeFontControls();
-    if (tabName === "activityLog" && typeof renderHeActivityLog === "function") renderHeActivityLog();
-    if (tabName === "recycleBin" && typeof renderHeRecycleBin === "function") renderHeRecycleBin();
-    const fb = document.getElementById("heAdminFeedbackBanner");
-    if (fb) fb.className = "he-admin-feedback";
-    
-}
-let heFeedbackTimer = null;
-function showHeAdminFeedback(message, isSuccess) {
-    // FIX: ক্লাউড সেভ ব্যর্থ হলে আসল কারণসহ পরিষ্কার মেসেজ দেখাবে
-    if (!isSuccess && window._heLastSyncFailReason && message === getHeAdminLang().syncFail) {
-        message = "❌ " + message + " — " + window._heLastSyncFailReason;
-    }
-    const fb = document.getElementById("heAdminFeedbackBanner");
-    if (fb) {
-        fb.textContent = message;
-        fb.className = "he-admin-feedback " + (isSuccess ? "success" : "error");
-        clearTimeout(heFeedbackTimer);
-        heFeedbackTimer = setTimeout(() => { fb.className = "he-admin-feedback"; }, 4500);
-    }
-    if (typeof showToast === "function") showToast(message, isSuccess ? 3000 : 6000);
-    
-}
-
-function applyHeAdminLanguageUI() {
-    heRenderVersionPill320();
-    const t = getHeAdminLang();
-    const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-    const setPh = (id, txt) => { const el = document.getElementById(id); if (el) el.placeholder = txt; };
-    const setTip = (id, txt) => { const el = document.getElementById(id); if (el) el.setAttribute("title", txt); };
-
-    setTip("heAdminLockBtn", t.lockTip);
-    setTip("hePinCloseBtn", t.backTip);
-    setTip("heLoginEyeBtn", t.eyeTip);
-    setTip("heUnlockBtn", t.unlockBtn);
-    setTip("heAdmCloseBtn", t.backTip);
-    setTip("heAdmSettingsBtn", t.settingsTip);
-    setTip("heAdmQuickHoney", t.honeyTip);
-    if (typeof heSyncMoodToggle === "function") heSyncMoodToggle();
-    setTip("heAdmShareBtn", t.shareTip);
-
-    setTip("heTabBrand", t.tabBrand);
-    setTip("heTabVideos", t.tabVideos);
-    setTip("heTabBaahubali", t.tabBaahubali);
-    setTip("heTabGallery", t.tabGallery);
-  setTip("heTabFonts", t.tabFonts);
-    setTip("heTabActivityLog", (typeof currentLang !== "undefined" && currentLang === "BN") ? "📜 অ্যাক্টিভিটি লগ" : "📜 Activity Log");
-    setTip("heTabRecycleBin", (typeof currentLang !== "undefined" && currentLang === "BN") ? "🗑️ রিসাইকেল বিন" : "🗑️ Recycle Bin");
-    setTip("heTabSecurity", t.tabSecurity);
-    if (typeof updateHeActivityAndBinLangUI === "function") updateHeActivityAndBinLangUI();
-    setTip("admLogoDrawerBtn", t.logoDrawerTip);
-    setTip("admBtnSaveLogo", t.bSaveLogo);
-    setTip("admBtnSaveName", t.bSaveName);
-    setTip("admBtnSaveCover", t.bSaveCover);
-    setTip("admBtnAddShort", t.bAddShort);
-    setTip("admBtnAddFullEp", t.bAddFullEp);
-    setTip("admBtnAddBhShort", t.bAddBhShort);
-    setTip("admBtnSaveBhFull", t.bSaveBhFull);
-    setTip("admBtnAddPhoto", t.bAddPhotoTip || t.bAddPhoto);
-     setTip("admBtnChangePin", t.bChangePin);
-    setTip("admEyeOldPin", t.eyeTip);
-    setTip("admEyeMasterKey", t.eyeMasterTip);
-    setTip("admEyeNewPin", t.eyeTip);
-
-    setTxt("hePinTitle", t.pinTitle);
-    setTxt("hePinSub", t.pinSub);
-    setPh("heLoginPinInput", t.pinPlaceholder);
-    setTxt("heUnlockBtn", t.unlockBtn);
-
-    setTxt("heAdmMainHeading", t.admHeading);
-    setTxt("heTabBrand", t.tabBrand);
-    setTxt("heTabVideos", t.tabVideos);
-    setTxt("heTabBaahubali", t.tabBaahubali);
-    setTxt("heTabGallery", t.tabGallery);
-    setTxt("heTabFonts", t.tabFonts);
-    setTxt("heTabSecurity", t.tabSecurity);
-
-    setTxt("admTitleFonts", t.tFonts);
-    setTxt("heFontResetBtn", t.fontReset);
-
-    setTxt("admTitleLogo", t.tLogo);
-    setTxt("admLogoBtnText", t.logoBtn);
-    setTxt("admLblLogoUrl", t.lLogoUrl);
-    setTxt("admBtnSaveLogo", t.bSaveLogo);
-    setTxt("admTitleSiteName", t.tSiteName);
-    setTxt("admLblLine1", t.lLine1);
-    setTxt("admLblLine2", t.lLine2);
-    setTxt("admBtnSaveName", t.bSaveName);
-    setTxt("admTitleCover", t.tCover);
-    setTxt("admLblCoverUrl", t.lCoverUrl);
-    setTxt("admBtnSaveCover", t.bSaveCover);
-    setTxt("admBtnResetWp", t.bResetWp);
-    setTxt("admWpModeBtnHoney", t.wpModeHoney);
-    setTxt("admWpModeBtnDark", t.wpModeDark);
-    setTxt("admWpModeBtnLight", t.wpModeLight);
-    setTip("admWpModeBtnHoney", t.wpModeHoneyTip);
-    setTip("admWpModeBtnDark", t.wpModeDarkTip);
-    setTip("admWpModeBtnLight", t.wpModeLightTip);
-    setTxt("admLblWpCustom", t.lWpCustom);
-    const customRow = document.getElementById("admWpCustomEnable")?.closest("label");
-    if (customRow) customRow.title = t.lWpCustomTip;
-    setTxt("admLblWpSlide1", t.lWpSlide1);
-    setTxt("admLblWpSlide2", t.lWpSlide2);
-    setTxt("admLblWpSlide3", t.lWpSlide3);
-    setTxt("admLblWpInterval", t.lWpInterval);
-    setTip("admBtnSaveCover", t.bSaveWpTip);
-    setTip("admBtnResetWp", t.bResetWpTip);
-    setPh("admWpSlide1", t.pWpSlide);
-    setPh("admWpSlide2", t.pWpSlide);
-    setPh("admWpSlide3", t.pWpSlide);
-    setTxt("admTitleAddShort", t.tAddShort);
-    setTxt("admLblShortYt", t.lShortYt);
-    setTxt("admLblShortThumb", t.lShortThumb);
-    setTxt("admLblShortTitle", t.lShortTitle);
-    setTxt("admLblShortPos", t.lShortPos);
-    setTxt("admLblShortNew", t.lShortNew);
-    setTxt("admBtnAddShort", t.bAddShort);
-    setTxt("admTitleFullEp", t.tFullEp);
-    setTxt("admLblFullEpYt", t.lFullEpYt);
-    setTxt("admLblFullEpThumb", t.lFullEpThumb);
-    setTxt("admLblFullEpNew", t.lFullEpNew);
-    setTxt("admBtnAddFullEp", t.bAddFullEp);
-    setTxt("admLblManageNew", t.lManageNew);
-
-    setTxt("admTitleBh", t.tBh);
-    setTxt("admLblBhThumb", t.lBhThumb);
-    setTxt("admLblBhTitle", t.lBhTitle);
-    setTxt("admLblBhEmbed", t.lBhEmbed);
-    setTxt("admBtnAddBhShort", t.bAddBhShort);
-   setTxt("admLblBhFull", t.lBhFull);
-   setTxt("admLblBhFullThumb", (typeof currentLang !== "undefined" && currentLang === "BN") ? "বাহুবলী 2D ফুল এপিসোড থাম্বনেইল লিংক (URL)" : "Baahubali 2D Full Episode Thumbnail URL");
-    setPh("admBhFullThumb", t.pThumb);
-    setTxt("admBtnSaveBhFull", t.bSaveBhFull);
-    setTxt("admBtnDelBhFull", (typeof currentLang !== "undefined" && currentLang === "BN") ? "♻️ ট্র্যাশ ফাইল (রিসাইকেল বিনে সরান)" : "♻️ Move Baahubali Full Episode to Recycle Bin");
-    setTip("admBtnDelBhFull", (typeof currentLang !== "undefined" && currentLang === "BN") ? "ট্র্যাশ ফাইল (রিসাইকেল বিনে সরান)" : "Move to Recycle Bin");
-
-    setTxt("admTitlePhoto", t.tPhoto);
-    setTxt("admLblPhotoImg", t.lPhotoImg);
-    setTxt("admLblPhotoCap", t.lPhotoCap);
-    setTxt("admLblPhotoDate", t.lPhotoDate);
-    setTxt("admLblPhotoTime", t.lPhotoTime);
-    setTxt("admLblPhotoYt", t.lPhotoYt);
-    setTxt("admLblPhotoStart", t.lPhotoStart);
-    setTxt("admLblPhotoEnd", t.lPhotoEnd);
-    setTxt("admBtnAddPhoto", t.bAddPhoto);
-
-    setTxt("admTitleSecurity", t.tSecurity);
-    setTxt("admLblOldPin", t.lOldPin);
-    setTxt("admLblMaster", t.lMaster);
-    setTxt("admLblNewPin", t.lNewPin);
-    setTxt("admBtnChangePin", t.bChangePin);
-
-    setPh("admLogoUrl", t.pLogoUrl);
-    setPh("admSiteNameLine1", t.pLine1);
-    setPh("admSiteNameLine2", t.pLine2);
-    setPh("admCoverUrl", t.pCoverUrl);
-   setPh("admShortYt", t.pBhEmbed);
-    setPh("admShortThumb", t.pThumb);
-    setPh("admShortTitle", t.pTitle);
-    setPh("admFullEpYt", t.pBhEmbed);
-    setPh("admFullEpThumb", t.pThumb);
-    setPh("admBhThumb", t.pThumb);
-    setPh("admBhTitle", t.pBhTitle);
-    setPh("admBhEmbed", t.pBhEmbed);
-    setPh("admBhFullEmbed", t.pBhEmbed);
-    setPh("admPhotoImg", t.pThumb);
-    setPh("admPhotoCap", t.pPhotoCap);
-    setPh("admPhotoTime", t.pTime);
-    setPh("admPhotoYt", t.pYtId);
-    setPh("admOldPin", t.pOldPin);
-    setPh("admMasterKey", t.pMaster);
-    setPh("admNewPin", t.pNewPin);
-
-    syncHeAdmQuickControls();
-    refreshHeLockoutUI();
-    /* v3.17 loading: the font list (hundreds of options) builds when the
-       dashboard/fonts tab opens, not on every visitor's load. */
-    if (document.body.classList.contains("admin-panel-open")) renderHeFontControls();
-    applyHeFontsToSite();
-}
-function extractYtIdSmart(input) {
-    if (!input) return "";
-    const val = input.trim();
-    const m = val.match(/(?:youtu\.be\/|youtube\.com\/(?:shorts\/|embed\/|live\/)|[?&]v=)([a-zA-Z0-9_-]{11})/);
-    return m ? m[1] : val;
-}
-function toggleHeEye(inputId) {
-    const el = document.getElementById(inputId);
-    if (!el) return;
-    el.type = (el.type === "password") ? "text" : "password";
-}
-
-let hePinPurpose = "login";
-let hePendingDeleteAction = null;
-let heConfirmMode = "delete";
-let heCurrentEditTarget = null;
-function syncHeModalBranding() {
-    const logo = heLiveConfig.logoUrl || "https://i.pinimg.com/736x/bc/38/0b/bc380b8ba3de65f7b3804331c148ce2a.jpg";
-    const l1 = heLiveConfig.siteNameLine1 || "HONEY";
-    const l2 = heLiveConfig.siteNameLine2 || "ENTERTAINMENT";
-    ["hePinBrandLogo", "heDelBrandLogo", "heEditBrandLogo", "heBinBrandLogo", "heActDelBrandLogo", "heBinDelBrandLogo"].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.src = logo;
-    });
-    ["hePinBrandName", "heDelBrandName", "heEditBrandName", "heBinBrandName", "heActDelBrandName", "heBinDelBrandName"].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.innerHTML = `${l1}<br>${l2}`;
-    });
-}
-function requestHeActionWithConfirm(callback, mode) {
-    hePendingDeleteAction = callback;
-    heConfirmMode = (mode === "edit") ? "edit" : "delete";
-    syncHeModalBranding();
+function renderHeFilterStylePanel() {
+    const grid = document.getElementById("heFilterStyleTemplatesGrid");
+    const okBtn = document.getElementById("heBtnApplyFilterStyleOk");
+    const lbl = document.getElementById("heFilterStylePendingLabel");
+    if (!grid) return;
     const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const tEl = document.getElementById("heDelConfirmTitle");
-    const mEl = document.getElementById("heDelConfirmMsg");
-    const yEl = document.getElementById("heDelYesBtn");
-    const nEl = document.getElementById("heDelNoBtn");
-    if (heConfirmMode === "edit") {
-        if (tEl) tEl.textContent = isBN ? "পরিবর্তন নিশ্চিত করুন" : "Confirm Edit";
-        if (mEl) mEl.textContent = isBN ? "আপনি কি এই পরিবর্তনটি সেভ করতে চাচ্ছেন?" : "Are you sure you want to save these changes?";
-        if (yEl) yEl.classList.add("confirm-save");
-    } else {
-        if (tEl) tEl.textContent = isBN ? "ট্র্যাশ ফাইলে সরান" : "Move to Recycle Bin";
-        if (mEl) mEl.textContent = isBN ? "আপনি কি এটি ট্র্যাশ ফাইলে (রিসাইকেল বিন) সরাতে চাচ্ছেন?" : "Are you sure you want to move this item to the Recycle Bin?";
-        if (yEl) yEl.classList.remove("confirm-save");
+    const ui = (heLiveConfig && heLiveConfig.uiStyles) ? heLiveConfig.uiStyles : {};
+    const curId = (ui[heFilterStyleSubTarget] && ui[heFilterStyleSubTarget].templateId) || "";
+    grid.innerHTML = HE_FILTER_SHAPE_TEMPLATES.map(p => {
+        const isSel = hePendingFilterTplId === p.id;
+        const isApp = curId === p.id;
+        return `
+            <button type="button" class="he-tpl-chip ${isSel ? "selected" : ""} ${isApp ? "applied" : ""}" onclick="selectHeFilterTemplate('${p.id}')" style="border-radius:${p.radius};border-style:${p.borderStyle.replace(/^[0-9.]+px\s*/, "")};" title="${isBN ? p.nameBn : p.nameEn}">
+                <span class="he-tpl-shape-mini" style="border-radius:${p.radius};border:${p.borderStyle} currentColor;${p.extra || ""}"></span>
+                <span>${isBN ? p.nameBn : p.nameEn}</span>
+                ${isApp ? '<small style="font-size:10px;opacity:0.85;">✓ Active</small>' : ""}
+            </button>
+        `;
+    }).join("");
+    if (okBtn) okBtn.disabled = !hePendingFilterTplId;
+    if (lbl) {
+        const selTpl = HE_FILTER_SHAPE_TEMPLATES.find(x => x.id === hePendingFilterTplId);
+        lbl.textContent = selTpl ? (isBN ? `সিলেক্টেড: ${selTpl.nameBn} — সেভ করতে OK চাপুন` : `Selected: ${selTpl.nameEn} — Press OK to apply`) : (isBN ? "যেকোনো টেমপ্লেট সিলেক্ট করে OK চাপুন" : "Select any template, then press OK");
     }
-    if (yEl) yEl.textContent = isBN ? "হ্যাঁ" : "Yes";
-    if (nEl) nEl.textContent = isBN ? "না" : "No";
-    const modal = document.getElementById("heDeleteConfirmModal");
-    if (modal) modal.classList.add("active");
+    renderHeFilterLivePreview();
+}
+function selectHeFilterTemplate(tplId) {
+    hePendingFilterTplId = tplId;
+    renderHeFilterStylePanel();
 }
 
-function requestHeDeleteWithConfirm(deleteCallback) {
-    requestHeActionWithConfirm(deleteCallback, "delete");
+async function confirmHeFilterStyleOk() {
+    if (!hePendingFilterTplId) return;
+    const tpl = HE_FILTER_SHAPE_TEMPLATES.find(x => x.id === hePendingFilterTplId);
+    if (!tpl) return;
+    if (!heLiveConfig.uiStyles || typeof heLiveConfig.uiStyles !== "object") heLiveConfig.uiStyles = {};
+    const prev = heLiveConfig.uiStyles[heFilterStyleSubTarget]?.templateId || "default";
+    heLiveConfig.uiStyles[heFilterStyleSubTarget] = { enabled: true, templateId: tpl.id };
+    if (typeof logHeActivity === "function") {
+        logHeActivity("Style", heFilterStyleSubTarget === "filterBtn" ? "Filter Bar Shape" : "Caption & Date Shape", tpl.nameEn, `${prev} -> ${tpl.id}`);
+    }
+    hePendingFilterTplId = "";
+    renderHeAllDynamicCss();
+    renderHeFilterStylePanel();
+    const ok = await saveHeLiveConfig();
+    showHeAdminFeedback(ok ? "✅ Shape template saved globally!" : getHeAdminLang().syncFail, ok);
 }
 
-function closeHeDeleteConfirmModal() {
-    const modal = document.getElementById("heDeleteConfirmModal");
-    if (modal) modal.classList.remove("active");
+async function heResetFilterCaptionStyle() {
+    if (!heLiveConfig.uiStyles) heLiveConfig.uiStyles = {};
+    delete heLiveConfig.uiStyles.filterBtn;
+    delete heLiveConfig.uiStyles.captionDate;
+    hePendingFilterTplId = "";
+    if (typeof logHeActivity === "function") logHeActivity("Reset", "Filter & Caption Shape", "Default", "Reset to default shape");
+    renderHeAllDynamicCss();
+    renderHeFilterStylePanel();
+    const ok = await saveHeLiveConfig();
+    showHeAdminFeedback(ok ? "✅ Reset to default!" : getHeAdminLang().syncFail, ok);
 }
 
-function proceedHeDeleteToPin() {
-    closeHeDeleteConfirmModal();
-    openHePinModal(heConfirmMode === "edit" ? "edit" : "delete");
-}
 
-function openHePinModal(purpose) {
-    hePinPurpose = (purpose === "delete" || purpose === "edit") ? purpose : "login";
-    if (hePinPurpose === "login" && typeof toggleMenu === "function") {
-        const dd = document.getElementById("dropdown");
-        if (dd && dd.classList.contains("active")) toggleMenu();
-    }
-    syncHeModalBranding();
-    const t = getHeAdminLang();
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const titleEl = document.getElementById("hePinTitle");
-    const subEl = document.getElementById("hePinSub");
-    const btnEl = document.getElementById("heUnlockBtn");
-    const inp = document.getElementById("heLoginPinInput");
-    if (inp) inp.placeholder = t.pinPlaceholder;
-    if (hePinPurpose === "delete") {
-        if (titleEl) titleEl.textContent = isBN ? "ট্র্যাশ ফাইলে সরানোর ভেরিফিকেশন" : "Recycle Bin Verification";
-        if (subEl) subEl.textContent = isBN ? "রিসাইকেল বিনে (ট্র্যাশ ফাইল) সরানোর জন্য আপনার অ্যাডমিন পিন দিন" : "Enter your Admin PIN to move to Recycle Bin";
-        if (btnEl) btnEl.textContent = isBN ? "যাচাই করে রিসাইকেল বিনে সরান" : "Verify & Move to Recycle Bin";
-    } else if (hePinPurpose === "edit") {
-        if (titleEl) titleEl.textContent = isBN ? "এডিট ভেরিফিকেশন" : "Edit Verification";
-        if (subEl) subEl.textContent = isBN ? "পরিবর্তন সেভ করতে আপনার অ্যাডমিন পিন দিন" : "Enter your Admin PIN to save changes";
-        if (btnEl) btnEl.textContent = isBN ? "নিশ্চিত ও সেভ করুন" : "Verify & Save";
-    } else {
-        if (titleEl) titleEl.textContent = t.pinTitle;
-        if (subEl) subEl.textContent = t.pinSub;
-        if (btnEl) btnEl.textContent = t.unlockBtn;
-    }
-    const modal = document.getElementById("hePinModal");
-    const wasActive = modal && modal.classList.contains("active");
-    const err = document.getElementById("hePinErrorMsg");
-    if (inp) { inp.value = ""; inp.type = "password"; }
-    if (err) err.textContent = "";
-    if (modal) modal.classList.add("active");
-    if (!wasActive && typeof pushHeHistoryLayer === "function") {
-        pushHeHistoryLayer("hePinModal");
-    }
-    const isLocked = refreshHeLockoutUI();
-    clearInterval(heLockoutTimerInterval);
-    heLockoutTimerInterval = setInterval(refreshHeLockoutUI, 1000);
-    if (!isLocked) setTimeout(() => { if (inp) inp.focus(); }, 60);
-}
-function closeHePinModal(skipHistoryPop) {
-    const modal = document.getElementById("hePinModal");
-    const wasActive = modal && modal.classList.contains("active");
-    const inp = document.getElementById("heLoginPinInput");
-    if (inp) inp.value = "";
-    if (modal) modal.classList.remove("active");
-    clearInterval(heLockoutTimerInterval);
-    if (hePinPurpose === "delete" || hePinPurpose === "edit") hePendingDeleteAction = null;
-    hePinPurpose = "login";
-    if (wasActive && !skipHistoryPop && typeof popHeHistoryIfManual === "function") {
-        popHeHistoryIfManual();
-    }
-}
-async function verifyHeAdminPin() {
-    const err = document.getElementById("hePinErrorMsg");
-    try {
-        if (refreshHeLockoutUI()) return;
-        const t = getHeAdminLang();
-        const inp = document.getElementById("heLoginPinInput");
-        const card = document.getElementById("hePinCard");
-        const entered = inp ? inp.value.trim() : "";
-        if (window._hePinVerifyBusy) return;
-        window._hePinVerifyBusy = true;
-        let pinOk = false;
-        try { pinOk = await hePinMatches(entered, true); } finally { window._hePinVerifyBusy = false; }
-
-        if (pinOk) {
-            const prevState = getHeLockoutState();
-            const totalTries = (prevState.wrongAttempts || 0) + 1;
-            const isFirstTry = totalTries === 1 && (prevState.lockLevel || 0) === 0;
-            saveHeLockoutState({ wrongAttempts: 0, lockLevel: 0, lockUntil: 0 });
-            if (err) err.textContent = "";
-
-            if ((hePinPurpose === "delete" || hePinPurpose === "edit") && typeof hePendingDeleteAction === "function") {
-                const action = hePendingDeleteAction;
-                hePendingDeleteAction = null;
-                hePinPurpose = "login";
-                closeHePinModal();
-                await action();
-            } else {
-                try {
-                    if (typeof logHeActivity === "function") {
-                        logHeActivity(
-                            "Admin Login",
-                            "Security",
-                            isFirstTry ? "Unlocked on 1st attempt" : `Unlocked after ${totalTries} attempts`,
-                            isFirstTry
-                                ? "Logged into Honey Admin Panel cleanly (1st attempt, PIN hidden)"
-                                : `Logged into Honey Admin Panel after ${totalTries - 1} failed attempt(s) (PIN hidden)`,
-                            {
-                                attemptCount: totalTries,
-                                loginStatus: isFirstTry ? "first" : "multi"
-                            }
-                        );
-                        saveHeLiveConfig();
-                    }
-                } catch (logErr) {
-                    console.warn("Admin login log skipped:", logErr);
-                }
-              if (typeof heLayerStack !== "undefined" && heLayerStack[heLayerStack.length - 1] === "hePinModal") {
-                    heLayerStack.pop();
-                    if (typeof heHistoryDepth !== "undefined") heHistoryDepth = heLayerStack.length;
-                }
-                closeHePinModal(true);
-                openHeAdminDashboard();
-            }
-            
-        } else {
-            const state = getHeLockoutState();
-            state.wrongAttempts += 1;
-            const maxAllowed = (state.lockLevel === 0) ? 2 : 1;
-            const triggeredLock = state.wrongAttempts > maxAllowed;
-            const nextLockLevel = triggeredLock ? ((state.lockLevel === 0) ? 1 : (state.lockLevel + 1)) : 0;
-
-            try {
-                if (typeof logHeActivity === "function") {
-                    logHeActivity(
-                        "Wrong PIN",
-                        "Security",
-                        `Failed Attempt #${state.wrongAttempts}`,
-                        triggeredLock ? `Locked for ${nextLockLevel} hour(s)` : "Wrong PIN entered",
-                        { wrongPin: entered, attemptCount: state.wrongAttempts, lockLevel: nextLockLevel }
-                    );
-                    saveHeLiveConfig();
-                }
-            } catch (logErr) {
-                console.warn("Wrong PIN log skipped:", logErr);
-            }
-
-            if (triggeredLock) {
-                state.lockLevel = nextLockLevel;
-                state.lockUntil = Date.now() + (state.lockLevel * 60 * 60 * 1000);
-                state.wrongAttempts = 0;
-                saveHeLockoutState(state);
-                refreshHeLockoutUI();
-            } else {
-                saveHeLockoutState(state);
-                if (err) {
-                    err.style.color = "#ef4444";
-                    err.textContent = t.wrongPinWarn(state.wrongAttempts, 2);
-                }
-            }
-            if (card) {
-                card.classList.remove("shake");
-                void card.offsetWidth;
-                card.classList.add("shake");
-            }
-        }
-    } catch (e) {
-        console.error("verifyHeAdminPin error:", e);
-        if (err) {
-            err.style.color = "#ef4444";
-            err.textContent = "Error: " + (e && e.message ? e.message : "Could not unlock panel");
-        }
-    }
-}
-function openHeAdminDashboard() {
-    const modal = document.getElementById("heAdminDashboardModal");
-    if (!modal) return;
-    const wasActive = modal.classList.contains("active");
-    document.body.classList.add("admin-panel-open");
-    modal.classList.add("active");
-    if (!wasActive && typeof pushHeHistoryLayer === "function") {
-        pushHeHistoryLayer("heAdminDashboardModal");
-    }
-    const runSafe = (name, fn) => {
-        try { if (typeof fn === "function") fn(); }
-        catch (e) { console.error("Admin block failed [" + name + "]:", e); }
-    };
-    runSafe("closeHeAdmSettingsDrawer", closeHeAdmSettingsDrawer);
-    runSafe("applyHeAdminLanguageUI", applyHeAdminLanguageUI);
-    runSafe("populateAdminControls", populateAdminControls);
-    runSafe("heFetchGlobalAnalytics", heFetchGlobalAnalytics);
-    runSafe("renderHeSingleVideoAdminPreviews", renderHeSingleVideoAdminPreviews);
-    /* v3.17: panels that used to render at boot now render on open */
-    if (typeof renderHeRockAdminLivePreview === "function") runSafe("renderHeRockAdminLivePreview", renderHeRockAdminLivePreview);
-    if (typeof renderHeFilterStylePanel === "function") runSafe("renderHeFilterStylePanel", renderHeFilterStylePanel);
-    if (typeof renderHeDualBtnPanel === "function") runSafe("renderHeDualBtnPanel", renderHeDualBtnPanel);
-    if (typeof renderHeUiStylesPanel === "function") runSafe("renderHeUiStylesPanel", renderHeUiStylesPanel);
-}
-function closeHeAdminDashboard() {
-    const modal = document.getElementById("heAdminDashboardModal");
-    const wasActive = modal && modal.classList.contains("active");
-    closeHeAdmSettingsDrawer();
-    if (modal) modal.classList.remove("active");
-    document.body.classList.remove("admin-panel-open");
-    if (wasActive && typeof popHeHistoryIfManual === "function") {
-        popHeHistoryIfManual();
-    }
-    
-}
-function populateAdminControls() {
-    const t = getHeAdminLang();
-    if (typeof selectHeWpAdminMode === "function") {
-        selectHeWpAdminMode(window._heWpAdminMode || getHeActiveSiteMode());
-    }
-    const posSelect = document.getElementById("admShortPos");
-    if (posSelect && typeof originalFeedData !== "undefined") {
-        let opts = `<option value="0">${t.posFirst}</option>`;
-        originalFeedData.forEach((v, i) => {
-            opts += `<option value="${i + 1}">${t.posAfter}${i + 1}: ${(v.title || "Video").substring(0, 28)}</option>`;
+/* ===== v3.27: filter photo selection incl. scheduled photos =====
+   Scheduled (unpublished) photos are shown marked and selectable in every
+   filter create/edit photo picker. Selecting one never publishes it early:
+   only its assignedFilters change; publishAt is untouched, so it appears
+   in the filter only after its own schedule time. */
+function heFilterPhotoEntries327() {
+    /* v3.29: scheduled photos FIRST (were buried at the end of the grid,
+       so they looked missing), with publish time shown. */
+    const bn = (typeof currentLang !== "undefined" && currentLang === "BN");
+    const sched = [], out = [];
+    const rawAdded = (typeof heLiveConfig !== "undefined" && heLiveConfig.addedPhotos) || [];
+    const addedArr = Array.isArray(rawAdded) ? rawAdded : Object.values(rawAdded || {});
+    addedArr.forEach((p, i) => {
+        if (p && Number(p.publishAt) > Date.now()) sched.push({
+            key: "s:" + i, img: p.img || "", cap: p.cap || "Photo",
+            date: (bn ? "প্রকাশ: " : "Publishes: ") + (window.heSchedFmtDhaka322 ? window.heSchedFmtDhaka322(Number(p.publishAt)) : ""),
+            time: bn ? "(ঢাকার সময়)" : "(Dhaka time)", scheduled: true,
+            galleryIdx: -1, addedIdx: i,
+            schedLabel: bn ? "⏳ শিডিউল" : "⏳ Scheduled"
         });
-        posSelect.innerHTML = opts;
+    });
+    sched.sort((a, b) => Number(addedArr[a.addedIdx].publishAt) - Number(addedArr[b.addedIdx].publishAt));
+    (window.galleryItems || []).forEach((p, i) => out.push({
+        key: "g:" + i, img: p.img || "", cap: p.cap || "Photo",
+        date: p.date || "", time: p.time || "", scheduled: false,
+        galleryIdx: i, addedIdx: (typeof p._addedIdx === "number") ? p._addedIdx : -1
+    }));
+    return sched.concat(out);
+}
+function heFilterPhotoAssigned327(entry, fid) {
+    if (!entry) return false;
+    if (entry.addedIdx >= 0 && heLiveConfig.addedPhotos && heLiveConfig.addedPhotos[entry.addedIdx]) {
+        const arr = heLiveConfig.addedPhotos[entry.addedIdx].assignedFilters;
+        return Array.isArray(arr) && arr.includes(fid);
+    }
+    const item = (window.galleryItems || [])[entry.galleryIdx];
+    if (!item) return false;
+    const key = toHeSafeKey(item._baseKey || getHePhotoKey(item));
+    const meta = (heLiveConfig.photoMeta && heLiveConfig.photoMeta[key]) || {};
+    const arr = Array.isArray(item.assignedFilters || meta.assignedFilters) ? (item.assignedFilters || meta.assignedFilters) : [];
+    return arr.includes(fid);
+}
+function heFilterPhotoSet327(entry, fid, on) {
+    if (!entry) return;
+    if (entry.addedIdx >= 0 && heLiveConfig.addedPhotos && heLiveConfig.addedPhotos[entry.addedIdx]) {
+        const p = heLiveConfig.addedPhotos[entry.addedIdx];
+        let arr = Array.isArray(p.assignedFilters) ? p.assignedFilters.slice() : [];
+        arr = on ? (arr.includes(fid) ? arr : arr.concat(fid)) : arr.filter(x => x !== fid);
+        p.assignedFilters = arr; /* publishAt untouched: no early publish */
+        return;
+    }
+    const item = (window.galleryItems || [])[entry.galleryIdx];
+    if (!item) return;
+    if (!heLiveConfig.photoMeta || typeof heLiveConfig.photoMeta !== "object") heLiveConfig.photoMeta = {};
+    const key = toHeSafeKey(item._baseKey || getHePhotoKey(item));
+    const cur = heLiveConfig.photoMeta[key] || {};
+    let arr = Array.isArray(cur.assignedFilters || item.assignedFilters) ? (cur.assignedFilters || item.assignedFilters).slice() : [];
+    arr = on ? (arr.includes(fid) ? arr : arr.concat(fid)) : arr.filter(x => x !== fid);
+    heLiveConfig.photoMeta[key] = { assignedFilters: arr, keywords: cur.keywords || item.keywords || "" };
+}
+window.heRenderFilterPhotoGrid327 = function (box, fid) {
+    if (!box) return;
+    const bn = (typeof currentLang !== "undefined" && currentLang === "BN");
+    const entries = heFilterPhotoEntries327();
+    box.innerHTML = '<div class="he-wizard-photo-grid" style="max-height:300px">' + entries.map(e => {
+        const picked = heFilterPhotoAssigned327(e, fid);
+        return `<button type="button" class="he-wizard-photo-card ${picked ? "is-picked" : ""}" data-fpkey="${e.key}" title="${bn ? "এই ফিল্টারে রাখতে/সরাতে চাপ দিন" : "Tap to add/remove from this filter"}">
+            <img src="${String(e.img).replace(/"/g, "&quot;")}" alt="">
+            ${e.scheduled ? `<div class="he-sched-badge327">${e.schedLabel}</div>` : ""}
+            <div class="he-wizard-photo-cap">${String(e.cap).replace(/</g, "&lt;")}</div>
+            <div class="he-wizard-photo-date">${String(e.date)} ${String(e.time)}</div>
+        </button>`;
+    }).join("") + "</div>";
+    box.querySelectorAll("[data-fpkey]").forEach(btn => btn.addEventListener("click", async () => {
+        const entry = entries.find(e => e.key === btn.dataset.fpkey);
+        if (!entry) return;
+        const on = !heFilterPhotoAssigned327(entry, fid);
+        heFilterPhotoSet327(entry, fid, on);
+        btn.classList.toggle("is-picked", on);
+        if (typeof logHeActivity === "function") logHeActivity("Edit", "Filter Bar Photos", entry.cap,
+            (on ? "Added to" : "Removed from") + " filter " + fid + (entry.scheduled ? " (scheduled photo, still unpublished)" : ""));
+        applyHeLiveConfigToSite(heLiveConfig);
+        const ok = await saveHeLiveConfig();
+        showHeAdminFeedback(ok ? (bn ? "✅ সেভ হয়েছে!" : "✅ Saved!") : getHeAdminLang().syncFail, ok);
+        window.heRenderFilterPhotoGrid327(box, fid);
+    }));
+};
+function heToggleFilterPhotos327(idx, btn) {
+    const f = heLiveConfig.filterBar && heLiveConfig.filterBar[idx];
+    const box = document.getElementById("heFiltPhotos327_" + idx);
+    if (!f || !box) return;
+    const show = box.style.display === "none";
+    box.style.display = show ? "block" : "none";
+    if (show) window.heRenderFilterPhotoGrid327(box, f.id);
+}
+
+/* ===== STEP-BY-STEP ADD NEW FILTER WIZARD (+) ===== */
+let heWizPickedPhotos = new Set();
+let heWizSchedAt326 = 0;
+function heWizSchedBtn326() {
+    const b = document.getElementById("heWizSchedBtn326");
+    if (!b) return;
+    const bn = (typeof currentLang !== "undefined" && currentLang === "BN");
+    b.textContent = heWizSchedAt326
+        ? ("🕒 " + (window.heSchedFmtDhaka322 ? window.heSchedFmtDhaka322(heWizSchedAt326) : "") + (bn ? " (ঢাকার সময়) — বদলাতে চাপ দিন" : " (Dhaka time) — tap to change"))
+        : (bn ? "🕒 শিডিউল (ঐচ্ছিক) — টাইম দিলে ওই সময়ে লাইভ হবে" : "🕒 Schedule (optional) — set a time to go live then");
+    b.title = bn ? "ঐচ্ছিক শিডিউল: টাইম না দিলে এখনই লাইভ হবে" : "Optional schedule: no time = live immediately";
+}
+function heWizPickSched326() {
+    if (typeof window.heOpenDtPicker323 !== "function") return;
+    window.heOpenDtPicker323({ mode: "schedule", initialEpoch: heWizSchedAt326 || 0,
+        onConfirm: function (epoch) { heWizSchedAt326 = epoch; heWizSchedBtn326(); },
+        onCancel: function () { heWizSchedAt326 = 0; heWizSchedBtn326(); } });
+}
+function openHeFilterWizard() {
+    heWizPickedPhotos = new Set();
+    heWizSchedAt326 = 0;
+    const m = document.getElementById("heFilterWizardModal");
+    if (!m) return;
+    document.getElementById("heWizNameEn").value = "";
+    document.getElementById("heWizNameBn").value = "";
+    document.getElementById("heWizKeywords").value = "";
+    goHeWizStep(1);
+    heWizSchedBtn326();
+    m.classList.add("active");
+}
+function closeHeFilterWizard() {
+    const m = document.getElementById("heFilterWizardModal");
+    if (m) m.classList.remove("active");
+}
+function goHeWizStep(step, isSkipKw) {
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    if (step === 2) {
+        const en = (document.getElementById("heWizNameEn")?.value || "").trim();
+        const bn = (document.getElementById("heWizNameBn")?.value || "").trim();
+        if (!en && !bn) return showHeAdminFeedback(isBN ? "ফিল্টারের নাম দিন!" : "Enter filter name!", false);
+        renderHeWizPhotoGrid();
+    }
+    if (step === 4) {
+        if (isSkipKw) document.getElementById("heWizKeywords").value = "";
+        const sel = document.getElementById("heWizPositionSelect");
+        const list = getHeFilterBarConfig();
+        if (sel) {
+            sel.innerHTML = list.map((f, i) => `<option value="${i}">${isBN ? `${f.labelBn || f.labelEn}-এর আগে` : `Before "${f.labelEn || f.labelBn}"`}</option>`).join("")
+                + `<option value="${list.length}" selected>${isBN ? "সবার শেষে (End)" : "At the end"}</option>`;
+        }
+    }
+    [1, 2, 3, 4].forEach(n => {
+        const el = document.getElementById(`heWizStep${n}`);
+        if (el) el.style.display = (n === step) ? "block" : "none";
+    });
+    heWizSchedBtn326();
+    const tEl = document.getElementById("heWizTitle");
+    if (tEl) tEl.textContent = isBN ? `➕ নতুন ফিল্টার তৈরি করুন (ধাপ ${step}/৪)` : `➕ Create New Filter (Step ${step}/4)`;
+}
+function renderHeWizPhotoGrid() {
+    const grid = document.getElementById("heWizPhotoGrid");
+    const cnt = document.getElementById("heWizPickedCount");
+    if (!grid) return;
+    grid.innerHTML = heFilterPhotoEntries327().map(e => {
+        const picked = heWizPickedPhotos.has(e.key);
+        return `
+            <button type="button" class="he-wizard-photo-card ${picked ? "is-picked" : ""}" onclick="toggleHeWizPhoto('${e.key}')">
+                <img src="${String(e.img || "").replace(/"/g, "&quot;")}" alt="">
+                ${e.scheduled ? `<div class="he-sched-badge327">${e.schedLabel}</div>` : ""}
+                <div class="he-wizard-photo-cap">${String(e.cap || "Photo").replace(/</g, "&lt;")}</div>
+                <div class="he-wizard-photo-date">${String(e.date || "")} ${String(e.time || "")}</div>
+            </button>
+        `;
+    }).join("");
+    if (cnt) cnt.textContent = String(heWizPickedPhotos.size);
+}
+function toggleHeWizPhoto(key) {
+    if (heWizPickedPhotos.has(key)) heWizPickedPhotos.delete(key);
+    else heWizPickedPhotos.add(key);
+    renderHeWizPhotoGrid();
+}
+async function publishHeWizardFilter() {
+    const en = (document.getElementById("heWizNameEn")?.value || "").trim();
+    const bn = (document.getElementById("heWizNameBn")?.value || "").trim();
+    const kw = (document.getElementById("heWizKeywords")?.value || "").trim();
+    const pos = Number(document.getElementById("heWizPositionSelect")?.value);
+    if (!Array.isArray(heLiveConfig.filterBar) || !heLiveConfig.filterBar.length) {
+        heLiveConfig.filterBar = HE_DEFAULT_FILTERS.map(f => Object.assign({}, f));
+    }
+    const baseName = en || bn;
+    const slug = "custom-" + baseName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now().toString(36).slice(-4);
+    const newFilter = { id: slug, labelEn: en || bn, labelBn: bn || en, keywords: kw, builtin: false, visible: true };
+    if (heWizSchedAt326 > Date.now()) newFilter.publishAt = heWizSchedAt326;
+    else if (heWizSchedAt326 > 0) {
+        return showHeAdminFeedback((typeof currentLang !== "undefined" && currentLang === "BN")
+            ? "⚠️ শিডিউলের সময় অতীতে — ভবিষ্যতের সময় বেছে নিন, ফিল্টার প্রকাশ হয়নি।"
+            : "⚠️ Schedule time is in the past — pick a future time. Filter was NOT published.", false);
+    }
+    const insertAt = (!isNaN(pos) && pos >= 0 && pos <= heLiveConfig.filterBar.length) ? pos : heLiveConfig.filterBar.length;
+    heLiveConfig.filterBar.splice(insertAt, 0, newFilter);
+
+    if (heWizPickedPhotos.size > 0) {
+        const entries327 = heFilterPhotoEntries327();
+        heWizPickedPhotos.forEach(key => {
+            const entry = entries327.find(e => e.key === key);
+            if (entry) heFilterPhotoSet327(entry, slug, true); /* scheduled stays unpublished */
+        });
     }
 
-const listEl = document.getElementById("admFullEpManageList");
-    if (listEl && typeof welcomeVideoData !== "undefined") {
-        listEl.innerHTML = welcomeVideoData.map((v, idx) => {
-            const thumb = (typeof getWelcomeThumb === "function") ? getWelcomeThumb(v) : (v.thumb || "");
-            const labelTxt = v.title ? v.title.substring(0, 26) : ((v.type === "facebook" || v.fbEmbed) ? "Facebook Video" : v.id);
-            return `
-                <div class="he-ep-new-row">
-                    <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-                        <img src="${thumb}" alt="Ep">
-                        <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">#${idx + 1} — ${labelTxt}</span>
-                    </div>
-                    <label class="he-check-row" style="margin:0;flex-shrink:0;">
-                        <input type="checkbox" ${v.isNew ? "checked" : ""} onchange="admToggleExistingFullEpNew('${v.id}', this.checked)">
-                        <span>NEW</span>
-                    </label>
+    if (typeof logHeActivity === "function") {
+        logHeActivity(newFilter.publishAt ? "Schedule" : "Add", "Filter Bar (Wizard)", newFilter.labelEn,
+            newFilter.publishAt
+                ? `Scheduled at #${insertAt + 1} with ${heWizPickedPhotos.size} photo(s) — publishes ${window.heSchedFmtDhaka322 ? window.heSchedFmtDhaka322(newFilter.publishAt) : ""} (Dhaka)`
+                : `Added at #${insertAt + 1} with ${heWizPickedPhotos.size} photo(s)`);
+    }
+    closeHeFilterWizard();
+    applyHeLiveConfigToSite(heLiveConfig);
+    renderHeFiltersManager();
+    const ok = await saveHeLiveConfig();
+    const bn326 = (typeof currentLang !== "undefined" && currentLang === "BN");
+    showHeAdminFeedback(ok
+        ? (newFilter.publishAt
+            ? (bn326 ? `🕒 ফিল্টার শিডিউল হয়েছে — ${window.heSchedFmtDhaka322(newFilter.publishAt)}-এ লাইভ হবে (ঢাকার সময়)।` : `🕒 Filter scheduled — goes live ${window.heSchedFmtDhaka322(newFilter.publishAt)} (Dhaka time).`)
+            : "✅ New filter published globally!")
+        : getHeAdminLang().syncFail, ok);
+    if (typeof window.heRenderSchedFilters325 === "function") window.heRenderSchedFilters325();
+    if (typeof window.heSchedArmTimer322 === "function") window.heSchedArmTimer322();
+}
+
+/* ===== EXISTING FILTER ROW MANAGEMENT ===== */
+function renderHeFiltersManager() {
+    const box = document.getElementById("heFiltersListWrap");
+    if (!box) return;
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    if (!Array.isArray(heLiveConfig.filterBar) || !heLiveConfig.filterBar.length) {
+        heLiveConfig.filterBar = HE_DEFAULT_FILTERS.map(f => Object.assign({}, f));
+    }
+    const list = heLiveConfig.filterBar;
+    box.innerHTML = list.map((f, idx) => {
+        const posOpts = list.map((_, pIdx) => `<option value="${pIdx}" ${pIdx === idx ? "selected" : ""}>${isBN ? `পজিশন #${pIdx + 1}` : `Position #${pIdx + 1}`}</option>`).join("");
+        return `
+        <div class="he-filter-row" data-idx="${idx}">
+            <div class="he-filter-row-top">
+                <span class="he-filter-pos-badge">#${idx + 1} (${f.id})</span>
+                <div class="he-filter-row-btns">
+                    <select class="he-select" style="width:auto;padding:4px 10px;font-size:12px;" onchange="heMoveFilterTo(${idx}, Number(this.value))" title="${isBN ? "পজিশন পরিবর্তন করুন" : "Change Filter Position"}">${posOpts}</select>
+                    ${f.builtin ? "" : `<button type="button" class="he-mini-btn danger" onclick="heDeleteCustomFilter(${idx})" title="${isBN ? "ফিল্টার ডিলিট করুন" : "Delete Custom Filter"}">🗑️</button>`}
                 </div>
+            </div>
+            <div class="he-field-grid two-col">
+                <div><label class="he-label">${isBN ? "ইংরেজি নাম (EN)" : "English Label"}</label><input type="text" class="he-input" id="heFiltEn_${idx}" value="${String(f.labelEn || "").replace(/"/g, "&quot;")}"></div>
+                <div><label class="he-label">${isBN ? "বাংলা নাম (BN)" : "Bangla Label"}</label><input type="text" class="he-input" id="heFiltBn_${idx}" value="${String(f.labelBn || "").replace(/"/g, "&quot;")}"></div>
+            </div>
+            <div style="margin-top:6px;">
+                <label class="he-label">${isBN ? "সার্চ কিওয়ার্ড (কমা দিয়ে)" : "Search Keywords (comma-separated)"}</label>
+                <div class="he-action-btn-row" style="margin-top:2px;">
+                    <input type="text" class="he-input" id="heFiltKw_${idx}" value="${String(f.keywords || "").replace(/"/g, "&quot;")}" placeholder="e.g. romantic, love, honey">
+                    <button type="button" class="he-btn-primary" style="width:auto;padding:8px 14px;" onclick="heSaveFilterRow(${idx})" title="${isBN ? "ফিল্টার সেভ করুন" : "Save Filter"}">${isBN ? "সেভ" : "Save"}</button>
+                    <button type="button" class="he-mini-btn" onclick="heToggleFilterPhotos327(${idx}, this)" title="${isBN ? "এই ফিল্টারের ছবি বেছে নিন (শিডিউল ছবিসহ)" : "Select photos for this filter (scheduled included)"}">🖼️ ${isBN ? "ছবি" : "Photos"}</button>
+                </div>
+            </div>
+            <div id="heFiltPhotos327_${idx}" style="display:none"></div>
+        </div>
+        `;
+    }).join("");
+    renderHeFilterStylePanel();
+    renderHePhotoFilterAssignList();
+}
+
+async function heMoveFilterTo(fromIdx, toIdx) {
+    const list = heLiveConfig.filterBar || [];
+    if (fromIdx === toIdx || toIdx < 0 || toIdx >= list.length) return;
+    const [moved] = list.splice(fromIdx, 1);
+    list.splice(toIdx, 0, moved);
+    if (typeof logHeActivity === "function") logHeActivity("Reorder", "Filter Bar", moved.labelEn || moved.id, `Position #${fromIdx + 1} -> #${toIdx + 1}`);
+    applyHeDynamicFilterBar();
+    renderHeFiltersManager();
+    const ok = await saveHeLiveConfig();
+    showHeAdminFeedback(ok ? "✅ Filter position updated!" : getHeAdminLang().syncFail, ok);
+}
+function renderHePhotoFilterAssignList() {
+    const sel = document.getElementById("heAssignPhotoSelect");
+    const checks = document.getElementById("heAssignFilterCheckboxes");
+    const kwInp = document.getElementById("heAssignPhotoKeywords");
+    if (!sel || !checks || !kwInp || !window.galleryItems) return;
+    const prevIdx = Number(sel.value) || 0;
+    sel.innerHTML = window.galleryItems.map((p, i) => `<option value="${i}">#${i + 1}: ${(p.cap || "Photo").substring(0, 38)}</option>`).join("");
+    if (prevIdx < window.galleryItems.length) sel.value = String(prevIdx);
+    const item = window.galleryItems[Number(sel.value) || 0];
+    if (!item) return;
+    const key = toHeSafeKey(getHePhotoKey(item));
+    const meta = (heLiveConfig.photoMeta && heLiveConfig.photoMeta[key]) ? heLiveConfig.photoMeta[key] : {};
+    const assigned = Array.isArray(item.assignedFilters || meta.assignedFilters) ? (item.assignedFilters || meta.assignedFilters) : [];
+    kwInp.value = item.keywords || meta.keywords || "";
+    const filters = getHeFilterBarConfig().filter(f => f.id !== "all");
+    checks.innerHTML = filters.map(f => `
+        <label class="he-check-row" style="margin:0;padding:5px 10px;border-radius:999px;background:rgba(128,128,128,0.12);">
+            <input type="checkbox" class="he-assign-filt-cb" value="${String(f.id).replace(/"/g, "&quot;")}" ${assigned.includes(f.id) ? "checked" : ""}>
+            <span>${f.labelEn || f.id}</span>
+        </label>
+    `).join("");
+}
+
+async function heMoveFilter(idx, dir) {
+    const list = heLiveConfig.filterBar || [];
+    const target = idx + dir;
+    if (target < 0 || target >= list.length) return;
+    const [moved] = list.splice(idx, 1);
+    list.splice(target, 0, moved);
+    if (typeof logHeActivity === "function") logHeActivity("Reorder", "Filter Bar", moved.labelEn || moved.id, `Position #${idx + 1} -> #${target + 1}`);
+    applyHeDynamicFilterBar();
+    renderHeFiltersManager();
+    const ok = await saveHeLiveConfig();
+    showHeAdminFeedback(ok ? "✅ Filter order updated!" : getHeAdminLang().syncFail, ok);
+}
+
+async function heToggleFilterVis(idx, visible) {
+    const f = heLiveConfig.filterBar && heLiveConfig.filterBar[idx];
+    if (!f) return;
+    const oldVal = f.visible !== false;
+    f.visible = !!visible;
+    if (typeof logHeActivity === "function") logHeActivity("Edit", "Filter Bar", f.labelEn || f.id, `Visibility: ${oldVal} -> ${f.visible}`);
+    applyHeDynamicFilterBar();
+    const ok = await saveHeLiveConfig();
+    showHeAdminFeedback(ok ? "✅ Filter visibility updated!" : getHeAdminLang().syncFail, ok);
+}
+
+async function heSaveFilterRow(idx) {
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    const f = heLiveConfig.filterBar && heLiveConfig.filterBar[idx];
+    if (!f) return;
+    const enVal = (document.getElementById(`heFiltEn_${idx}`)?.value || "").trim();
+    const bnVal = (document.getElementById(`heFiltBn_${idx}`)?.value || "").trim();
+    const kwVal = (document.getElementById(`heFiltKw_${idx}`)?.value || "").trim();
+    if (!enVal && !bnVal) return showHeAdminFeedback(isBN ? "ফিল্টারের নাম খালি রাখা যাবে না!" : "Filter label cannot be empty!", false);
+    const before = `${f.labelEn} / ${f.labelBn}`;
+    f.labelEn = enVal || f.labelEn;
+    f.labelBn = bnVal || f.labelEn;
+    f.keywords = kwVal;
+    if (typeof logHeActivity === "function") logHeActivity("Edit", "Filter Bar", f.id, `${before} -> ${f.labelEn} / ${f.labelBn}`);
+    applyHeDynamicFilterBar();
+    renderHeFiltersManager();
+    const ok = await saveHeLiveConfig();
+    showHeAdminFeedback(ok ? "✅ Filter updated & synced!" : getHeAdminLang().syncFail, ok);
+}
+
+async function heDeleteCustomFilter(idx) {
+    const list = heLiveConfig.filterBar || [];
+    const f = list[idx];
+    if (!f || f.builtin) return;
+    list.splice(idx, 1);
+    if (typeof logHeActivity === "function") logHeActivity("Delete", "Filter Bar", f.labelEn || f.id, "Removed custom filter");
+    applyHeDynamicFilterBar();
+    renderHeFiltersManager();
+    const ok = await saveHeLiveConfig();
+    showHeAdminFeedback(ok ? "✅ Custom filter deleted!" : getHeAdminLang().syncFail, ok);
+}
+async function heSavePhotoFilterMeta() {
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    const sel = document.getElementById("heAssignPhotoSelect");
+    const kwInp = document.getElementById("heAssignPhotoKeywords");
+    if (!sel || !window.galleryItems) return;
+    const item = window.galleryItems[Number(sel.value) || 0];
+    if (!item) return;
+
+    const safeKey = toHeSafeKey(item._baseKey || getHePhotoKey(item));
+    const prevMeta = (heLiveConfig.photoMeta && heLiveConfig.photoMeta[safeKey]) ? heLiveConfig.photoMeta[safeKey] : {};
+    const prevFilters = Array.isArray(item.assignedFilters || prevMeta.assignedFilters) ? (item.assignedFilters || prevMeta.assignedFilters) : [];
+    const prevKeywords = String(item.keywords || prevMeta.keywords || "").trim();
+
+    const assigned = Array.from(document.querySelectorAll(".he-assign-filt-cb:checked")).map(cb => cb.value);
+    const keywords = (kwInp?.value || "").trim();
+
+    if (typeof item._addedIdx === "number" && heLiveConfig.addedPhotos[item._addedIdx]) {
+        heLiveConfig.addedPhotos[item._addedIdx].assignedFilters = assigned;
+        heLiveConfig.addedPhotos[item._addedIdx].keywords = keywords;
+    } else {
+        if (!heLiveConfig.photoMeta || typeof heLiveConfig.photoMeta !== "object") heLiveConfig.photoMeta = {};
+        heLiveConfig.photoMeta[safeKey] = { assignedFilters: assigned, keywords };
+    }
+
+    const kwDiff = (typeof buildHeKeywordDiff === "function") ? buildHeKeywordDiff(prevKeywords, keywords) : null;
+    const editDiffs = [];
+    if (prevFilters.join(", ") !== assigned.join(", ")) {
+        editDiffs.push({
+            label: isBN ? "ফিল্টার" : "Filters",
+            before: prevFilters.join(", ") || "All",
+            after: assigned.join(", ") || "All"
+        });
+    }
+    if (prevKeywords !== keywords) {
+        editDiffs.push({
+            label: isBN ? "কিওয়ার্ড (সম্পূর্ণ)" : "Keywords (Full)",
+            before: prevKeywords || "—",
+            after: keywords || "—"
+        });
+    }
+    if (typeof logHeActivity === "function") {
+        logHeActivity(
+            "Edit",
+            "Photo Filters & Keywords",
+            item.cap || "Gallery Photo",
+            `Filters: [${assigned.join(", ") || "All"}] | Keywords (${kwDiff ? kwDiff.after.length : 0}): ${keywords || "—"}`,
+            {
+                previewImg: item.img || "",
+                keywords: keywords,
+                keywordDiff: kwDiff,
+                editDiffs: editDiffs
+            }
+        );
+    }
+    applyHeLiveConfigToSite(heLiveConfig);
+    const ok = await saveHeLiveConfig();
+    showHeAdminFeedback(ok ? (isBN ? "✅ ছবির ফিল্টার ও সব কিওয়ার্ড সেভ হয়েছে!" : "✅ Photo filters & all hidden keywords saved!") : getHeAdminLang().syncFail, ok);
+}
+/* ===== DUAL BUTTON SHAPE TEMPLATES (SELECT -> OK) ===== */
+let hePendingDualTplId = "";
+function renderHeDualLivePreview() {
+    const stage = document.getElementById("heDualLivePreviewStage");
+    if (!stage) return;
+    const cfg = (heLiveConfig && heLiveConfig.dualBtnStyle) ? heLiveConfig.dualBtnStyle : {};
+    const tpl = HE_DUAL_TEMPLATES.find(x => x.id === (hePendingDualTplId || cfg.templateId));
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    const lTxt = isBN ? (cfg.leftTextBn || "সম্পূর্ণ পর্ব দেখুন") : (cfg.leftTextEn || "Watch Full Episode");
+    const rTxt = isBN ? (cfg.rightTextBn || "বাহুবলী 2D") : (cfg.rightTextEn || "BAAHUBALI 2D");
+    const kTxt = isBN ? (cfg.rockTextBn || "রক সং") : (cfg.rockTextEn || "Rock Song");
+    const css = tpl ? `border-radius:${tpl.radius};backdrop-filter:blur(${tpl.blur}px);border:${tpl.borderStyle} currentColor;box-shadow:${tpl.shadow};${tpl.extra}` : "border-radius:999px;border:1px solid currentColor;";
+    stage.innerHTML = `
+        <div style="display:inline-flex;align-items:center;padding:8px 14px;gap:10px;background:rgba(255,255,255,0.12);font-size:12px;font-weight:800;flex-wrap:wrap;justify-content:center;${css}">
+            <span>▶ ${String(lTxt).replace(/</g, "&lt;")}</span>
+            <span style="opacity:0.45;">|</span>
+            <span>⚔️ ${String(rTxt).replace(/</g, "&lt;")}</span>
+            <span style="opacity:0.45;">|</span>
+            <span>🎸 ${String(kTxt).replace(/</g, "&lt;")}</span>
+        </div>
+    `;
+}
+function renderHeDualBtnPanel() {
+    const grid = document.getElementById("heDualBtnTemplatesGrid");
+    const okBtn = document.getElementById("heBtnApplyDualOk");
+    const lbl = document.getElementById("heDualPendingLabel");
+    const cfg = (heLiveConfig && heLiveConfig.dualBtnStyle) ? heLiveConfig.dualBtnStyle : {};
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    if (grid) {
+        grid.innerHTML = HE_DUAL_TEMPLATES.map(p => {
+            const isSel = hePendingDualTplId === p.id;
+            const isApp = cfg.templateId === p.id;
+            return `
+                <button type="button" class="he-tpl-chip ${isSel ? "selected" : ""} ${isApp ? "applied" : ""}" onclick="selectHeDualTemplate('${p.id}')" style="border-radius:${p.radius};border-style:${p.borderStyle.replace(/^[0-9.]+px\s*/, "")};" title="${isBN ? p.nameBn : p.nameEn}">
+                    <span class="he-tpl-shape-mini" style="border-radius:${p.radius};border:${p.borderStyle} currentColor;${p.extra || ""}"></span>
+                    <span>${isBN ? p.nameBn : p.nameEn}</span>
+                    ${isApp ? '<small style="font-size:10px;opacity:0.85;">✓ Active</small>' : ""}
+                </button>
             `;
         }).join("");
     }
-}
-function rerenderMainGalleryDom() {
-    const gal = document.getElementById("gallery");
-    if (!gal || !window.galleryItems) return;
-    gal.innerHTML = "";
-    if (window.galleryItems.length === 0) {
-        const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-        const msg = isBN ? "নতুন ছবি খুব শীঘ্রই আসছে...." : "Image is Coming Soon....";
-        gal.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:36px 16px;"><span id="galleryEmptyComingSoon" class="he-empty-coming-soon">${msg}</span></div>`;
-        return;
+    if (okBtn) okBtn.disabled = !hePendingDualTplId;
+    if (lbl) {
+        const selTpl = HE_DUAL_TEMPLATES.find(x => x.id === hePendingDualTplId);
+        lbl.textContent = selTpl ? (isBN ? `সিলেক্টেড: ${selTpl.nameBn} — সেভ করতে OK চাপুন` : `Selected: ${selTpl.nameEn} — Press OK to apply`) : (isBN ? "যেকোনো টেমপ্লেট সিলেক্ট করে OK চাপুন" : "Select any template, then press OK");
     }
-    window.galleryItems.forEach((item, index) => {
-        const year = item.date ? item.date.substring(0, 4) : "";
-        const emojiOnly = (typeof isEmojiOnly === "function") ? isEmojiOnly(item.cap) : false;
-        const fifa = (typeof isFifa2026 === "function") ? isFifa2026(item.cap) : false;
-        const hasHoneySticker = item.cap.toLowerCase().includes("honey sticker");
-        const dateDisplay = item.date ? `<span class="post-date">${formatDate(item.date)}</span>` : "";
-        const timeDisplay = item.time ? `<span class="post-time">${item.time}</span>` : "";
-        const datetimeHtml = (dateDisplay || timeDisplay) ? `<div class="post-datetime">${dateDisplay}${timeDisplay}</div>` : "";
-        const safeKey = (typeof toHeSafeKey === "function") ? toHeSafeKey(getHePhotoKey(item)) : "";
-        const meta = (typeof heLiveConfig !== "undefined" && heLiveConfig.photoMeta && safeKey && heLiveConfig.photoMeta[safeKey]) ? heLiveConfig.photoMeta[safeKey] : {};
-        const hiddenKw = String(item.keywords || meta.keywords || "").replace(/"/g, "&quot;");
-        const customFilts = Array.isArray(item.assignedFilters || meta.assignedFilters) ? (item.assignedFilters || meta.assignedFilters).join(",") : "";
-       gal.insertAdjacentHTML("beforeend", `
-            <div class="flex flex-col gap-2 scroll-reveal gallery-item-wrapper" data-year="${year}" data-emoji-only="${emojiOnly}" data-fifa="${fifa}" data-honey-sticker="${hasHoneySticker}" data-keywords="${hiddenKw}" data-custom-filters="${customFilts}">
-                <p class="post-caption" onclick="toggleCaption(this, event)">${item.cap}</p>
-                ${datetimeHtml}
-               <div class="collection-card" onclick="openFull(${index}); event.stopPropagation()">
-                    <div class="inner-img">
-                        <img src="${item.img}" alt="Coll" loading="${index < 6 ? 'eager' : 'lazy'}" ${index < 6 ? 'fetchpriority="high"' : ''} decoding="async" onerror="this.src='https://i.pinimg.com/736x/96/5f/f8/965ff82713b7a1ef6e3ffb782fcdc412.jpg'">
-                    </div>
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v !== undefined ? v : ""; };
+    setVal("heDualLeftEn", cfg.leftTextEn || "");
+    setVal("heDualLeftBn", cfg.leftTextBn || "");
+    setVal("heDualRightEn", cfg.rightTextEn || "");
+    setVal("heDualRightBn", cfg.rightTextBn || "");
+    setVal("heDualRockEn", cfg.rockTextEn || "");
+    setVal("heDualRockBn", cfg.rockTextBn || "");
+    renderHeDualLivePreview();
+}
+function selectHeDualTemplate(tplId) {
+    hePendingDualTplId = tplId;
+    renderHeDualBtnPanel();
+}
+
+async function confirmHeDualStyleOk() {
+    if (!hePendingDualTplId) return;
+    const p = HE_DUAL_TEMPLATES.find(x => x.id === hePendingDualTplId);
+    if (!p) return;
+    const prev = heLiveConfig.dualBtnStyle?.templateId || "default";
+    heLiveConfig.dualBtnStyle = Object.assign({}, heLiveConfig.dualBtnStyle || {}, { enabled: true, templateId: p.id });
+    if (typeof logHeActivity === "function") logHeActivity("Style", "Dual Button Shape", p.nameEn, `${prev} -> ${p.id}`);
+    hePendingDualTplId = "";
+    applyHeDualButtonStyle();
+    renderHeDualBtnPanel();
+    const ok = await saveHeLiveConfig();
+    showHeAdminFeedback(ok ? "✅ Dual Button shape saved globally!" : getHeAdminLang().syncFail, ok);
+}
+async function heSaveDualBtnTexts() {
+    const leftTextEn = (document.getElementById("heDualLeftEn")?.value || "").trim();
+    const leftTextBn = (document.getElementById("heDualLeftBn")?.value || "").trim();
+    const rightTextEn = (document.getElementById("heDualRightEn")?.value || "").trim();
+    const rightTextBn = (document.getElementById("heDualRightBn")?.value || "").trim();
+    const rockTextEn = (document.getElementById("heDualRockEn")?.value || "").trim();
+    const rockTextBn = (document.getElementById("heDualRockBn")?.value || "").trim();
+    heLiveConfig.dualBtnStyle = Object.assign({}, heLiveConfig.dualBtnStyle || {}, { leftTextEn, leftTextBn, rightTextEn, rightTextBn, rockTextEn, rockTextBn });
+    if (typeof logHeActivity === "function") logHeActivity("Edit", "Triple Button Text", "Button Labels", `${leftTextEn || "Default"} | ${rightTextEn || "Default"} | ${rockTextEn || "Default"}`);
+    applyHeDualButtonStyle();
+    renderHeDualBtnPanel();
+    const ok = await saveHeLiveConfig();
+    showHeAdminFeedback(ok ? "✅ Button labels saved!" : getHeAdminLang().syncFail, ok);
+}
+
+async function heResetDualBtnStyle() {
+    heLiveConfig.dualBtnStyle = { enabled: false };
+    hePendingDualTplId = "";
+    if (typeof logHeActivity === "function") logHeActivity("Reset", "Triple Button", "Button Style", "Reset to default");
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    const l = document.getElementById("fullEpisodeBtnText");
+    const r = document.getElementById("homeBaahubaliBtnText");
+    const k = document.getElementById("homeRockSongBtnText");
+    if (l) l.textContent = isBN ? "সম্পূর্ণ পর্ব দেখুন" : "Watch Full Episode";
+    if (r) r.textContent = isBN ? "বাহুবলী 2D" : "BAAHUBALI 2D";
+    if (k) k.textContent = isBN ? "রক সং" : "Rock Song";
+    applyHeDualButtonStyle();
+    renderHeDualBtnPanel();
+    const ok = await saveHeLiveConfig();
+    showHeAdminFeedback(ok ? "✅ Button style reset to default!" : getHeAdminLang().syncFail, ok);
+}
+
+function applyHeDualButtonStyle() {
+    const cfg = (typeof heLiveConfig !== "undefined" && heLiveConfig.dualBtnStyle) ? heLiveConfig.dualBtnStyle : {};
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    const leftEl = document.getElementById("fullEpisodeBtnText");
+    const rightEl = document.getElementById("homeBaahubaliBtnText");
+    const rockEl = document.getElementById("homeRockSongBtnText");
+    if (leftEl && (cfg.leftTextEn || cfg.leftTextBn)) leftEl.textContent = isBN ? (cfg.leftTextBn || cfg.leftTextEn) : (cfg.leftTextEn || cfg.leftTextBn);
+    if (rightEl && (cfg.rightTextEn || cfg.rightTextBn)) rightEl.textContent = isBN ? (cfg.rightTextBn || cfg.rightTextEn) : (cfg.rightTextEn || cfg.rightTextBn);
+    if (rockEl && (cfg.rockTextEn || cfg.rockTextBn)) rockEl.textContent = isBN ? (cfg.rockTextBn || cfg.rockTextEn) : (cfg.rockTextEn || cfg.rockTextBn);
+    renderHeAllDynamicCss();
+    if (typeof fitHeTripleSwitchText === "function") setTimeout(fitHeTripleSwitchText, 40);
+}
+/* ===== UI STYLES: SEARCH BAR (30), BACK-TO-TOP (50), TOP MENU (24), THANK YOU BAR (24) ===== */
+let heActiveUiTarget = "searchBar";
+let hePendingUiTplId = "";
+function selectHeUiTarget(target, btn) {
+    heActiveUiTarget = target;
+    hePendingUiTplId = "";
+    hePendingNewBadgePos = "";
+    hePendingNewBadgeColor = "";
+    document.querySelectorAll("#heUiTargetTabs .he-wp-mode-tab").forEach(b => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+    renderHeUiStylesPanel();
+}
+function toggleHeSearchPlaceholderEditor() {
+    const box = document.getElementById("heSearchPlaceholderEditorBox");
+    if (!box) return;
+    const isOpen = box.style.display === "block";
+    box.style.display = isOpen ? "none" : "block";
+    if (!isOpen && heLiveConfig) {
+        document.getElementById("heSearchPhEn").value = heLiveConfig.searchPlaceholderEn || "Search by emoji or text...";
+        document.getElementById("heSearchPhBn").value = heLiveConfig.searchPlaceholderBn || "ইমোজি বা লেখা দিয়ে সার্চ করুন...";
+    }
+}
+const HE_SEARCH_TEXT_ANIM_TEMPLATES = [
+    { id: "typing_caret", nameEn: "1. Classic Typewriter", nameBn: "১. ক্লাসিক টাইপরাইটার", mode: "typing", speed: 80 },
+    { id: "fast_type", nameEn: "2. Rapid Snap Type", nameBn: "২. দ্রুত স্ন্যাপ টাইপ", mode: "typing", speed: 38 },
+    { id: "smooth_type", nameEn: "3. Smooth Typewriter", nameBn: "৩. স্মুথ টাইপরাইটার", mode: "smooth_typing", speed: 55 },
+    { id: "word_pop", nameEn: "4. Word-by-Word Pop", nameBn: "৪. শব্দে শব্দে পপ", mode: "word_pop", speed: 380 },
+    { id: "word_cycle", nameEn: "5. Single Word Spotlight", nameBn: "৫. এক শব্দ স্পটলাইট", mode: "word_cycle", speed: 650 },
+    { id: "caret_slide", nameEn: "6. Caret Reveal Slide", nameBn: "৬. কার্সর স্লাইড রিভিল", mode: "caret_slide", speed: 45 },
+    { id: "letter_wave", nameEn: "7. Letter Wave Bounce", nameBn: "৭. অক্ষর ওয়েভ বাউন্স", mode: "letter_wave" },
+    { id: "pulse_blink", nameEn: "8. Soft Pulse Blink", nameBn: "৮. নরম পালস ব্লিঙ্ক", mode: "css", cssAnim: "hePhPulseBlink 2.0s ease-in-out infinite" },
+    { id: "slide_up", nameEn: "9. Slide Up Reveal", nameBn: "৯. নিচ থেকে স্লাইড", mode: "css", cssAnim: "hePhSlideUp 2.4s ease-in-out infinite" },
+    { id: "slide_down", nameEn: "10. Slide Down Drop", nameBn: "১০. উপর থেকে ড্রপ", mode: "css", cssAnim: "hePhSlideDown 2.4s ease-in-out infinite" },
+    { id: "slide_left", nameEn: "11. Glide From Right", nameBn: "১১. ডান থেকে স্লাইড", mode: "css", cssAnim: "hePhSlideLeft 2.5s ease-in-out infinite" },
+    { id: "slide_right", nameEn: "12. Glide From Left", nameBn: "১২. বাম থেকে স্লাইড", mode: "css", cssAnim: "hePhSlideRight 2.5s ease-in-out infinite" },
+    { id: "fade_wave", nameEn: "13. Letter Spacing Breathe", nameBn: "১৩. লেটার স্পেসিং ওয়েভ", mode: "css", cssAnim: "hePhFadeWave 2.6s ease-in-out infinite" },
+    { id: "shimmer_glow", nameEn: "14. Neon Glow Pulse", nameBn: "১৪. নিয়ন গ্লো পালস", mode: "css", cssAnim: "hePhShimmerGlow 2.0s ease-in-out infinite" },
+    { id: "rainbow_shift", nameEn: "15. Rainbow Gradient", nameBn: "১৫. রেইনবো গ্রেডিয়েন্ট", mode: "css_class", cssClass: "he-ph-rainbow" },
+    { id: "gold_shine", nameEn: "16. Gold Metallic Shine", nameBn: "১৬. গোল্ডেন শাইন", mode: "css_class", cssClass: "he-ph-gold" },
+    { id: "blur_focus", nameEn: "17. Blur-to-Sharp Focus", nameBn: "১৭. ব্লার থেকে শার্প", mode: "css", cssAnim: "hePhBlurFocus 2.6s ease-in-out infinite" },
+    { id: "zoom_breathe", nameEn: "18. Zoom Scale Breathe", nameBn: "১৮. জুম স্কেল ব্রিদ", mode: "css", cssAnim: "hePhZoomBreathe 2.3s ease-in-out infinite" },
+    { id: "elastic_pop", nameEn: "19. Elastic Spring Pop", nameBn: "১৯. ইলাস্টিক স্প্রিং পপ", mode: "css", cssAnim: "hePhElasticPop 2.2s cubic-bezier(0.34,1.56,0.64,1) infinite" },
+    { id: "glitch_flicker", nameEn: "20. Cyber Glitch Flicker", nameBn: "২০. সাইবার গ্লিচ ফ্লিকার", mode: "css", cssAnim: "hePhGlitch 2.2s steps(2, end) infinite" },
+    { id: "flip_x", nameEn: "21. 3D Flip Horizontal", nameBn: "২১. থ্রিডি ফ্লিপ X", mode: "css", cssAnim: "hePhFlipX 3.0s ease-in-out infinite" },
+    { id: "tilt_swing", nameEn: "22. Pendulum Tilt Swing", nameBn: "২২. পেন্ডুলাম টিল্ট সুইং", mode: "css", cssAnim: "hePhTiltSwing 2.4s ease-in-out infinite" },
+    { id: "skew_dash", nameEn: "23. Kinetic Skew Dash", nameBn: "২৩. কাইনেটিক স্কিউ ড্যাশ", mode: "css", cssAnim: "hePhSkewDash 2.2s ease-in-out infinite" },
+    { id: "heartbeat", nameEn: "24. Heartbeat Pulse", nameBn: "২৪. হার্টবিট পালস", mode: "css", cssAnim: "hePhHeartbeat 1.8s ease-in-out infinite" },
+    { id: "float_hover", nameEn: "25. Zero-G Float Hover", nameBn: "২৫. জিরো-জি ফ্লোট", mode: "css", cssAnim: "hePhFloatHover 2.6s ease-in-out infinite" },
+    { id: "flash_neon", nameEn: "26. Neon Sign Flicker", nameBn: "২৬. নিয়ন সাইন ফ্লিকার", mode: "css", cssAnim: "hePhNeonFlicker 2.4s linear infinite" },
+    { id: "drop_bounce", nameEn: "27. Gravity Drop Bounce", nameBn: "২৭. গ্র্যাভিটি ড্রপ বাউন্স", mode: "css", cssAnim: "hePhDropBounce 2.4s ease-in-out infinite" },
+    { id: "accordion", nameEn: "28. Accordion Expand", nameBn: "২৮. অ্যাকর্ডিয়ন এক্সপ্যান্ড", mode: "css", cssAnim: "hePhAccordion 2.6s ease-in-out infinite" },
+    { id: "marquee_nudge", nameEn: "29. Marquee Nudge", nameBn: "২৯. মার্কি নাজ", mode: "css", cssAnim: "hePhMarqueeNudge 2.8s ease-in-out infinite" },
+    { id: "static_clean", nameEn: "30. Static Clean (None)", nameBn: "৩০. স্থির ও পরিষ্কার (অ্যানিমেশন ছাড়া)", mode: "static" }
+];
+let hePendingSearchTextAnimId = "";
+
+function getHeActiveSearchTextAnimTpl() {
+    const ui = (typeof heLiveConfig !== "undefined" && heLiveConfig && heLiveConfig.uiStyles) ? heLiveConfig.uiStyles : {};
+    const cfg = ui.searchTextAnim || {};
+    const activeId = hePendingSearchTextAnimId || cfg.templateId || "";
+    if (activeId) {
+        return HE_SEARCH_TEXT_ANIM_TEMPLATES.find(x => x.id === activeId) || HE_SEARCH_TEXT_ANIM_TEMPLATES[0];
+    }
+    const sTpl = HE_SEARCH_TEMPLATES.find(x => x.id === (ui.searchBar && ui.searchBar.templateId));
+    if (sTpl && sTpl.anim === "typing") return HE_SEARCH_TEXT_ANIM_TEMPLATES[0];
+    return HE_SEARCH_TEXT_ANIM_TEMPLATES.find(x => x.id === "static_clean") || HE_SEARCH_TEXT_ANIM_TEMPLATES[0];
+}
+
+function selectHeSearchTextAnim(tplId) {
+    hePendingSearchTextAnimId = tplId;
+    renderHeUiStylesPanel();
+}
+
+async function confirmHeSearchTextAnimOk() {
+    if (!hePendingSearchTextAnimId) return;
+    const p = HE_SEARCH_TEXT_ANIM_TEMPLATES.find(x => x.id === hePendingSearchTextAnimId);
+    if (!p) return;
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    if (!heLiveConfig.uiStyles || typeof heLiveConfig.uiStyles !== "object") heLiveConfig.uiStyles = {};
+    const prev = heLiveConfig.uiStyles.searchTextAnim?.templateId || "default";
+    heLiveConfig.uiStyles.searchTextAnim = { enabled: true, templateId: p.id };
+    if (typeof logHeActivity === "function") logHeActivity("Style", "Search Placeholder Animation", p.nameEn, `${prev} -> ${p.id}`);
+    hePendingSearchTextAnimId = "";
+    applyHeUiStylesToSite();
+    renderHeUiStylesPanel();
+    const ok = await saveHeLiveConfig();
+    showHeAdminFeedback(ok ? (isBN ? "✅ সার্চ টেক্সট অ্যানিমেশন গ্লোবালি সেভ হয়েছে!" : "✅ Search text animation saved globally!") : getHeAdminLang().syncFail, ok);
+}
+
+async function heResetSearchTextAnim() {
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    if (!heLiveConfig.uiStyles || typeof heLiveConfig.uiStyles !== "object") heLiveConfig.uiStyles = {};
+    delete heLiveConfig.uiStyles.searchTextAnim;
+    hePendingSearchTextAnimId = "";
+    if (typeof logHeActivity === "function") logHeActivity("Reset", "Search Placeholder Animation", "Default", "Reset search text animation to default");
+    applyHeUiStylesToSite();
+    renderHeUiStylesPanel();
+    const ok = await saveHeLiveConfig();
+    showHeAdminFeedback(ok ? (isBN ? "✅ সার্চ টেক্সট অ্যানিমেশন ডিফল্টে ফিরে গেছে!" : "✅ Search text animation reset to default!") : getHeAdminLang().syncFail, ok);
+}
+
+async function saveHeSearchPlaceholderDone() {
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    const en = (document.getElementById("heSearchPhEn")?.value || "").trim();
+    const bn = (document.getElementById("heSearchPhBn")?.value || "").trim();
+    const before = heLiveConfig.searchPlaceholderEn || "Search by emoji or text...";
+    heLiveConfig.searchPlaceholderEn = en || "Search by emoji or text...";
+    heLiveConfig.searchPlaceholderBn = bn || "ইমোজি বা লেখা দিয়ে সার্চ করুন...";
+    if (typeof logHeActivity === "function") logHeActivity("Edit", "Search Placeholder", "Placeholder Text", `${before} -> ${heLiveConfig.searchPlaceholderEn}`);
+    document.getElementById("heSearchPlaceholderEditorBox").style.display = "none";
+    applyHeSearchBarEnhancements();
+    renderHeUiLivePreview();
+    const ok = await saveHeLiveConfig();
+    showHeAdminFeedback(ok ? (isBN ? "✅ সার্চ প্লেসহোল্ডার লেখা গ্লোবালি সেভ হয়েছে!" : "✅ Search placeholder saved globally!") : getHeAdminLang().syncFail, ok);
+}
+function buildHe60Templates(prefix, enBase, bnBase, configFn) {
+    const out = [];
+    for (let i = 0; i < 60; i++) {
+        out.push(Object.assign({ id: `${prefix}_${i + 1}`, nameEn: `${enBase} #${i + 1}`, nameBn: `${bnBase} #${i + 1}` }, configFn(i)));
+    }
+    return out;
+}
+
+// ===== 1. PLAY BUTTONS: 20 DISTINCT SVG ICONS x 3 GLASS FRAMES = 60 UNIQUE DESIGNS (FROSTED WHITE GLASS) =====
+const HE_PLAY_BTN_SVGS = [
+    { label: "Classic Play", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>' },
+    { label: "Rounded Soft", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M7.5 5.65c0-1.15 1.26-1.86 2.25-1.26l9.65 5.85c.94.57.94 1.95 0 2.52L9.75 18.61c-.99.6-2.25-.11-2.25-1.26V5.65z"/></svg>' },
+    { label: "Hollow Stroke", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><polygon points="7,4 20,12 7,20"/></svg>' },
+    { label: "Double Ring", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><polygon points="10,8 17,12 10,16" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Cinema Bevel", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M6 4.5l14 7.5-14 7.5V4.5zm2 3.3v8.4l7.8-4.2L8 7.8z"/></svg>' },
+    { label: "Split Beam", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5v14"/><polygon points="10,6 20,12 10,18" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Fast Chevron", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 5 15 12 7 19"/><polyline points="13 7 19 12 13 17"/></svg>' },
+    { label: "Sparkle Core", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5l11 7-11 7V5z"/><circle cx="5" cy="6" r="1.4"/><circle cx="5" cy="18" r="1.4"/></svg>' },
+    { label: "Diamond Play", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="12,2 22,12 12,22 2,12"/><polygon points="10,8.5 16,12 10,15.5" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Hexagon Play", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="12,2.5 20.5,7.2 20.5,16.8 12,21.5 3.5,16.8 3.5,7.2"/><polygon points="10,8.5 16.5,12 10,15.5" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Shield Play", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3l8 3v6c0 5-3.4 8.5-8 9.8C7.4 20.5 4 17 4 12V6l8-3z"/><polygon points="10,8.5 16,12 10,15.5" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Film Reel", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><polygon points="10,8.5 16.5,12 10,15.5" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Waveform Play", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="9" x2="4" y2="15"/><line x1="7" y1="6" x2="7" y2="18"/><polygon points="11,6.5 20,12 11,17.5" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Capsule Play", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="6"/><polygon points="10,9 16,12 10,15" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Star Halo", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><polygon points="9,6 18,12 9,18"/><path d="M5 4l.8 1.8L7.5 6.5l-1.7.7L5 9l-.8-1.8L2.5 6.5l1.7-.7z"/></svg>' },
+    { label: "Pulse Arcs", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="7,7.5 15,12 7,16.5" fill="currentColor" stroke="none"/><path d="M17.5 8.5a5 5 0 0 1 0 7"/><path d="M20 6a8.5 8.5 0 0 1 0 12"/></svg>' },
+    { label: "Glass Prism", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="6,4 19,12 6,20"/><line x1="6" y1="4" x2="12" y2="12"/><line x1="6" y1="20" x2="12" y2="12"/><line x1="12" y1="12" x2="19" y2="12"/></svg>' },
+    { label: "Thin Sleek", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><polygon points="8,5 19,12 8,19"/></svg>' },
+    { label: "Orbit Play", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="4 2.5"><circle cx="12" cy="12" r="9.5"/><polygon points="9.5,8 16.5,12 9.5,16" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Twin Arrow", svg: '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><polygon points="5,6 13,12 5,18"/><polygon points="12,6 20,12 12,18"/></svg>' }
+];
+const HE_PLAY_BTN_TEMPLATES = buildHe60Templates("play_tpl", "Play Glass", "প্লে গ্লাস", (i) => {
+    const svgObj = HE_PLAY_BTN_SVGS[i % HE_PLAY_BTN_SVGS.length];
+    const mode = Math.floor(i / HE_PLAY_BTN_SVGS.length);
+    const radii = ["50%", "20px", "28% 72% 70% 30% / 30% 30% 70% 70%"];
+    const borders = [
+        "2px solid rgba(255,255,255,0.88)",
+        "2.5px double rgba(255,255,255,0.92)",
+        "2px solid rgba(255,255,255,0.78)"
+    ];
+    const anims = ["none", "none", "heSoftFloatPulse 2.8s ease-in-out infinite"];
+    return {
+        nameEn: `${svgObj.label} #${i + 1}`,
+        nameBn: `${svgObj.label} #${i + 1}`,
+        svg: svgObj.svg,
+        radius: radii[mode % radii.length],
+        borderFull: borders[mode % borders.length],
+        borderStyle: "2px solid",
+        blur: 10 + (mode * 4),
+        shadow: "0 8px 28px rgba(255,255,255,0.34), inset 0 1px 0 rgba(255,255,255,0.65)",
+        anim: anims[mode % anims.length]
+    };
+});
+
+// ===== 2. POPUP PLAYER FRAMES (60 DESIGNS) =====
+const HE_POPUP_TEMPLATES = buildHe60Templates("pop_tpl", "Popup Frame", "পপআপ ফ্রেম", (i) => {
+    const radii = ["18px", "24px", "10px", "28px", "24px 6px 24px 6px", "14px"];
+    const borders = ["1.5px solid", "2px solid", "1.5px dashed", "3px double", "2px dotted"];
+    const glows = ["rgba(245,158,11,0.38)", "rgba(56,189,248,0.38)", "rgba(236,72,153,0.38)", "rgba(16,185,129,0.36)", "rgba(255,255,255,0.28)"];
+    return {
+        radius: radii[i % radii.length],
+        borderStyle: borders[i % borders.length],
+        blur: 14 + (i % 4) * 3,
+        shadow: `0 18px 46px ${glows[i % glows.length]}, inset 0 1px 0 rgba(255,255,255,0.28)`
+    };
+});
+
+// ===== 3. BACK BUTTON: 20 DISTINCT SVG ARROWS x 3 FRAMES = 60 UNIQUE DESIGNS =====
+const HE_BACK_BTN_SVGS = [
+    { label: "Classic Stem", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>' },
+    { label: "Sleek Chevron", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>' },
+    { label: "Double Chevron", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="12 17 7 12 12 7"/><polyline points="18 17 13 12 18 7"/></svg>' },
+    { label: "Curved Return", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>' },
+    { label: "Circle Arrow", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 8 8 12 12 16"/><line x1="16" y1="12" x2="8" y2="12"/></svg>' },
+    { label: "Triangle Back", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><polygon points="16,5 6,12 16,19"/></svg>' },
+    { label: "Long Tail", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" y1="12" x2="3" y2="12"/><polyline points="8 7 3 12 8 17"/></svg>' },
+    { label: "Step Back", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="6" x2="5" y2="18"/><polygon points="18,6 9,12 18,18" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Bracket Arrow", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5v16h5"/><polyline points="14 8 10 12 14 16"/><line x1="10" y1="12" x2="20" y2="12"/></svg>' },
+    { label: "Dotted Tail", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="11 7 6 12 11 17"/><line x1="6" y1="12" x2="14" y2="12"/><circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Split Wing", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6l-6 6 6 6"/><path d="M12 6l-6 6 6 6"/></svg>' },
+    { label: "Boxed Back", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><polyline points="14 8 9 12 14 16"/></svg>' },
+    { label: "Loop U-Turn", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 10L4 15l5 5"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg>' },
+    { label: "Spear Back", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l7-6v4h9v4h-9v4z"/></svg>' },
+    { label: "Thin Minimal", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4M10 18l-6-6 6-6"/></svg>' },
+    { label: "Corner Exit", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="12 16 7 12 12 8"/><line x1="7" y1="12" x2="21" y2="12"/></svg>' },
+    { label: "Hollow Arrow", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="19,9 11,9 11,5 4,12 11,19 11,15 19,15"/></svg>' },
+    { label: "Ribbon Back", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M20 11H8.83l4.58-4.59L12 5l-7 7 7 7 1.41-1.41L8.83 13H20v-2z"/></svg>' },
+    { label: "Capsule Chevron", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="7"/><polyline points="13.5 8.5 9.5 12 13.5 15.5"/></svg>' },
+    { label: "Arc Glide", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 18C18 12 14 9 6 9"/><polyline points="10 5 6 9 10 13"/></svg>' }
+];
+const HE_BACK_BTN_TEMPLATES = buildHe60Templates("back_tpl", "Back Button", "ব্যাক বাটন", (i) => {
+    const svgObj = HE_BACK_BTN_SVGS[i % HE_BACK_BTN_SVGS.length];
+    const mode = Math.floor(i / HE_BACK_BTN_SVGS.length);
+    const radii = ["50%", "14px", "20px 6px 20px 6px"];
+    const borders = ["2px solid", "2px solid", "2.5px double"];
+    return {
+        nameEn: `${svgObj.label} #${i + 1}`,
+        nameBn: `${svgObj.label} #${i + 1}`,
+        svg: svgObj.svg,
+        radius: radii[mode % radii.length],
+        borderStyle: borders[mode % borders.length],
+        blur: 12 + mode * 3,
+        shadow: mode === 2 ? "0 8px 24px var(--glow-color)" : "0 4px 20px rgba(0,0,0,0.22)"
+    };
+});
+
+// ===== 4. CLOSE (×) BUTTONS: 20 DISTINCT CROSS SVGs x 3 FRAMES = 60 UNIQUE DESIGNS =====
+const HE_CLOSE_BTN_SVGS = [
+    { label: "Thin Cross", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' },
+    { label: "Bold Rounded", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="17" y1="7" x2="7" y2="17"/><line x1="7" y1="7" x2="17" y2="17"/></svg>' },
+    { label: "Circle X", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>' },
+    { label: "Square X", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>' },
+    { label: "Diamond X", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><polygon points="12,2 22,12 12,22 2,12"/><line x1="14.5" y1="9.5" x2="9.5" y2="14.5"/><line x1="9.5" y1="9.5" x2="14.5" y2="14.5"/></svg>' },
+    { label: "Double X", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Broken Cross", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="5" y1="5" x2="9.5" y2="9.5"/><line x1="14.5" y1="14.5" x2="19" y2="19"/><line x1="19" y1="5" x2="14.5" y2="9.5"/><line x1="9.5" y1="14.5" x2="5" y2="19"/></svg>' },
+    { label: "Bracket X", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M7 4H4v16h3M17 4h3v16h-3"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg>' },
+    { label: "Hexagon X", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><polygon points="12,2.5 20.5,7.2 20.5,16.8 12,21.5 3.5,16.8 3.5,7.2"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>' },
+    { label: "Sparkle X", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/><circle cx="12" cy="4" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="20" r="1.2" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Pinwheel X", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l6 6-6 6"/><path d="M18 6l-6 6 6 6"/></svg>' },
+    { label: "Orbit X", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5" stroke-dasharray="4 3"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>' },
+    { label: "Shield X", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6l7-3z"/><line x1="14.5" y1="9.5" x2="9.5" y2="14.5"/><line x1="9.5" y1="9.5" x2="14.5" y2="14.5"/></svg>' },
+    { label: "Slash Cross", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="5" y1="19" x2="19" y2="5"/><line x1="7" y1="7" x2="17" y2="17"/></svg>' },
+    { label: "4-Dot X", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="7" y1="7" x2="17" y2="17"/><line x1="17" y1="7" x2="7" y2="17"/><circle cx="12" cy="5" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.1" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.1" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Corner X", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg>' },
+    { label: "Petal X", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M18.3 5.71a1 1 0 0 0-1.41 0L12 10.59 7.11 5.7A1 1 0 0 0 5.7 7.11L10.59 12 5.7 16.89a1 1 0 1 0 1.41 1.41L12 13.41l4.89 4.89a1 1 0 0 0 1.41-1.41L13.41 12l4.89-4.89a1 1 0 0 0 0-1.4z"/></svg>' },
+    { label: "Minimal Hairline", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="19" y1="5" x2="5" y2="19"/><line x1="5" y1="5" x2="19" y2="19"/></svg>' },
+    { label: "Octagon X", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><polygon points="8,3 16,3 21,8 21,16 16,21 8,21 3,16 3,8"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>' },
+    { label: "Twin Blade", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/><circle cx="12" cy="12" r="4"/></svg>' }
+];
+const HE_CLOSE_BTN_TEMPLATES = buildHe60Templates("close_tpl", "Close Button", "ক্লোজ বাটন", (i) => {
+    const svgObj = HE_CLOSE_BTN_SVGS[i % HE_CLOSE_BTN_SVGS.length];
+    const mode = Math.floor(i / HE_CLOSE_BTN_SVGS.length);
+    const radii = ["50%", "14px", "18px 4px 18px 4px"];
+    const borders = ["2px solid", "2px solid", "2.5px double"];
+    return {
+        nameEn: `${svgObj.label} #${i + 1}`,
+        nameBn: `${svgObj.label} #${i + 1}`,
+        svg: svgObj.svg,
+        radius: radii[mode % radii.length],
+        borderStyle: borders[mode % borders.length],
+        blur: 12 + mode * 3,
+        shadow: mode === 2 ? "0 0 24px var(--accent)" : "0 4px 18px rgba(0,0,0,0.28)"
+    };
+});
+
+// ===== 5. PHOTO NAV ARROWS: 20 DISTINCT PREV/NEXT SVG PAIRS x 3 FRAMES = 60 UNIQUE DESIGNS =====
+const HE_NAV_ARROW_SVGS = [
+    { label: "Sleek Chevron", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>' },
+    { label: "Thin Hairline", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 20 8 12 16 4"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 20 16 12 8 4"/></svg>' },
+    { label: "Double Chevron", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="12 17 7 12 12 7"/><polyline points="18 17 13 12 18 7"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 17 11 12 6 7"/><polyline points="12 17 17 12 12 7"/></svg>' },
+    { label: "Classic Stem", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>' },
+    { label: "Circle Arrow", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="14 8 10 12 14 16"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="10 8 14 12 10 16"/></svg>' },
+    { label: "Solid Triangle", prev: '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><polygon points="16,5 6,12 16,19"/></svg>', next: '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><polygon points="8,5 18,12 8,19"/></svg>' },
+    { label: "Hollow Triangle", prev: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><polygon points="16,5 6,12 16,19"/></svg>', next: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><polygon points="8,5 18,12 8,19"/></svg>' },
+    { label: "Bracket Arrow", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 5H5v14h4"/><polyline points="15 8 10 12 15 16"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5h4v14h-4"/><polyline points="9 8 14 12 9 16"/></svg>' },
+    { label: "Long Glide", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" y1="12" x2="3" y2="12"/><polyline points="8 7 3 12 8 17"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><polyline points="16 7 21 12 16 17"/></svg>' },
+    { label: "Dotted Trail", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="11 7 6 12 11 17"/><line x1="6" y1="12" x2="14" y2="12"/><circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="13 7 18 12 13 17"/><line x1="18" y1="12" x2="10" y2="12"/><circle cx="6" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Capsule Nav", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="7"/><polyline points="14 8.5 10 12 14 15.5"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="7"/><polyline points="10 8.5 14 12 10 15.5"/></svg>' },
+    { label: "Diamond Nav", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><polygon points="12,2 22,12 12,22 2,12"/><polyline points="14 8.5 10 12 14 15.5"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><polygon points="12,2 22,12 12,22 2,12"/><polyline points="10 8.5 14 12 10 15.5"/></svg>' },
+    { label: "Spear Head", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="4,12 12,6 10,12 12,18"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="20,12 12,6 14,12 12,18"/></svg>' },
+    { label: "Step Skip", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="6" y2="18"/><polygon points="18,6 10,12 18,18" fill="currentColor" stroke="none"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="18" y2="18"/><polygon points="6,6 14,12 6,18" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Arc Wing", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M16 4C11 7 8 9.5 8 12s3 5 8 8"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M8 4c5 3 8 5.5 8 8s-3 5-8 8"/></svg>' },
+    { label: "Hexagon Nav", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><polygon points="12,2.5 20.5,7.2 20.5,16.8 12,21.5 3.5,16.8 3.5,7.2"/><polyline points="14 8.5 10 12 14 15.5"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><polygon points="12,2.5 20.5,7.2 20.5,16.8 12,21.5 3.5,16.8 3.5,7.2"/><polyline points="10 8.5 14 12 10 15.5"/></svg>' },
+    { label: "Feather Tip", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M17 4L7 12l10 8M17 9l-5 3 5 3"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 4l10 8-10 8M7 9l5 3-5 3"/></svg>' },
+    { label: "Boxed Chevron", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><polyline points="14 8 9 12 14 16"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><polyline points="10 8 15 12 10 16"/></svg>' },
+    { label: "Twin Bar", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="18" y1="7" x2="18" y2="17"/><polyline points="13 7 7 12 13 17"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="6" y1="7" x2="6" y2="17"/><polyline points="11 7 17 12 11 17"/></svg>' },
+    { label: "Bold Block", prev: '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>', next: '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8.59 16.59L10 18l6-6-6-6-1.41 1.41L13.17 12z"/></svg>' }
+];
+const HE_NAV_ARROW_TEMPLATES = buildHe60Templates("nav_tpl", "Nav Arrow", "নেভ অ্যারো", (i) => {
+    const svgObj = HE_NAV_ARROW_SVGS[i % HE_NAV_ARROW_SVGS.length];
+    const mode = Math.floor(i / HE_NAV_ARROW_SVGS.length);
+    const finishes = ["floating", "glass-circle", "glass-pill"];
+    return {
+        nameEn: `${svgObj.label} #${i + 1}`,
+        nameBn: `${svgObj.label} #${i + 1}`,
+        prevSvg: svgObj.prev,
+        nextSvg: svgObj.next,
+        finish: finishes[mode % finishes.length],
+        radius: mode === 1 ? "50%" : (mode === 2 ? "14px" : "10px")
+    };
+});
+
+// ===== 6. PHOTO THREE-DOT MENU & BOX: 20 TRIGGER SVGs x 3 MENU BOX STYLES = 60 UNIQUE DESIGNS =====
+const HE_PHOTO_MENU_SVGS = [
+    { label: "3-Dot Vertical", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="5" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="12" cy="19" r="2.1"/></svg>' },
+    { label: "3-Dot Horizontal", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/></svg>' },
+    { label: "Info Circle", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="11"/><circle cx="12" cy="8" r="1" fill="currentColor" stroke="none"/></svg>' },
+    { label: "3-Bar Menu", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>' },
+    { label: "Bento 4-Grid", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>' },
+    { label: "Diamond Dots", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="4.5" r="2"/><circle cx="19.5" cy="12" r="2"/><circle cx="12" cy="19.5" r="2"/><circle cx="4.5" cy="12" r="2"/></svg>' },
+    { label: "Vertical Pills", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="10" y="3.5" width="4" height="4.5" rx="2"/><rect x="10" y="9.8" width="4" height="4.5" rx="2"/><rect x="10" y="16" width="4" height="4.5" rx="2"/></svg>' },
+    { label: "Sliders", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2" fill="currentColor"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2" fill="currentColor"/></svg>' },
+    { label: "Ring 3-Dots", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9.5"/><circle cx="8" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="16" cy="12" r="1.4" fill="currentColor"/></svg>' },
+    { label: "Sparkle Dots", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg>' },
+    { label: "9-Dot Matrix", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5.5" cy="5.5" r="1.7"/><circle cx="12" cy="5.5" r="1.7"/><circle cx="18.5" cy="5.5" r="1.7"/><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/><circle cx="5.5" cy="18.5" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/><circle cx="18.5" cy="18.5" r="1.7"/></svg>' },
+    { label: "Square 3-Dots", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="8" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="16" r="1.4" fill="currentColor"/></svg>' },
+    { label: "Eye Details", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>' },
+    { label: "Layers", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12,3 21,8 12,13 3,8"/><polyline points="3 12 12 17 21 12"/><polyline points="3 16 12 21 21 16"/></svg>' },
+    { label: "Music Info", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>' },
+    { label: "Hexa Dots", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="4.5" r="1.8"/><circle cx="18.5" cy="8.2" r="1.8"/><circle cx="18.5" cy="15.8" r="1.8"/><circle cx="12" cy="19.5" r="1.8"/><circle cx="5.5" cy="15.8" r="1.8"/><circle cx="5.5" cy="8.2" r="1.8"/></svg>' },
+    { label: "Wave Dots", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5" cy="14" r="2.1"/><circle cx="12" cy="9.5" r="2.1"/><circle cx="19" cy="14" r="2.1"/></svg>' },
+    { label: "Plus Details", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>' },
+    { label: "Bookmark", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 4h12v16l-6-4-6 4V4z"/></svg>' },
+    { label: "Crown Dots", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5" cy="10" r="1.8"/><circle cx="12" cy="6" r="2.2"/><circle cx="19" cy="10" r="1.8"/><rect x="5" y="15" width="14" height="3" rx="1.5"/></svg>' }
+];
+const HE_PHOTO_MENU_TEMPLATES = buildHe60Templates("pmenu_tpl", "Photo Menu", "ফটো মেনু", (i) => {
+    const svgObj = HE_PHOTO_MENU_SVGS[i % HE_PHOTO_MENU_SVGS.length];
+    const mode = Math.floor(i / HE_PHOTO_MENU_SVGS.length);
+    const btnRadii = ["50%", "14px", "18px 4px 18px 4px"];
+    const boxRadii = ["0 16px 0 0", "18px", "22px 22px 0 0"];
+    return {
+        nameEn: `${svgObj.label} #${i + 1}`,
+        nameBn: `${svgObj.label} #${i + 1}`,
+        svg: svgObj.svg,
+        radius: btnRadii[mode % btnRadii.length],
+        boxRadius: boxRadii[mode % boxRadii.length],
+        blur: 14 + mode * 4,
+        borderStyle: mode === 2 ? "2px double" : "2px solid"
+    };
+});
+
+// ===== 7. PHOTO CAPTION: 60 DISTINCT CAPTION DISPLAY STYLES =====
+const HE_CAPTION_STYLE_VARIANTS = [
+    { label: "Frosted Pill", bg: "rgba(255,255,255,0.14)", border: "1.5px solid rgba(255,255,255,0.45)", radius: "999px", shadow: "0 6px 20px rgba(0,0,0,0.35)" },
+    { label: "Neon Edge", bg: "rgba(15,23,42,0.55)", border: "1.5px solid var(--accent)", radius: "14px", shadow: "0 0 18px var(--accent)" },
+    { label: "Quote Accent", bg: "rgba(255,255,255,0.1)", border: "none", borderLeft: "4px solid var(--accent)", radius: "6px 16px 16px 6px", shadow: "0 4px 16px rgba(0,0,0,0.3)" },
+    { label: "Crystal Glass", bg: "rgba(255,255,255,0.2)", border: "1px solid rgba(255,255,255,0.65)", radius: "18px 4px 18px 4px", shadow: "0 8px 26px rgba(255,255,255,0.18)" },
+    { label: "Minimal Shadow", bg: "transparent", border: "none", radius: "0px", shadow: "none", textShadow: "0 2px 12px rgba(0,0,0,0.9)" },
+    { label: "Double Rim", bg: "rgba(15,23,42,0.48)", border: "3px double rgba(255,255,255,0.6)", radius: "16px", shadow: "0 6px 22px rgba(0,0,0,0.4)" },
+    { label: "Gradient Badge", bg: "linear-gradient(135deg, rgba(244,114,182,0.28), rgba(251,146,60,0.28))", border: "1.5px solid rgba(255,255,255,0.5)", radius: "22px", shadow: "0 6px 20px rgba(244,114,182,0.3)" },
+    { label: "Underline Glow", bg: "rgba(0,0,0,0.35)", border: "none", borderBottom: "2.5px solid var(--accent)", radius: "10px 10px 4px 4px", shadow: "0 4px 14px rgba(0,0,0,0.35)" },
+    { label: "Dashed Frame", bg: "rgba(255,255,255,0.12)", border: "1.5px dashed rgba(255,255,255,0.65)", radius: "12px", shadow: "0 4px 16px rgba(0,0,0,0.28)" },
+    { label: "Royal Halo", bg: "rgba(15,23,42,0.62)", border: "1.5px solid #fde047", radius: "999px", shadow: "0 0 20px rgba(253,224,71,0.35)" }
+];
+const HE_PHOTO_CAPTION_TEMPLATES = buildHe60Templates("pcap_tpl", "Photo Caption", "ফটো ক্যাপশন", (i) => {
+    const v = HE_CAPTION_STYLE_VARIANTS[i % HE_CAPTION_STYLE_VARIANTS.length];
+    const tier = Math.floor(i / HE_CAPTION_STYLE_VARIANTS.length);
+    const letterSpacings = ["0px", "0.5px", "1px", "0.3px", "0.8px", "1.2px"];
+    const blurs = [8, 12, 16, 20, 10, 14];
+    return {
+        nameEn: `${v.label} #${i + 1}`,
+        nameBn: `${v.label} #${i + 1}`,
+        bg: v.bg,
+        border: v.border,
+        borderLeft: v.borderLeft || "",
+        borderBottom: v.borderBottom || "",
+        radius: v.radius,
+        shadow: v.shadow,
+        textShadow: v.textShadow || "0 1px 4px rgba(0,0,0,0.5)",
+        letterSpacing: letterSpacings[tier % letterSpacings.length],
+        blur: blurs[tier % blurs.length]
+    };
+});
+
+// ===== 8. SWIPE ANIMATION: 15 DISTINCT ANIMATED HINT DESIGNS x 4 SPEEDS/STYLES = 60 UNIQUE ANIMATIONS =====
+const HE_SWIPE_ANIM_VARIANTS = [
+    { label: "Hand Slide", animName: "heSwipeGlide", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8l-1.5-1.5a2 2 0 0 0-2.8 2.8l4.8 4.8A4 4 0 0 0 9.3 21H15a4 4 0 0 0 4-4v-4a2 2 0 0 0-2-2h-1z"/></svg>' },
+    { label: "Arrow Glide", animName: "heSwipeGlide", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>' },
+    { label: "Twin Chevron", animName: "heSwipeFlow", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 7 11 12 6 17"/><polyline points="13 7 18 12 13 17"/></svg>' },
+    { label: "Bidirectional", animName: "heSwipeBounce", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 8 3 12 7 16"/><line x1="3" y1="12" x2="21" y2="12"/><polyline points="17 8 21 12 17 16"/></svg>' },
+    { label: "Wave Trail", animName: "heSwipeWave", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M3 12c2.5-3 4.5 3 7 0s4.5-3 7 0"/><polyline points="15 8 20 12 15 16"/></svg>' },
+    { label: "Pulse Ripple", animName: "heSwipePulse", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8.5" stroke-dasharray="3 3"/></svg>' },
+    { label: "Dot Trail", animName: "heSwipeGlide", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="10" cy="12" r="1.5" fill="currentColor"/><polyline points="14 7 19 12 14 17"/></svg>' },
+    { label: "Elastic Pull", animName: "heSwipeElastic", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12h12"/><polygon points="15,7 21,12 15,17" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Sparkle Sweep", animName: "heSwipeFloat", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>' },
+    { label: "Pendulum", animName: "heSwipePendulum", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 16a8 8 0 0 1 12 0"/><polyline points="15 13 18 16 14 18"/></svg>' },
+    { label: "Capsule Glide", animName: "heSwipeFlow", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="12" rx="6"/><polyline points="10 9 14 12 10 15"/></svg>' },
+    { label: "Zigzag Slide", animName: "heSwipeBounce", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 8 10 12 14 16 10 20 14"/></svg>' },
+    { label: "Infinity Glide", animName: "heSwipeWave", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M18.18 8c5.1 0 5.1 8 0 8-5.1 0-7.13-8-12.74-8-4.58 0-4.58 8 0 8 5.61 0 7.64-8 12.74-8z"/></svg>' },
+    { label: "Orbit Slide", animName: "heSwipePulse", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M9 12h6M13 9l3 3-3 3"/></svg>' },
+    { label: "Neon Streak", animName: "heSwipeElastic", svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="3" y1="9" x2="15" y2="9"/><line x1="6" y1="15" x2="19" y2="15"/><polyline points="15 11 19 15 15 19"/></svg>' }
+];
+const HE_SWIPE_ANIM_TEMPLATES = buildHe60Templates("swipe_tpl", "Swipe Anim", "সোয়াইপ অ্যানিমেশন", (i) => {
+    const v = HE_SWIPE_ANIM_VARIANTS[i % HE_SWIPE_ANIM_VARIANTS.length];
+    const tier = Math.floor(i / HE_SWIPE_ANIM_VARIANTS.length);
+    const durations = ["1.2s", "1.6s", "2.1s", "0.95s"];
+    const pillRadii = ["999px", "14px", "18px 4px 18px 4px", "10px"];
+    return {
+        nameEn: `${v.label} #${i + 1}`,
+        nameBn: `${v.label} #${i + 1}`,
+        svg: v.svg,
+        animName: v.animName,
+        duration: durations[tier % durations.length],
+        radius: pillRadii[tier % pillRadii.length]
+    };
+});
+
+// ===== 9. HOME HEADING INDICATOR ICON: 20 DISTINCT SVGs x 3 ANIMATIONS = 60 UNIQUE DESIGNS (ONLY THE INDICATOR SPAN!) =====
+const HE_HEADING_ICON_SVGS = [
+    { label: "Classic Play", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>' },
+    { label: "Sleek Chevron", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 16 12 9 18"/></svg>' },
+    { label: "Double Chevron", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 7 11 12 6 17"/><polyline points="13 7 18 12 13 17"/></svg>' },
+    { label: "Lightning Bolt", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><polygon points="13,2 4,14 11,14 10,22 20,10 13,10"/></svg>' },
+    { label: "4-Pt Sparkle", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg>' },
+    { label: "Diamond Gem", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><polygon points="12,2 21,12 12,22 3,12"/></svg>' },
+    { label: "Star Pulse", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><polygon points="12,2 15.1,8.5 22,9.3 17,14.1 18.2,21 12,17.7 5.8,21 7,14.1 2,9.3 8.9,8.5"/></svg>' },
+    { label: "Flame Tip", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 2c1.5 4 5 6 5 10.5A5.5 5.5 0 0 1 6.5 18C6.5 13 10 9.5 12 2z"/></svg>' },
+    { label: "Arrow Pointer", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg>' },
+    { label: "Orbit Dot", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>' },
+    { label: "Hexagon Play", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12,2.5 20.5,7.2 20.5,16.8 12,21.5 3.5,16.8 3.5,7.2"/><polygon points="10,8.5 16,12 10,15.5" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Rocket Tip", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M4 12l16-7-4 7 4 7-16-7z"/></svg>' },
+    { label: "Prism Triangle", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><polygon points="6,4 20,12 6,20"/></svg>' },
+    { label: "Wave Arrow", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M3 12c2.5-3 4.5 3 7 0s4.5-3 7 0"/><polyline points="15 8 20 12 15 16"/></svg>' },
+    { label: "Target Ring", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>' },
+    { label: "Crown Tip", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 18h18v2H3v-2zm0-2l2-9 5 4 2-6 2 6 5-4 2 9H3z"/></svg>' },
+    { label: "Infinity", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M18.18 8c5.1 0 5.1 8 0 8-5.1 0-7.13-8-12.74-8-4.58 0-4.58 8 0 8 5.61 0 7.64-8 12.74-8z"/></svg>' },
+    { label: "Equalizer", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="6" y1="19" x2="6" y2="10"/><line x1="12" y1="19" x2="12" y2="4"/><line x1="18" y1="19" x2="18" y2="13"/></svg>' },
+    { label: "Ring Play", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9.5"/><polygon points="10,8 16.5,12 10,16" fill="currentColor" stroke="none"/></svg>' },
+    { label: "Ribbon Pointer", svg: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M4 6h10l6 6-6 6H4l5-6-5-6z"/></svg>' }
+];
+const HE_HOME_HEADING_ICON_TEMPLATES = buildHe60Templates("hicon_tpl", "Heading Icon", "হেডিং আইকন", (i) => {
+    const svgObj = HE_HEADING_ICON_SVGS[i % HE_HEADING_ICON_SVGS.length];
+    const mode = Math.floor(i / HE_HEADING_ICON_SVGS.length);
+    const anims = [
+        "heSwipeGlide 1.6s ease-in-out infinite",
+        "heSoftFloatPulse 1.8s ease-in-out infinite",
+        "heSwipeBounce 1.4s ease-in-out infinite"
+    ];
+    return {
+        nameEn: `${svgObj.label} #${i + 1}`,
+        nameBn: `${svgObj.label} #${i + 1}`,
+        svg: svgObj.svg,
+        anim: anims[mode % anims.length]
+    };
+});
+const HE_NEW_BADGE_COLORS = [
+    { id: "classic_red", en: "Classic Red", bn: "ক্লাসিক লাল", bg: "linear-gradient(135deg,#ef4444,#b91c1c)", color: "#ffffff", glow: "rgba(239,68,68,0.65)", dot: "#ef4444" },
+    { id: "crimson_rose", en: "Crimson Rose", bn: "ক্রিমসন রোজ", bg: "linear-gradient(135deg,#f43f5e,#be123c)", color: "#ffffff", glow: "rgba(244,63,94,0.65)", dot: "#f43f5e" },
+    { id: "sunset_orange", en: "Sunset Orange", bn: "সানসেট অরেঞ্জ", bg: "linear-gradient(135deg,#fb923c,#ea580c)", color: "#ffffff", glow: "rgba(249,115,22,0.65)", dot: "#f97316" },
+    { id: "royal_gold", en: "Royal Gold", bn: "রয়্যাল গোল্ড", bg: "linear-gradient(135deg,#fbbf24,#d97706)", color: "#111827", glow: "rgba(245,158,11,0.7)", dot: "#f59e0b" },
+    { id: "electric_lime", en: "Electric Lime", bn: "ইলেকট্রিক লাইম", bg: "linear-gradient(135deg,#a3e635,#65a30d)", color: "#0f172a", glow: "rgba(132,204,22,0.7)", dot: "#84cc16" },
+    { id: "emerald_green", en: "Emerald Green", bn: "এমেরাল্ড গ্রিন", bg: "linear-gradient(135deg,#10b981,#047857)", color: "#ffffff", glow: "rgba(16,185,129,0.65)", dot: "#10b981" },
+    { id: "electric_cyan", en: "Electric Cyan", bn: "ইলেকট্রিক সায়ান", bg: "linear-gradient(135deg,#22d3ee,#0284c7)", color: "#0f172a", glow: "rgba(6,182,212,0.7)", dot: "#06b6d4" },
+    { id: "royal_blue", en: "Royal Blue", bn: "রয়্যাল ব্লু", bg: "linear-gradient(135deg,#3b82f6,#1d4ed8)", color: "#ffffff", glow: "rgba(59,130,246,0.65)", dot: "#3b82f6" },
+    { id: "deep_indigo", en: "Deep Indigo", bn: "ডিপ ইন্ডিগো", bg: "linear-gradient(135deg,#6366f1,#4338ca)", color: "#ffffff", glow: "rgba(99,102,241,0.65)", dot: "#6366f1" },
+    { id: "neon_purple", en: "Neon Purple", bn: "নিয়ন পার্পল", bg: "linear-gradient(135deg,#c084fc,#7e22ce)", color: "#ffffff", glow: "rgba(168,85,247,0.7)", dot: "#a855f7" },
+    { id: "hot_pink", en: "Hot Pink", bn: "হট পিংক", bg: "linear-gradient(135deg,#ec4899,#be185d)", color: "#ffffff", glow: "rgba(236,72,153,0.65)", dot: "#ec4899" },
+    { id: "midnight_black", en: "Midnight Black", bn: "মিডনাইট ব্ল্যাক", bg: "linear-gradient(135deg,#334155,#020617)", color: "#f8fafc", glow: "rgba(15,23,42,0.75)", dot: "#0f172a" },
+    { id: "crisp_white", en: "Crisp White", bn: "ক্রিস্প হোয়াইট", bg: "linear-gradient(135deg,#ffffff,#e2e8f0)", color: "#0f172a", glow: "rgba(255,255,255,0.7)", dot: "#ffffff" },
+    { id: "rose_gold", en: "Rose Gold", bn: "রোজ গোল্ড", bg: "linear-gradient(135deg,#fda4af,#e11d48,#fbbf24)", color: "#111827", glow: "rgba(251,113,133,0.65)", dot: "#fb7185" }
+];
+const HE_NEW_BADGE_TEMPLATES = (() => {
+    function makeBurst(points, innerR, outerR) {
+        const pts = [];
+        for (let i = 0; i < points * 2; i++) {
+            const r = (i % 2 === 0) ? outerR : innerR;
+            const ang = (Math.PI * i) / points - Math.PI / 2;
+            const x = (50 + r * Math.cos(ang)).toFixed(1);
+            const y = (50 + r * Math.sin(ang)).toFixed(1);
+            pts.push(`${x}% ${y}%`);
+        }
+        return `polygon(${pts.join(",")})`;
+    }
+    const shapes = [
+        { key: "stamp_circle", en: "Serrated Stamp", bn: "কাটা গোল স্ট্যাম্প", clip: makeBurst(16, 42, 50), radius: "0", pad: "11px 11px", minW: "44px", minH: "44px", inset: true },
+        { key: "starburst_12", en: "12-Pt Starburst", bn: "১২-কোনা স্টারবার্স্ট", clip: makeBurst(12, 38, 50), radius: "0", pad: "12px 12px", minW: "46px", minH: "46px", inset: true },
+        { key: "starburst_8", en: "8-Pt Burst", bn: "৮-কোনা বার্স্ট", clip: makeBurst(8, 37, 50), radius: "0", pad: "12px 12px", minW: "46px", minH: "46px", inset: true },
+        { key: "scallop_seal", en: "Scallop Seal", bn: "ঢেউখেলানো সিল", clip: makeBurst(20, 44, 50), radius: "0", pad: "11px 12px", minW: "44px", minH: "44px", inset: true },
+        { key: "notched_ticket", en: "Notched Ticket", bn: "খাঁজকাটা টিকিট", clip: "polygon(0 0,100% 0,100% 34%,90% 50%,100% 66%,100% 100%,0 100%,0 66%,10% 50%,0 34%)", radius: "0", pad: "6px 14px", minW: "0", minH: "0", inset: true },
+        { key: "ribbon_flag", en: "Swallowtail Ribbon", bn: "ফিতা ব্যানার", clip: "polygon(0 0,100% 0,88% 50%,100% 100%,0 100%)", radius: "0", pad: "6px 16px 6px 12px", minW: "0", minH: "0", inset: true },
+        { key: "double_ribbon", en: "Double Ribbon", bn: "ডাবল ফিতা", clip: "polygon(0 0,100% 0,90% 50%,100% 100%,0 100%,10% 50%)", radius: "0", pad: "6px 16px", minW: "0", minH: "0", inset: true },
+        { key: "chevron_arrow", en: "Chevron Arrow", bn: "শেভরন অ্যারো", clip: "polygon(0 0,84% 0,100% 50%,84% 100%,0 100%,12% 50%)", radius: "0", pad: "6px 16px", minW: "0", minH: "0", inset: true },
+        { key: "bookmark_drop", en: "Bookmark Drop", bn: "বুকমার্ক ড্রপ", clip: "polygon(0 0,100% 0,100% 100%,50% 76%,0 100%)", radius: "0", pad: "6px 12px 12px 12px", minW: "0", minH: "0", inset: false },
+        { key: "hexagon_cut", en: "Hexagon Badge", bn: "ষড়ভুজ ব্যাজ", clip: "polygon(14% 0,86% 0,100% 50%,86% 100%,14% 100%,0 50%)", radius: "0", pad: "6px 16px", minW: "0", minH: "0", inset: true },
+        { key: "octagon_gem", en: "Octagon Gem", bn: "অষ্টভুজ জেম", clip: "polygon(18% 0,82% 0,100% 30%,100% 70%,82% 100%,18% 100%,0 70%,0 30%)", radius: "0", pad: "6px 14px", minW: "0", minH: "0", inset: true },
+        { key: "diamond_kite", en: "Diamond Kite", bn: "ডায়মন্ড কাইট", clip: "polygon(50% 0,100% 50%,50% 100%,0 50%)", radius: "0", pad: "13px 16px", minW: "50px", minH: "42px", inset: true },
+        { key: "chamfer_cyber", en: "Cyber Chamfer", bn: "সাইবার চ্যাম্ফার", clip: "polygon(14% 0,100% 0,100% 70%,86% 100%,0 100%,0 30%)", radius: "0", pad: "6px 14px", minW: "0", minH: "0", inset: true },
+        { key: "shield_crest", en: "Shield Crest", bn: "শিল্ড ক্রেস্ট", clip: "polygon(0 0,100% 0,100% 62%,50% 100%,0 62%)", radius: "0", pad: "6px 13px 11px 13px", minW: "0", minH: "0", inset: true },
+        { key: "slant_forward", en: "Slant Forward", bn: "বাঁকা প্যারালেলোগ্রাম", clip: "polygon(14% 0,100% 0,86% 100%,0 100%)", radius: "0", pad: "6px 16px", minW: "0", minH: "0", inset: true },
+        { key: "slant_reverse", en: "Slant Reverse", bn: "উল্টো বাঁকা", clip: "polygon(0 0,86% 0,100% 100%,14% 100%)", radius: "0", pad: "6px 16px", minW: "0", minH: "0", inset: true },
+        { key: "trapezoid_up", en: "Trapezoid Crown", bn: "ট্রাপিজয়েড", clip: "polygon(14% 0,86% 0,100% 100%,0 100%)", radius: "0", pad: "6px 15px", minW: "0", minH: "0", inset: true },
+        { key: "trapezoid_down", en: "Inverted Tab", bn: "উল্টো ট্যাব", clip: "polygon(0 0,100% 0,86% 100%,14% 100%)", radius: "0", pad: "6px 15px", minW: "0", minH: "0", inset: false },
+        { key: "speech_bubble", en: "Speech Bubble", bn: "স্পিচ বাবল", clip: "polygon(0 0,100% 0,100% 74%,38% 74%,18% 100%,22% 74%,0 74%)", radius: "0", pad: "6px 12px 11px 12px", minW: "0", minH: "0", inset: true },
+        { key: "zigzag_tag", en: "Zigzag Stamp", bn: "জিগজ্যাগ ট্যাগ", clip: "polygon(8% 0,100% 0,92% 33%,100% 66%,92% 100%,0 100%,8% 66%,0 33%)", radius: "0", pad: "6px 14px", minW: "0", minH: "0", inset: true },
+        { key: "crown_top", en: "Crown Top", bn: "ক্রাউন টপ", clip: "polygon(0 28%,22% 0,50% 24%,78% 0,100% 28%,100% 100%,0 100%)", radius: "0", pad: "10px 12px 6px 12px", minW: "0", minH: "0", inset: true },
+        { key: "corner_fold", en: "Corner Fold", bn: "কর্নার ফোল্ড", clip: "polygon(0 0,82% 0,100% 36%,100% 100%,0 100%)", radius: "0", pad: "6px 14px 6px 11px", minW: "0", minH: "0", inset: true },
+        { key: "price_tag", en: "Price Tag", bn: "প্রাইস ট্যাগ", clip: "polygon(20% 0,100% 0,100% 100%,20% 100%,0 50%)", radius: "0", pad: "6px 12px 6px 16px", minW: "0", minH: "0", inset: true },
+        { key: "leaf_petal", en: "Leaf Petal", bn: "পাতা শেপ", clip: "", radius: "18px 2px 18px 2px", pad: "6px 13px", minW: "0", minH: "0", inset: true },
+        { key: "floating_pill", en: "Floating Pill", bn: "ফ্লোটিং পিল", clip: "", radius: "999px", pad: "6px 14px", minW: "0", minH: "0", inset: true },
+        { key: "round_coin", en: "Round Coin", bn: "গোল কয়েন", clip: "", radius: "50%", pad: "0", minW: "42px", minH: "42px", inset: true },
+        { key: "flush_corner", en: "Flush Corner", bn: "ফ্লাশ কর্নার", clip: "", radius: "flush", pad: "6px 14px", minW: "0", minH: "0", inset: false }
+    ];
+    const styles = [
+        { key: "shimmer", en: "Shimmer", bn: "শিমার", anim: "newBadgeShine 2.2s linear infinite", glowMul: 1 },
+        { key: "glow", en: "Neon Glow", bn: "নিয়ন গ্লো", anim: "heRockNewSparkle 1.9s ease-in-out infinite", glowMul: 1.4 },
+        { key: "float", en: "Float Lift", bn: "ফ্লোট লিফট", anim: "heSwipeFloat 2.3s ease-in-out infinite", glowMul: 1.1 },
+        { key: "crisp", en: "Crisp", bn: "ক্রিস্প", anim: "none", glowMul: 0.85 }
+    ];
+    const out = [];
+    for (let i = 0; i < 108; i++) {
+        const shp = shapes[i % shapes.length];
+        const st = styles[Math.floor(i / shapes.length) % styles.length];
+        out.push({
+            id: `new_badge_${i + 1}`,
+            nameEn: `${i + 1}. ${shp.en} · ${st.en}`,
+            nameBn: `${i + 1}. ${shp.bn} · ${st.bn}`,
+            shapeKey: shp.key,
+            clip: shp.clip,
+            radius: shp.radius,
+            pad: shp.pad,
+            minW: shp.minW,
+            minH: shp.minH,
+            inset: shp.inset,
+            anim: st.anim,
+            glowMul: st.glowMul
+        });
+    }
+    return out;
+})();
+
+let hePendingNewBadgePos = "";
+let hePendingNewBadgeColor = "";
+function getHeNewBadgeColorObj(colorId) {
+    return HE_NEW_BADGE_COLORS.find(c => c.id === colorId) || HE_NEW_BADGE_COLORS[0];
+}
+function selectHeNewBadgeColor(colorId, btn) {
+    hePendingNewBadgeColor = colorId;
+    document.querySelectorAll("#heNewBadgeColorTabs .he-nb-color-dot").forEach(b => b.classList.toggle("active", b.dataset.color === colorId));
+    const okBtn = document.getElementById("heBtnApplyUiOk");
+    if (okBtn) okBtn.disabled = false;
+    renderHeUiStylesPanel();
+}
+function selectHeNewBadgePos(pos, btn) {
+    hePendingNewBadgePos = pos;
+    document.querySelectorAll("#heNewBadgePosTabs .he-wp-mode-tab").forEach(b => b.classList.toggle("active", b.dataset.pos === pos));
+    const okBtn = document.getElementById("heBtnApplyUiOk");
+    if (okBtn) okBtn.disabled = false;
+    renderHeUiLivePreview();
+}
+function getHeUiTemplateListForTarget(target) {
+    if (target === "searchBar") return HE_SEARCH_TEMPLATES;
+    if (target === "backToTop") return HE_BTT_TEMPLATES;
+    if (target === "topMenu") return HE_TOP_MENU_TEMPLATES;
+    if (target === "playBtn") return HE_PLAY_BTN_TEMPLATES;
+    if (target === "popupPlayer") return HE_POPUP_TEMPLATES;
+    if (target === "backBtn") return HE_BACK_BTN_TEMPLATES;
+    if (target === "closeBtn") return HE_CLOSE_BTN_TEMPLATES;
+    if (target === "navArrow") return HE_NAV_ARROW_TEMPLATES;
+    if (target === "photoMenuBtn") return HE_PHOTO_MENU_TEMPLATES;
+    if (target === "photoCaption") return HE_PHOTO_CAPTION_TEMPLATES;
+    if (target === "swipeAnim") return HE_SWIPE_ANIM_TEMPLATES;
+    if (target === "homeHeadingIcon" || target === "homeHeadings") return HE_HOME_HEADING_ICON_TEMPLATES;
+    if (target === "newBadge") return HE_NEW_BADGE_TEMPLATES;
+    return HE_MENU_THANK_TEMPLATES;
+}
+const HE_MENU_ICON_SVGS = [
+    { id: "3bar", label: "3-Bar Classic", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>' },
+    { id: "3dot_v", label: "3-Dot Vertical", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>' },
+    { id: "3dot_h", label: "3-Dot Horizontal", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>' },
+    { id: "grid_bento", label: "Bento 4-Grid", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>' },
+    { id: "diamond_menu", label: "Diamond Dots", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="4.5" r="2"/><circle cx="19.5" cy="12" r="2"/><circle cx="12" cy="19.5" r="2"/><circle cx="4.5" cy="12" r="2"/></svg>' },
+    { id: "2bar_minimal", label: "Minimal 2-Bar", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="15" y2="15"/></svg>' },
+    { id: "stagger_left", label: "Stagger Left", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="4" y1="6" x2="18" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="14" y2="18"/></svg>' },
+    { id: "stagger_right", label: "Stagger Right", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="16" y2="12"/><line x1="10" y1="18" x2="20" y2="18"/></svg>' },
+    { id: "pyramid_bars", label: "Pyramid Bars", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="9" y1="6" x2="15" y2="6"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>' },
+    { id: "funnel_bars", label: "Funnel Bars", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>' },
+    { id: "9dot_matrix", label: "9-Dot Matrix", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5" cy="5" r="1.8"/><circle cx="12" cy="5" r="1.8"/><circle cx="19" cy="5" r="1.8"/><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/><circle cx="5" cy="19" r="1.8"/><circle cx="12" cy="19" r="1.8"/><circle cx="19" cy="19" r="1.8"/></svg>' },
+    { id: "ring_dots", label: "Ring 4-Dots", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="2.5"/><circle cx="16" cy="8" r="2.5"/><circle cx="8" cy="16" r="2.5"/><circle cx="16" cy="16" r="2.5"/></svg>' },
+    { id: "hex_menu", label: "Hexagon Menu", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5"/><line x1="8" y1="12" x2="16" y2="12"/></svg>' },
+    { id: "circle_3bar", label: "Circle 3-Bar", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="15" x2="16" y2="15"/></svg>' },
+    { id: "squircle_3bar", label: "Box 3-Bar", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5"/><line x1="7.5" y1="9" x2="16.5" y2="9"/><line x1="7.5" y1="12" x2="16.5" y2="12"/><line x1="7.5" y1="15" x2="16.5" y2="15"/></svg>' },
+    { id: "plus_cross", label: "Crystal Plus", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="4" x2="12" y2="20"/><line x1="4" y1="12" x2="20" y2="12"/></svg>' },
+    { id: "star_4pt", label: "Sparkle Menu", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.3 6.7L21 12l-6.7 2.3L12 21l-2.3-6.7L3 12l6.7-2.3z"/></svg>' },
+    { id: "compass_dot", label: "Compass Orbit", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg>' },
+    { id: "slant_bars", label: "Slanted Bars", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="6" x2="20" y2="6"/><line x1="5" y1="12" x2="19" y2="12"/><line x1="4" y1="18" x2="18" y2="18"/></svg>' },
+    { id: "wave_lines", label: "Wave Menu", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7c3-2 5 2 8 0s5-2 8 0"/><path d="M4 12c3-2 5 2 8 0s5-2 8 0"/><path d="M4 17c3-2 5 2 8 0s5-2 8 0"/></svg>' },
+    { id: "capsule_bars", label: "Capsule Stack", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="4" y="5" width="16" height="3.2" rx="1.6"/><rect x="4" y="10.4" width="12" height="3.2" rx="1.6"/><rect x="4" y="15.8" width="16" height="3.2" rx="1.6"/></svg>' },
+    { id: "dot_bar_combo", label: "Bullet Lines", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="5" cy="7" r="1.5" fill="currentColor"/><line x1="9" y1="7" x2="20" y2="7"/><circle cx="5" cy="12" r="1.5" fill="currentColor"/><line x1="9" y1="12" x2="20" y2="12"/><circle cx="5" cy="17" r="1.5" fill="currentColor"/><line x1="9" y1="17" x2="20" y2="17"/></svg>' },
+    { id: "chevron_menu", label: "Chevron Stack", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="6 8 12 13 18 8"/><polyline points="6 14 12 19 18 14"/></svg>' },
+    { id: "window_pane", label: "Window Pane", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="4" y1="12" x2="20" y2="12"/></svg>' },
+    { id: "equalizer", label: "Equalizer", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="19" x2="6" y2="10"/><line x1="12" y1="19" x2="12" y2="5"/><line x1="18" y1="19" x2="18" y2="13"/></svg>' },
+    { id: "sliders_h", label: "Control Sliders", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2" fill="currentColor"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2" fill="currentColor"/></svg>' },
+    { id: "tri_dots", label: "Triangle Dots", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="5.5" r="2.2"/><circle cx="6" cy="17" r="2.2"/><circle cx="18" cy="17" r="2.2"/></svg>' },
+    { id: "double_ring", label: "Double Ring", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/></svg>' },
+    { id: "crown_menu", label: "Crown Menu", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 17L6 7l6 5 6-5 2 10z"/><line x1="4" y1="20" x2="20" y2="20"/></svg>' },
+    { id: "honeycomb", label: "Honeycomb", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="12,3 17,6 17,11 12,14 7,11 7,6"/><polygon points="7,11 12,14 12,19 7,22 2,19 2,14"/><polygon points="17,11 22,14 22,19 17,22 12,19 12,14"/></svg>' },
+    { id: "target_grid", label: "Crosshair Menu", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>' },
+    { id: "corner_4", label: "4-Corner Focus", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>' },
+    { id: "gem_cut", label: "Crystal Gem", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="6,4 18,4 21,9 12,20 3,9"/><line x1="3" y1="9" x2="21" y2="9"/></svg>' },
+    { id: "arrow_bars", label: "Arrow Drawer", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="7" x2="15" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="15" y2="17"/><polyline points="17 9 20 12 17 15"/></svg>' },
+    { id: "shield_bars", label: "Shield Drawer", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6l7-3z"/><line x1="9" y1="11" x2="15" y2="11"/><line x1="9" y1="14" x2="15" y2="14"/></svg>' },
+    { id: "leaf_menu", label: "Leaf Menu", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 19C5 10 11 4 20 4c0 9-6 15-15 15z"/><line x1="5" y1="19" x2="13" y2="11"/></svg>' },
+    { id: "layers_3", label: "3D Layers", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12,3 21,8 12,13 3,8"/><polyline points="3 12 12 17 21 12"/><polyline points="3 16 12 21 21 16"/></svg>' },
+    { id: "orbit_3", label: "Atom Orbit", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9"><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(45 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(-45 12 12)"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/></svg>' },
+    { id: "dots_x", label: "X-Dots Grid", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="12" r="2.2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>' },
+    { id: "bars_split", label: "Split Bars", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="4" y1="7" x2="10" y2="7"/><line x1="14" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="10" y2="17"/><line x1="14" y1="17" x2="20" y2="17"/></svg>' },
+    { id: "4_pills", label: "4-Pill Grid", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="4" y="5" width="7" height="5" rx="2.5"/><rect x="13" y="5" width="7" height="5" rx="2.5"/><rect x="4" y="14" width="7" height="5" rx="2.5"/><rect x="13" y="14" width="7" height="5" rx="2.5"/></svg>' },
+    { id: "sun_burst", label: "Sunburst Menu", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.9" y1="4.9" x2="7.1" y2="7.1"/><line x1="16.9" y1="16.9" x2="19.1" y2="19.1"/><line x1="19.1" y1="4.9" x2="16.9" y2="7.1"/><line x1="7.1" y1="16.9" x2="4.9" y2="19.1"/></svg>' },
+    { id: "zig_zag", label: "Pulse Line", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 12 7 6 11 18 15 8 18 14 21 12"/></svg>' },
+    { id: "ribbon_menu", label: "Bookmark Menu", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 4h12v16l-6-4-6 4V4z"/></svg>' },
+    { id: "infinity_menu", label: "Infinity Loop", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.74-8z"/></svg>' },
+    { id: "dot_ring_6", label: "Hexa Dots", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="4.5" r="1.9"/><circle cx="18.5" cy="8.2" r="1.9"/><circle cx="18.5" cy="15.8" r="1.9"/><circle cx="12" cy="19.5" r="1.9"/><circle cx="5.5" cy="15.8" r="1.9"/><circle cx="5.5" cy="8.2" r="1.9"/></svg>' },
+    { id: "dock_bars", label: "App Dock", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="4"/><line x1="8" y1="15" x2="16" y2="15"/></svg>' },
+    { id: "spiral_menu", label: "Vortex Swirl", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 12a2 2 0 1 0-2-2 4 4 0 1 0 4 4 6 6 0 1 0-6-6 8 8 0 1 0 8 8"/></svg>' },
+    { id: "chevron_r", label: "Double Arrow", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><polyline points="7 7 12 12 7 17"/><polyline points="13 7 18 12 13 17"/></svg>' },
+    { id: "crown_dots", label: "Royal 5-Dots", svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5" cy="10" r="1.8"/><circle cx="12" cy="6" r="2.2"/><circle cx="19" cy="10" r="1.8"/><rect x="5" y="15" width="14" height="3" rx="1.5"/></svg>' }
+];
+
+function getHeMenuIconForTplIdx(idx) {
+    return HE_MENU_ICON_SVGS[idx % HE_MENU_ICON_SVGS.length];
+}
+let heUiPreviewAnimTimer = null;
+function renderHeUiLivePreview() {
+    if (heUiPreviewAnimTimer) { clearInterval(heUiPreviewAnimTimer); heUiPreviewAnimTimer = null; }
+    const stage = document.getElementById("heUiLivePreviewStage");
+    const editBtn = document.getElementById("heBtnEditSearchPlaceholder");
+    if (!stage) return;
+    if (editBtn) editBtn.style.display = (heActiveUiTarget === "searchBar") ? "inline-flex" : "none";
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    const ui = (heLiveConfig && heLiveConfig.uiStyles) ? heLiveConfig.uiStyles : {};
+    const cur = ui[heActiveUiTarget] || {};
+    const activeId = hePendingUiTplId || cur.templateId;
+    const isPreviewing = !!(hePendingUiTplId || (heActiveUiTarget === "searchBar" && hePendingSearchTextAnimId));
+    const statusBadge = `<div style="width:100%;text-align:center;margin-top:6px;font-size:10px;font-weight:700;opacity:0.75;">${isPreviewing ? (isBN ? "⏳ প্রিভিউ চলছে — সেভ করতে OK চাপুন" : "⏳ Previewing — Press OK to apply") : (isBN ? "✓ বর্তমানে ওয়েবসাইটে এটি চালু আছে" : "✓ Currently Active on Website")}</div>`;
+
+    if (heActiveUiTarget === "searchBar") {
+        const tpl = HE_SEARCH_TEMPLATES.find(x => x.id === activeId) || HE_SEARCH_TEMPLATES[0];
+        const ph = isBN ? (heLiveConfig.searchPlaceholderBn || "ইমোজি বা লেখা দিয়ে সার্চ করুন...") : (heLiveConfig.searchPlaceholderEn || "Search by emoji or text...");
+        const svg = HE_SEARCH_ICON_SVGS[tpl.icon] || HE_SEARCH_ICON_SVGS.magnifier;
+        const tAnim = getHeActiveSearchTextAnimTpl();
+        const showCaret = (tAnim.mode === "typing" || tAnim.mode === "smooth_typing" || tAnim.mode === "caret_slide");
+        const txtAnimStyle = tAnim.mode === "css" ? `animation:${tAnim.cssAnim};display:inline-block;` : "display:inline-block;";
+        const cls = tAnim.mode === "css_class" ? tAnim.cssClass : "";
+        stage.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;width:100%;max-width:340px;padding:8px 14px;background:rgba(255,255,255,0.12);border:${tpl.borderStyle} currentColor;border-radius:${tpl.radius};backdrop-filter:blur(${tpl.blur}px);overflow:hidden;${tpl.clip ? "clip-path:" + tpl.clip + ";" : ""}${tpl.extraCss || ""}">
+                <span style="font-size:12px;opacity:0.9;white-space:nowrap;overflow:hidden;"><span id="heUiPrevAnimTxt" class="${cls}" style="${txtAnimStyle}">${tAnim.mode === "letter_wave" ? Array.from(ph).map((ch, i) => `<span class="he-ph-char-wave" style="animation-delay:${(i * 0.05).toFixed(2)}s">${ch === " " ? "&nbsp;" : ch.replace(/</g, "&lt;")}</span>`).join("") : String(ph).replace(/</g, "&lt;")}</span>${showCaret ? '<span class="he-typing-caret"></span>' : ""}</span>
+                <span class="he-tpl-mini-icon">${svg}</span>
+            </div>
+            ${statusBadge}
+        `;
+        const prevTxtEl = document.getElementById("heUiPrevAnimTxt");
+        if (prevTxtEl && showCaret) {
+            let idx = 1, dir = 1, pause = 0;
+            prevTxtEl.textContent = ph.slice(0, idx);
+            heUiPreviewAnimTimer = setInterval(() => {
+                if (!document.body.contains(prevTxtEl)) { clearInterval(heUiPreviewAnimTimer); return; }
+                if (pause > 0) { pause--; return; }
+                idx += dir;
+                if (idx >= ph.length) { idx = ph.length; dir = -1; pause = 10; }
+                else if (idx <= 0) { idx = 0; dir = 1; pause = 3; }
+                prevTxtEl.textContent = ph.slice(0, idx);
+            }, tAnim.speed || 60);
+        } else if (prevTxtEl && (tAnim.mode === "word_pop" || tAnim.mode === "word_cycle")) {
+            const words = ph.split(/\s+/).filter(Boolean);
+            let w = 1;
+            prevTxtEl.textContent = words[0] || ph;
+            heUiPreviewAnimTimer = setInterval(() => {
+                if (!document.body.contains(prevTxtEl)) { clearInterval(heUiPreviewAnimTimer); return; }
+                w = (w % Math.max(1, words.length)) + 1;
+                prevTxtEl.textContent = (tAnim.mode === "word_cycle") ? words[w - 1] : words.slice(0, w).join(" ");
+            }, tAnim.speed || 380);
+        }
+    } else if (heActiveUiTarget === "backToTop") {
+        const tpl = HE_BTT_TEMPLATES.find(x => x.id === activeId) || HE_BTT_TEMPLATES[0];
+        const svg = HE_BTT_ICON_SVGS[tpl.icon] || HE_BTT_ICON_SVGS.arrow_up;
+        stage.innerHTML = `
+            <div style="width:48px;height:48px;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.14);border:1px solid currentColor;border-radius:${tpl.radius};backdrop-filter:blur(18px);${tpl.clip ? "clip-path:" + tpl.clip + ";" : ""}animation:${tpl.anim || "none"};">
+                <span class="he-tpl-mini-icon">${svg}</span>
+            </div>
+            ${statusBadge}
+        `;
+    } else if (heActiveUiTarget === "topMenu") {
+        const idx = Math.max(0, HE_TOP_MENU_TEMPLATES.findIndex(x => x.id === activeId));
+        const tpl = HE_TOP_MENU_TEMPLATES[idx] || HE_TOP_MENU_TEMPLATES[0];
+        const mIcon = getHeMenuIconForTplIdx(idx);
+        stage.innerHTML = `
+            <div style="display:inline-flex;align-items:center;gap:10px;padding:9px 16px;font-size:12px;font-weight:700;background:rgba(255,255,255,0.12);border:${tpl.borderStyle} currentColor;border-radius:${tpl.radius};backdrop-filter:blur(${tpl.blur}px);${tpl.extra || ""}">
+                <span class="he-tpl-mini-icon">${mIcon.svg}</span>
+                <span>${isBN ? `টপ মেনু (${mIcon.label})` : `Top Menu (${mIcon.label})`}</span>
+            </div>
+            ${statusBadge}
+        `;
+    } else if (heActiveUiTarget === "playBtn") {
+        const tpl = HE_PLAY_BTN_TEMPLATES.find(x => x.id === activeId) || HE_PLAY_BTN_TEMPLATES[0];
+        stage.innerHTML = `
+            <div style="position:relative;width:190px;height:106px;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,#0f172a,#7c2d12,#be185d);display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.22);">
+                <div style="width:54px;height:54px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.22);border:${tpl.borderFull || "2px solid rgba(255,255,255,0.85)"};border-radius:${tpl.radius};backdrop-filter:blur(${tpl.blur}px);color:#fff;box-shadow:${tpl.shadow};animation:${tpl.anim || "none"};">${tpl.svg}</div>
+            </div>
+            ${statusBadge}
+        `;
+    } else if (heActiveUiTarget === "popupPlayer") {
+        const tpl = HE_POPUP_TEMPLATES.find(x => x.id === activeId) || HE_POPUP_TEMPLATES[0];
+        stage.innerHTML = `
+            <div style="width:220px;padding:8px;background:rgba(15,23,42,0.55);border:${tpl.borderStyle} rgba(255,255,255,0.45);border-radius:${tpl.radius};backdrop-filter:blur(${tpl.blur}px);box-shadow:${tpl.shadow};">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:800;margin-bottom:6px;padding:0 4px;">
+                    <span>❐ ${isBN ? "পপআপ প্লেয়ার" : "Popup Player"}</span>
+                    <span>✕</span>
+                </div>
+                <div style="width:100%;height:68px;border-radius:8px;background:linear-gradient(135deg,#1e293b,#f59e0b);display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;">▶</div>
+            </div>
+            ${statusBadge}
+        `;
+    } else if (heActiveUiTarget === "backBtn") {
+        const tpl = HE_BACK_BTN_TEMPLATES.find(x => x.id === activeId) || HE_BACK_BTN_TEMPLATES[0];
+        stage.innerHTML = `
+            <div style="width:50px;height:50px;display:inline-flex;align-items:center;justify-content:center;background:var(--card-bg, rgba(255,255,255,0.16));border:${tpl.borderStyle} var(--accent, currentColor);color:var(--accent, #f59e0b);border-radius:${tpl.radius};backdrop-filter:blur(${tpl.blur}px);box-shadow:${tpl.shadow};">${tpl.svg}</div>
+            ${statusBadge}
+        `;
+    } else if (heActiveUiTarget === "closeBtn") {
+        const tpl = HE_CLOSE_BTN_TEMPLATES.find(x => x.id === activeId) || HE_CLOSE_BTN_TEMPLATES[0];
+        stage.innerHTML = `
+            <div style="width:50px;height:50px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg, rgba(244,114,182,0.3), rgba(251,146,60,0.3));border:${tpl.borderStyle} var(--accent, #fff);color:#fff;border-radius:${tpl.radius};backdrop-filter:blur(${tpl.blur}px);box-shadow:${tpl.shadow};">${tpl.svg}</div>
+            ${statusBadge}
+        `;
+    } else if (heActiveUiTarget === "navArrow") {
+        const tpl = HE_NAV_ARROW_TEMPLATES.find(x => x.id === activeId) || HE_NAV_ARROW_TEMPLATES[0];
+        const boxCss = tpl.finish === "floating"
+            ? "padding:8px;color:#fff;"
+            : `width:44px;height:44px;background:rgba(255,255,255,0.16);border:1.5px solid rgba(255,255,255,0.55);border-radius:${tpl.radius};backdrop-filter:blur(10px);color:#fff;`;
+        stage.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;width:220px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#0f172a,#312e81);">
+                <span style="display:inline-flex;align-items:center;justify-content:center;${boxCss}">${tpl.prevSvg}</span>
+                <span style="font-size:11px;opacity:0.75;color:#fff;">${isBN ? "ছবি প্রিভিউ" : "Photo"}</span>
+                <span style="display:inline-flex;align-items:center;justify-content:center;${boxCss}">${tpl.nextSvg}</span>
+            </div>
+            ${statusBadge}
+        `;
+    } else if (heActiveUiTarget === "photoMenuBtn") {
+        const tpl = HE_PHOTO_MENU_TEMPLATES.find(x => x.id === activeId) || HE_PHOTO_MENU_TEMPLATES[0];
+        stage.innerHTML = `
+            <div style="display:flex;align-items:center;gap:14px;">
+                <div style="width:46px;height:46px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg, rgba(244,114,182,0.3), rgba(251,146,60,0.3));border:${tpl.borderStyle} var(--accent, #fff);color:#fff;border-radius:${tpl.radius};backdrop-filter:blur(${tpl.blur}px);">${tpl.svg}</div>
+                <div style="width:130px;padding:8px 10px;background:var(--bg-color, rgba(15,23,42,0.8));border:2px solid var(--accent, #f59e0b);border-radius:${tpl.boxRadius};backdrop-filter:blur(${tpl.blur}px);font-size:11px;font-weight:700;">
+                    <div>${isBN ? "মেনু বক্স" : "Menu Box"}</div>
+                    <div style="font-size:9px;opacity:0.7;margin-top:2px;">Date · Audio · Save</div>
                 </div>
             </div>
-        `);
-    });
-    if (typeof currentFilter !== "undefined" && currentFilter !== "all" && typeof checkFilter === "function") {
-        gal.querySelectorAll(".gallery-item-wrapper").forEach(el => {
-            if (!checkFilter(el, currentFilter)) {
-                el.style.display = "none";
-                el.style.opacity = "0";
-                el.style.pointerEvents = "none";
-            }
-        });
-    }
-}
-const getHeShortKey = s => `${s.fbEmbed || s.ytId || ""}||${s.title || ""}`;
-const getHeBhKey = b => `${b.thumb || ""}||${b.caption || ""}`;
-const getHePhotoKey = p => `${p.img || ""}||${p.cap || ""}`;
-function toHeSafeKey(str) {
-    const s = String(str || "");
-    if (!s) return "k_empty";
-    try {
-        return "k_" + btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-    } catch (e) {
-        let h = 0;
-        for (let i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0;
-        return "k_h" + Math.abs(h);
-    }
-}
-function sanitizeHeKeyMap(obj) {
-    const out = {};
-    if (!obj || typeof obj !== "object") return out;
-    Object.keys(obj).forEach(k => {
-        const safe = /[.#$\[\]\/]/.test(k) ? toHeSafeKey(k) : k;
-        out[safe] = obj[k];
-    });
-    return out;
-}
-
-function toggleHePreview(type) {
-    const map = {
-        shorts: { box: "hePreviewShorts", btn: "admBtnPrevShorts" },
-        fullEp: { box: "hePreviewFullEp", btn: "admBtnPrevFullEp" },
-        baahubali: { box: "hePreviewBaahubali", btn: "admBtnPrevBh" },
-        gallery: { box: "hePreviewGallery", btn: "admBtnPrevGallery" }
-    };
-    const info = map[type];
-    if (!info) return;
-    const box = document.getElementById(info.box);
-    const btn = document.getElementById(info.btn);
-    if (!box) return;
-    const willOpen = !box.classList.contains("open");
-    box.classList.toggle("open", willOpen);
-    if (btn) btn.classList.toggle("active", willOpen);
-    if (willOpen) renderHePreviewGrid(type);
-}
-function openHeEditModal(type, idx) {
-    heCurrentEditTarget = { type, idx };
-    syncHeModalBranding();
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const titleEl = document.getElementById("heEditModalTitle");
-    const subEl = document.getElementById("heEditModalSub");
-    const thumbLbl = document.getElementById("heEditThumbLabel");
-    const titleLbl = document.getElementById("heEditTitleLabel");
-    const codeLbl = document.getElementById("heEditCodeLabel");
-    const thumbInp = document.getElementById("heEditThumbInput");
-    const titleInp = document.getElementById("heEditTitleInput");
-    const codeInp = document.getElementById("heEditCodeInput");
-   const songWrap = document.getElementById("heEditSongRangeWrap");
-    const startLbl = document.getElementById("heEditStartLabel");
-    const endLbl = document.getElementById("heEditEndLabel");
-    const startInp = document.getElementById("heEditSongStart");
-    const endInp = document.getElementById("heEditSongEnd");
-    if (startLbl) startLbl.textContent = isBN ? "শুরু (সেকেন্ড)" : "Start (Sec)";
-    if (endLbl) endLbl.textContent = isBN ? "শেষ (সেকেন্ড)" : "End (Sec)";
-    const newWrap = document.getElementById("heEditNewWrap");
-    const newInp = document.getElementById("heEditNewInput");
-    const newLbl = document.getElementById("heEditNewLabel");
-    const titleWrap = document.getElementById("heEditTitleWrap");
-    const thumbWrap = document.getElementById("heEditThumbWrap");
-    const codeWrap = document.getElementById("heEditCodeWrap");
-    const contentBtnWrap = document.getElementById("heEditContentBtnWrap");
-    const contentBtnSel = document.getElementById("heEditContentBtnSelect");
-    const contentBtnLbl = document.getElementById("heEditContentBtnLabel");
-    const singleTogglesWrap = document.getElementById("heEditSingleTogglesWrap");
-    const fsInp = document.getElementById("heEditFsInput");
-    const popInp = document.getElementById("heEditPopupInput");
-    const fsLbl = document.getElementById("heEditFsLabel");
-    const popLbl = document.getElementById("heEditPopupLabel");
-    const cancelBtn = document.getElementById("heEditCancelBtn");
-    const saveBtn = document.getElementById("heEditSaveBtn");
-
-    if (newLbl) newLbl.textContent = isBN ? "NEW ব্যাজ দেখান" : "Show 'NEW' Badge";
-    if (contentBtnLbl) contentBtnLbl.textContent = isBN ? "ছবিতে কনটেন্ট বাটন (ঐচ্ছিক)" : "Content Button on Photo (Optional)";
-    if (fsLbl) fsLbl.textContent = isBN ? "ফুলস্ক্রিন অনুমতি দিন" : "Allow Fullscreen";
-    if (popLbl) popLbl.textContent = isBN ? "পপআপ অনুমতি দিন" : "Allow Popup";
-    if (cancelBtn) cancelBtn.textContent = isBN ? "বাতিল" : "Cancel";
-    if (saveBtn) saveBtn.textContent = isBN ? "সেভ করুন" : "Save";
-    if (titleWrap) titleWrap.style.display = "block";
-    if (thumbWrap) thumbWrap.style.display = "block";
-    if (codeWrap) codeWrap.style.display = "block";
-    if (songWrap) songWrap.style.display = "none";
-    if (newWrap) newWrap.style.display = "none";
-    if (contentBtnWrap) contentBtnWrap.style.display = "none";
-    if (singleTogglesWrap) singleTogglesWrap.style.display = "none";
-    if (contentBtnSel && contentBtnSel.options && contentBtnSel.options.length >= 5) {
-        contentBtnSel.options[0].textContent = isBN ? "অটো (ডিফল্ট)" : "Auto (Default)";
-        contentBtnSel.options[1].textContent = isBN ? "কোনো বাটন নয় (লুকান)" : "None (Hide Button)";
-        contentBtnSel.options[2].textContent = isBN ? "সম্পূর্ণ পর্ব দেখুন" : "Watch Full Episode";
-        contentBtnSel.options[3].textContent = isBN ? "বাহুবলী 2D" : "Baahubali 2D";
-        contentBtnSel.options[4].textContent = isBN ? "রক সং" : "Rock Song";
-    }
-    if (type === "shorts") {
-        const it = originalFeedData[idx];
-        if (!it) return;
-      if (titleEl) titleEl.textContent = isBN ? "Reels ভিডিও এডিট" : "Edit Reels Video";
-        if (subEl) subEl.textContent = isBN ? "থাম্বনেল, ক্যাপশন বা Facebook Embed পরিবর্তন করুন" : "Update thumbnail, caption or Facebook embed";
-        if (thumbLbl) thumbLbl.textContent = isBN ? "থাম্বনেল ছবি লিংক" : "Thumbnail URL";
-        if (titleLbl) titleLbl.textContent = isBN ? "টাইটেল / ক্যাপশন" : "Title / Caption";
-        if (codeLbl) codeLbl.textContent = isBN ? "Facebook Embed কোড" : "Facebook Embed Code";
-        if (thumbInp) thumbInp.value = it.thumb || "";
-        if (titleInp) titleInp.value = it.title || "";
-        if (codeInp) codeInp.value = it.fbEmbed || "";
-        if (newWrap && newInp) { newWrap.style.display = "flex"; newInp.checked = !!it.isNew; }
-    } else if (type === "fullEp") {
-        const it = welcomeVideoData[idx];
-        if (!it) return;
-        if (titleEl) titleEl.textContent = isBN ? "ফুল এপিসোড এডিট" : "Edit Full Episode";
-        if (subEl) subEl.textContent = isBN ? "থাম্বনেল, ক্যাপশন বা Facebook Embed পরিবর্তন করুন" : "Update thumbnail, caption or Facebook embed";
-        if (thumbLbl) thumbLbl.textContent = isBN ? "থাম্বনেল ছবি লিংক" : "Thumbnail URL";
-        if (titleLbl) titleLbl.textContent = isBN ? "টাইটেল / ক্যাপশন" : "Title / Caption";
-        if (codeLbl) codeLbl.textContent = isBN ? "Facebook Embed কোড" : "Facebook Embed Code";
-        if (thumbInp) thumbInp.value = it.thumb || "";
-        if (titleInp) titleInp.value = it.title || "";
-        if (codeInp) codeInp.value = it.fbEmbed || "";
-        if (newWrap && newInp) { newWrap.style.display = "flex"; newInp.checked = !!it.isNew; }
-    } else if (type === "baahubali") {
-        const it = baahubaliFbShortsList[idx];
-        if (!it) return;
-        if (titleEl) titleEl.textContent = isBN ? "বাহুবলী শর্টস এডিট" : "Edit Baahubali Short";
-        if (subEl) subEl.textContent = isBN ? "থাম্বনেল, ক্যাপশন বা Facebook Embed পরিবর্তন করুন" : "Update thumbnail, caption or Facebook embed";
-        if (thumbLbl) thumbLbl.textContent = isBN ? "থাম্বনেল ছবি লিংক" : "Thumbnail URL";
-        if (titleLbl) titleLbl.textContent = isBN ? "ক্যাপশন" : "Caption";
-        if (codeLbl) codeLbl.textContent = isBN ? "Facebook Embed কোড" : "Facebook Embed Code";
-        if (thumbInp) thumbInp.value = it.thumb || "";
-        if (titleInp) titleInp.value = it.caption || "";
-        if (codeInp) codeInp.value = it.embedCode || "";
-    } else if (type === "gallery") {
-        const it = window.galleryItems[idx];
-        if (!it) return;
-        if (titleEl) titleEl.textContent = isBN ? "গ্যালারির ছবি ও গান এডিট" : "Edit Gallery Photo & Song";
-        if (subEl) subEl.textContent = isBN ? "ছবি, ক্যাপশন, গানের লিংক ও সময় পরিবর্তন করুন" : "Update photo, caption, song link & time range";
-        if (thumbLbl) thumbLbl.textContent = isBN ? "ছবির লিংক" : "Photo URL";
-        if (titleLbl) titleLbl.textContent = isBN ? "ক্যাপশন" : "Caption";
-        const galTabs = document.getElementById("heEditGallerySongSourceTabs");
-        if (galTabs) galTabs.style.display = "flex";
-        const isGalFb = (it.songSource === "fb" && it.fbEmbed) || (!it.ytId && !!it.fbEmbed);
-        selectHeEditGallerySongSource(isGalFb ? "fb" : "yt");
-        if (thumbInp) thumbInp.value = it.img || "";
-        if (titleInp) titleInp.value = it.cap || "";
-        if (codeInp) codeInp.value = isGalFb ? (it.fbEmbed || "") : (it.ytId || "");
-        if (songWrap && startInp && endInp) {
-            songWrap.style.display = "grid";
-            startInp.value = Number(it.start) || 0;
-            endInp.value = Number(it.end) || 0;
+            ${statusBadge}
+        `;
+    } else if (heActiveUiTarget === "photoCaption") {
+        const tpl = HE_PHOTO_CAPTION_TEMPLATES.find(x => x.id === activeId) || HE_PHOTO_CAPTION_TEMPLATES[0];
+        stage.innerHTML = `
+            <div style="padding:7px 16px;font-size:12px;font-weight:700;color:#fff;background:${tpl.bg};border:${tpl.border};${tpl.borderLeft ? "border-left:" + tpl.borderLeft + ";" : ""}${tpl.borderBottom ? "border-bottom:" + tpl.borderBottom + ";" : ""}border-radius:${tpl.radius};backdrop-filter:blur(${tpl.blur}px);box-shadow:${tpl.shadow};text-shadow:${tpl.textShadow};letter-spacing:${tpl.letterSpacing};">
+                ${isBN ? "হানি এন্টারটেইনমেন্ট — ক্যাপশন" : "Honey Entertainment — Caption"}
+            </div>
+            ${statusBadge}
+        `;
+    } else if (heActiveUiTarget === "swipeAnim") {
+        const tpl = HE_SWIPE_ANIM_TEMPLATES.find(x => x.id === activeId) || HE_SWIPE_ANIM_TEMPLATES[0];
+        stage.innerHTML = `
+            <div style="display:inline-flex;align-items:center;gap:8px;padding:7px 16px;border-radius:${tpl.radius};background:rgba(15,23,42,0.55);border:1.5px solid rgba(255,255,255,0.45);color:#fff;font-size:12px;font-weight:700;">
+                <span>${isBN ? "সোয়াইপ" : "Swipe"}</span>
+                <span style="display:inline-flex;align-items:center;animation:${tpl.animName} ${tpl.duration} ease-in-out infinite;">${tpl.svg}</span>
+            </div>
+            ${statusBadge}
+        `;
+    } else if (heActiveUiTarget === "homeHeadingIcon" || heActiveUiTarget === "homeHeadings") {
+        const tpl = HE_HOME_HEADING_ICON_TEMPLATES.find(x => x.id === activeId) || HE_HOME_HEADING_ICON_TEMPLATES[0];
+        stage.innerHTML = `
+            <div style="display:inline-flex;align-items:center;gap:10px;font-size:15px;font-weight:900;">
+                <span style="display:inline-flex;align-items:center;color:var(--accent, #f59e0b);animation:${tpl.anim};">${tpl.svg}</span>
+                <span>${isBN ? "রিলস ভিডিও :-" : "Reels Video :-"}</span>
+            </div>
+            ${statusBadge}
+        `;
+    } else if (heActiveUiTarget === "newBadge") {
+        const tpl = HE_NEW_BADGE_TEMPLATES.find(x => x.id === activeId) || HE_NEW_BADGE_TEMPLATES[0];
+        const col = getHeNewBadgeColorObj(hePendingNewBadgeColor || cur.colorId || "classic_red");
+        const pos = hePendingNewBadgePos || cur.position || "top-right";
+        const offset = tpl.inset ? "8px" : "0px";
+        const posCss = pos === "top-left" ? `top:${offset};left:${offset};`
+            : pos === "bottom-right" ? `bottom:${offset};right:${offset};`
+            : pos === "bottom-left" ? `bottom:${offset};left:${offset};`
+            : `top:${offset};right:${offset};`;
+        let rad = tpl.radius;
+        if (rad === "flush") {
+            rad = (pos === "top-left" || pos === "bottom-right") ? "14px 0 14px 0" : "0 14px 0 14px";
         }
-        const kwWrap = document.getElementById("heEditKeywordsWrap");
-        const kwInp = document.getElementById("heEditKeywordsInput");
-        const sk = toHeSafeKey(it._baseKey || getHePhotoKey(it));
-        const meta = (heLiveConfig.photoMeta && heLiveConfig.photoMeta[sk]) ? heLiveConfig.photoMeta[sk] : {};
-        if (kwWrap && kwInp) {
-            kwWrap.style.display = "block";
-            kwInp.value = it.keywords || meta.keywords || "";
-        }
-        if (contentBtnWrap && contentBtnSel) {
-            contentBtnWrap.style.display = "block";
-            contentBtnSel.value = it.contentBtn || meta.contentBtn || "";
-        }
-    } else if (type === "bhFull") {
-        if (titleEl) titleEl.textContent = isBN ? "বাহুবলী 2D ফুল এপিসোড এডিট" : "Edit Baahubali 2D Full Episode";
-        if (subEl) subEl.textContent = isBN ? "থাম্বনেল, Embed কোড এবং ফুলস্ক্রিন/পপআপ পরিবর্তন করুন" : "Update thumbnail, Facebook embed code & player toggles";
-        if (titleWrap) titleWrap.style.display = "none";
-        if (thumbLbl) thumbLbl.textContent = isBN ? "থাম্বনেল ছবি লিংক" : "Thumbnail URL";
-        if (codeLbl) codeLbl.textContent = isBN ? "Facebook Embed কোড (<iframe ...>)" : "Facebook Embed Code (<iframe ...>)";
-        if (thumbInp) thumbInp.value = BAAHUBALI_FULL_EPISODE_THUMB || "";
-        if (codeInp) codeInp.value = BAAHUBALI_FULL_EPISODE_EMBED_CODE || "";
-        if (singleTogglesWrap) {
-            singleTogglesWrap.style.display = "flex";
-            if (fsInp) fsInp.checked = heLiveConfig.bhFullFullscreenEnabled !== false;
-            if (popInp) popInp.checked = heLiveConfig.bhFullPopupEnabled !== false;
-        }
-    } else if (type === "rockSong") {
-        const vList = getHeRockVideosList();
-        const rIdx = (typeof idx === "number" && idx >= 0 && idx < vList.length) ? idx : 0;
-        const rItem = vList[rIdx] || { thumb: ROCK_SONG_THUMB, embed: ROCK_SONG_EMBED_CODE, labelEn: "Rock Song", labelBn: "রক সং", allowFs: Boolean(heLiveConfig.rockFullscreenEnabled), allowPopup: Boolean(heLiveConfig.rockPopupEnabled), isNew: Boolean(heLiveConfig.rockIsNew) };
-        if (titleEl) titleEl.textContent = isBN ? "কমিক রক সং এডিট" : "Edit Comic Rock Song";
-        if (subEl) subEl.textContent = isBN ? "টাইটেল, থাম্বনেল, Embed কোড ও ব্যাজ পরিবর্তন করুন" : "Update label, thumbnail, Facebook embed & badges";
-        if (titleWrap) titleWrap.style.display = "block";
-        if (titleLbl) titleLbl.textContent = isBN ? "পিল লেবেল (উপরের বাম কোণা)" : "Top-Left Pill Label";
-        if (thumbLbl) thumbLbl.textContent = isBN ? "থাম্বনেল ছবি লিংক" : "Thumbnail URL";
-        if (codeLbl) codeLbl.textContent = isBN ? "Facebook Embed কোড (<iframe ...>)" : "Facebook Embed Code (<iframe ...>)";
-        if (titleInp) titleInp.value = isBN ? (rItem.labelBn || rItem.labelEn || "রক সং") : (rItem.labelEn || rItem.labelBn || "Rock Song");
-        if (thumbInp) thumbInp.value = rItem.thumb || "";
-        if (codeInp) codeInp.value = rItem.embed || "";
-        if (singleTogglesWrap) {
-            singleTogglesWrap.style.display = "flex";
-            if (fsInp) fsInp.checked = Boolean(rItem.allowFs);
-            if (popInp) popInp.checked = Boolean(rItem.allowPopup);
-        }
-        if (newWrap && newInp) {
-            newWrap.style.display = "flex";
-            newInp.checked = Boolean(rItem.isNew);
-        }
-    }
-    if (type !== "gallery") {
-        const galTabs = document.getElementById("heEditGallerySongSourceTabs");
-        if (galTabs) galTabs.style.display = "none";
-        /* v3.18: search keywords can be edited for every item type */
-        const kwWrap = document.getElementById("heEditKeywordsWrap");
-        const kwInp = document.getElementById("heEditKeywordsInput");
-        let curKw318 = "";
-        try {
-            if (type === "shorts") curKw318 = (originalFeedData[idx] || {}).keywords || "";
-            else if (type === "fullEp") curKw318 = (welcomeVideoData[idx] || {}).keywords || "";
-            else if (type === "baahubali") curKw318 = (baahubaliFbShortsList[idx] || {}).keywords || "";
-            else if (type === "bhFull") curKw318 = (heLiveConfig.customTitles && heLiveConfig.customTitles.bhFullKeywords) || "";
-            else if (type === "rockSong") { const rl = getHeRockVideosList(); curKw318 = (rl[idx] || rl[0] || {}).keywords || ""; }
-        } catch (e) {}
-        if (kwWrap && kwInp) { kwWrap.style.display = "block"; kwInp.value = curKw318; }
-        if (typeof heRefreshAdmin318Texts === "function") heRefreshAdmin318Texts();
-    }
-    const modal = document.getElementById("heEditItemModal");
-    if (modal) modal.classList.add("active");
-}
-
-function closeHeEditModal() {
-    const modal = document.getElementById("heEditItemModal");
-    if (modal) modal.classList.remove("active");
-}
-function submitHeEditModal() {
-    if (!heCurrentEditTarget) return;
-    const { type, idx } = heCurrentEditTarget;
-    const thumbVal = (document.getElementById("heEditThumbInput")?.value || "").trim();
-    const titleVal = (document.getElementById("heEditTitleInput")?.value || "").trim();
-    const codeVal = (document.getElementById("heEditCodeInput")?.value || "").trim();
-    const startVal = Number(document.getElementById("heEditSongStart")?.value) || 0;
-    const endVal = Number(document.getElementById("heEditSongEnd")?.value) || 0;
-    const isNewVal = !!document.getElementById("heEditNewInput")?.checked;
-    const contentBtnVal = (document.getElementById("heEditContentBtnSelect")?.value || "").trim();
-    const kwVal318 = (typeof heNormalizeKeywords318 === "function") ? heNormalizeKeywords318(document.getElementById("heEditKeywordsInput")?.value || "") : (document.getElementById("heEditKeywordsInput")?.value || "").trim();
-    const fsToggleVal = !!document.getElementById("heEditFsInput")?.checked;
-    const popToggleVal = !!document.getElementById("heEditPopupInput")?.checked;
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    closeHeEditModal();
-    requestHeActionWithConfirm(async () => {
-        let logCat = "General";
-        let logTitle = titleVal || "Edited Item";
-        let logDetails = "Item updated";
-        let logPreviewImg = thumbVal || "";
-        let logExtra = {};
-
-        if (type === "shorts") {
-            const item = originalFeedData[idx];
-            if (!item) return;
-            const patch = {
-                thumb: thumbVal || item.thumb,
-                title: titleVal || item.title,
-                fbEmbed: codeVal || item.fbEmbed || "",
-                isNew: isNewVal,
-                keywords: kwVal318
-            };
-            if (typeof item._addedIdx === "number" && heLiveConfig.addedShorts[item._addedIdx]) {
-                heOrderRekey("shortsOrder", heShortOrderKey(item), heShortOrderKey(Object.assign({}, item, patch))); Object.assign(heLiveConfig.addedShorts[item._addedIdx], patch);
-            } else {
-                const rawKey = item._baseKey || getHeShortKey(item);
-                const key = toHeSafeKey(rawKey);
-                if (!heLiveConfig.editedShorts) heLiveConfig.editedShorts = {};
-                heLiveConfig.editedShorts[key] = patch;
-            }
-            const ch = [];
-            const editDiffs = [];
-            if ((item.title || "") !== (patch.title || "")) {
-                ch.push(`Title: "${item.title || ""}" → "${patch.title || ""}"`);
-                editDiffs.push({ label: isBN ? "টাইটেল" : "Title", before: item.title || "—", after: patch.title || "—" });
-            }
-            if ((item.thumb || "") !== (patch.thumb || "")) {
-                ch.push("Thumbnail updated");
-                editDiffs.push({ label: isBN ? "থাম্বনেইল" : "Thumbnail", before: isBN ? "আগের ছবি" : "Previous image", after: isBN ? "নতুন ছবি" : "New image" });
-            }
-            if ((item.fbEmbed || "") !== (patch.fbEmbed || "")) {
-                ch.push("Video embed updated");
-                editDiffs.push({ label: isBN ? "ভিডিও এম্বেড" : "Video Embed", before: item.fbEmbed ? (isBN ? "আগের এম্বেড" : "Previous embed") : "—", after: patch.fbEmbed ? (isBN ? "নতুন এম্বেড" : "Updated embed") : "—" });
-            }
-            if (!!item.isNew !== !!patch.isNew) {
-                ch.push(`NEW badge: ${patch.isNew ? "ON" : "OFF"}`);
-                editDiffs.push({ label: "NEW Badge", before: item.isNew ? "ON" : "OFF", after: patch.isNew ? "ON" : "OFF" });
-            }
-            logCat = "Reels Video";
-            logTitle = patch.title || "Reels Video";
-            logDetails = ch.length ? ch.join(" | ") : "Updated Reels video details";
-            logPreviewImg = patch.thumb || "";
-            logExtra = {
-                previewImg: logPreviewImg,
-                beforeImg: (item.thumb || "") !== (patch.thumb || "") ? (item.thumb || "") : "",
-                afterImg: (item.thumb || "") !== (patch.thumb || "") ? (patch.thumb || "") : "",
-                editDiffs: editDiffs,
-                videoEmbed: patch.fbEmbed || "",
-                videoType: patch.fbEmbed ? "facebook" : (item.ytId ? "youtube" : ""),
-                videoId: item.ytId || ""
-            };
-        } else if (type === "fullEp") {
-            const item = welcomeVideoData[idx];
-            if (!item) return;
-            const prevThumb = (typeof getWelcomeThumb === "function") ? getWelcomeThumb(item) : (item.thumb || "");
-            const patch = {
-                thumb: thumbVal || item.thumb || "",
-                title: titleVal,
-                fbEmbed: codeVal || item.fbEmbed || "",
-                type: (codeVal || item.fbEmbed) ? "facebook" : item.type,
-                isNew: isNewVal,
-                keywords: kwVal318
-            };
-            if (typeof item._addedIdx === "number" && heLiveConfig.addedFullEpisodes[item._addedIdx]) {
-                Object.assign(heLiveConfig.addedFullEpisodes[item._addedIdx], patch);
-            } else {
-                if (!heLiveConfig.editedFullEpisodes) heLiveConfig.editedFullEpisodes = {};
-                heLiveConfig.editedFullEpisodes[item.id] = patch;
-                if (!heLiveConfig.fullEpNewOverrides) heLiveConfig.fullEpNewOverrides = {};
-                heLiveConfig.fullEpNewOverrides[item.id] = isNewVal;
-            }
-            const nextThumb = patch.thumb || prevThumb;
-            const ch = [];
-            const editDiffs = [];
-            if ((item.title || "") !== (patch.title || "")) {
-                ch.push(`Title: "${item.title || ""}" → "${patch.title || ""}"`);
-                editDiffs.push({ label: isBN ? "টাইটেল" : "Title", before: item.title || "—", after: patch.title || "—" });
-            }
-            if ((item.thumb || "") !== (patch.thumb || "")) {
-                ch.push("Thumbnail updated");
-                editDiffs.push({ label: isBN ? "থাম্বনেইল" : "Thumbnail", before: isBN ? "আগের ছবি" : "Previous image", after: isBN ? "নতুন ছবি" : "New image" });
-            }
-            if ((item.fbEmbed || "") !== (patch.fbEmbed || "")) {
-                ch.push("Video embed updated");
-                editDiffs.push({ label: isBN ? "ভিডিও এম্বেড" : "Video Embed", before: item.fbEmbed ? (isBN ? "আগের এম্বেড" : "Previous embed") : "—", after: patch.fbEmbed ? (isBN ? "নতুন এম্বেড" : "Updated embed") : "—" });
-            }
-            if (!!item.isNew !== !!patch.isNew) {
-                ch.push(`NEW badge: ${patch.isNew ? "ON" : "OFF"}`);
-                editDiffs.push({ label: "NEW Badge", before: item.isNew ? "ON" : "OFF", after: patch.isNew ? "ON" : "OFF" });
-            }
-            logCat = "Full Episodes";
-            logTitle = patch.title || item.id || "Full Episode";
-            logDetails = ch.length ? ch.join(" | ") : "Updated Full Episode details";
-            logPreviewImg = nextThumb || "";
-            logExtra = {
-                previewImg: logPreviewImg,
-                beforeImg: (prevThumb && nextThumb && prevThumb !== nextThumb) ? prevThumb : "",
-                afterImg: (prevThumb && nextThumb && prevThumb !== nextThumb) ? nextThumb : "",
-                editDiffs: editDiffs,
-                videoEmbed: patch.fbEmbed || "",
-                videoType: patch.fbEmbed ? "facebook" : (item.type === "youtube" ? "youtube" : ""),
-                videoId: (item.type !== "facebook" ? item.id : "")
-            };
-        } else if (type === "baahubali") {
-            const item = baahubaliFbShortsList[idx];
-            if (!item) return;
-            const patch = {
-                thumb: thumbVal || item.thumb,
-                caption: titleVal || item.caption,
-                embedCode: codeVal || item.embedCode || "",
-                keywords: kwVal318
-            };
-            if (typeof item._addedIdx === "number" && heLiveConfig.addedBaahubaliShorts[item._addedIdx]) {
-                heOrderRekey("baahubaliOrder", heBhOrderKey(item), heBhOrderKey(Object.assign({}, item, patch))); Object.assign(heLiveConfig.addedBaahubaliShorts[item._addedIdx], patch);
-            } else {
-                const rawKey = item._baseKey || getHeBhKey(item);
-                const key = toHeSafeKey(rawKey);
-                if (!heLiveConfig.editedBaahubaliShorts) heLiveConfig.editedBaahubaliShorts = {};
-                heLiveConfig.editedBaahubaliShorts[key] = patch;
-            }
-            const ch = [];
-            const editDiffs = [];
-            if ((item.caption || "") !== (patch.caption || "")) {
-                ch.push(`Caption: "${item.caption || ""}" → "${patch.caption || ""}"`);
-                editDiffs.push({ label: isBN ? "ক্যাপশন" : "Caption", before: item.caption || "—", after: patch.caption || "—" });
-            }
-            if ((item.thumb || "") !== (patch.thumb || "")) {
-                ch.push("Thumbnail updated");
-                editDiffs.push({ label: isBN ? "থাম্বনেইল" : "Thumbnail", before: isBN ? "আগের ছবি" : "Previous image", after: isBN ? "নতুন ছবি" : "New image" });
-            }
-            if ((item.embedCode || "") !== (patch.embedCode || "")) {
-                ch.push("Video embed updated");
-                editDiffs.push({ label: isBN ? "ভিডিও এম্বেড" : "Video Embed", before: item.embedCode ? (isBN ? "আগের এম্বেড" : "Previous embed") : "—", after: patch.embedCode ? (isBN ? "নতুন এম্বেড" : "Updated embed") : "—" });
-            }
-            logCat = "Baahubali 2D";
-            logTitle = patch.caption || "Baahubali 2D";
-            logDetails = ch.length ? ch.join(" | ") : "Updated Baahubali 2D video";
-            logPreviewImg = patch.thumb || "";
-            logExtra = {
-                previewImg: logPreviewImg,
-                beforeImg: (item.thumb || "") !== (patch.thumb || "") ? (item.thumb || "") : "",
-                afterImg: (item.thumb || "") !== (patch.thumb || "") ? (patch.thumb || "") : "",
-                editDiffs: editDiffs,
-                videoEmbed: patch.embedCode || "",
-                videoType: "facebook"
-            };
-        } else if (type === "gallery") {
-            const item = window.galleryItems[idx];
-            if (!item) return;
-            const isGalFbEdit = (heEditGallerySongSource === "fb");
-            const parsedYt = (!isGalFbEdit && codeVal) ? ((typeof extractYtIdSmart === "function") ? (extractYtIdSmart(codeVal) || codeVal) : codeVal) : "";
-            const parsedFb = (isGalFbEdit && codeVal) ? codeVal : "";
-            const kwVal = kwVal318;
-            const patch = {
-                img: thumbVal || item.img,
-                cap: titleVal,
-                songSource: isGalFbEdit ? "fb" : "yt",
-                ytId: parsedYt,
-                fbEmbed: parsedFb,
-                start: startVal,
-                end: endVal,
-                keywords: kwVal,
-                contentBtn: contentBtnVal
-            };
-            if (typeof item._addedIdx === "number" && heLiveConfig.addedPhotos[item._addedIdx]) {
-                Object.assign(heLiveConfig.addedPhotos[item._addedIdx], patch);
-            } else {
-                const rawKey = item._baseKey || getHePhotoKey(item);
-                const key = toHeSafeKey(rawKey);
-                if (!heLiveConfig.editedPhotos) heLiveConfig.editedPhotos = {};
-                heLiveConfig.editedPhotos[key] = patch;
-                if (rawKey !== key && heLiveConfig.editedPhotos[rawKey]) delete heLiveConfig.editedPhotos[rawKey];
-            }
-            const ch = [];
-            const editDiffs = [];
-            if ((item.cap || "") !== (patch.cap || "")) {
-                ch.push(`Caption: "${item.cap || ""}" → "${patch.cap || ""}"`);
-                editDiffs.push({ label: isBN ? "ক্যাপশন" : "Caption", before: item.cap || "—", after: patch.cap || "—" });
-            }
-            if ((item.img || "") !== (patch.img || "")) {
-                ch.push("Photo URL updated");
-                editDiffs.push({ label: isBN ? "ছবি" : "Photo", before: isBN ? "আগের ছবি" : "Previous photo", after: isBN ? "নতুন ছবি" : "New photo" });
-            }
-            if ((item.ytId || "") !== (patch.ytId || "") || Number(item.start || 0) !== Number(startVal) || Number(item.end || 0) !== Number(endVal)) {
-                ch.push(`Song: ${parsedYt || "none"} (${startVal}s–${endVal}s)`);
-                editDiffs.push({ label: isBN ? "গান (Song)" : "Song", before: `${item.ytId || "none"} (${item.start || 0}s–${item.end || 0}s)`, after: `${parsedYt || "none"} (${startVal}s–${endVal}s)` });
-            }
-            const skMeta = toHeSafeKey(item._baseKey || getHePhotoKey(item));
-            const oldMetaKw = (heLiveConfig.photoMeta && heLiveConfig.photoMeta[skMeta] && heLiveConfig.photoMeta[skMeta].keywords) || "";
-            const oldKw = (item.keywords !== undefined && item.keywords !== null && String(item.keywords).trim() !== "") ? String(item.keywords) : oldMetaKw;
-            const kwDiff = (typeof buildHeKeywordDiff === "function") ? buildHeKeywordDiff(oldKw, kwVal) : null;
-            if (oldKw.trim() !== (kwVal || "").trim()) {
-                ch.push(`Keywords: ${kwDiff ? kwDiff.after.length : 0} total`);
-                editDiffs.push({ label: isBN ? "কিওয়ার্ড (সম্পূর্ণ)" : "Keywords (Full)", before: oldKw || "—", after: kwVal || "—" });
-            }
-            logCat = "Gallery";
-            logTitle = patch.cap || "Gallery Photo";
-            logDetails = ch.length ? ch.join(" | ") : "Updated Gallery photo details";
-            logPreviewImg = patch.img || "";
-            logExtra = {
-                previewImg: logPreviewImg,
-                beforeImg: (item.img || "") !== (patch.img || "") ? (item.img || "") : "",
-                afterImg: (item.img || "") !== (patch.img || "") ? (patch.img || "") : "",
-                editDiffs: editDiffs,
-                keywords: kwVal,
-                keywordDiff: kwDiff
-            };
-        } else if (type === "bhFull") {
-            const nextThumb = thumbVal || BAAHUBALI_FULL_EPISODE_THUMB;
-            const nextEmbed = codeVal || BAAHUBALI_FULL_EPISODE_EMBED_CODE;
-            heLiveConfig.baahubaliFullThumb = nextThumb;
-            heLiveConfig.baahubaliFullEmbed = nextEmbed;
-            if (!heLiveConfig.customTitles || typeof heLiveConfig.customTitles !== "object") heLiveConfig.customTitles = {};
-            heLiveConfig.customTitles.bhFullKeywords = kwVal318;
-            heLiveConfig.bhFullFullscreenEnabled = fsToggleVal;
-            heLiveConfig.bhFullPopupEnabled = popToggleVal;
-            BAAHUBALI_FULL_EPISODE_THUMB = nextThumb;
-            BAAHUBALI_FULL_EPISODE_EMBED_CODE = nextEmbed;
-            logCat = "Baahubali Full Episode";
-            logTitle = "Baahubali 2D Full Episode";
-            logDetails = "Updated Baahubali 2D Full Episode via Edit modal";
-            logPreviewImg = nextThumb;
-            logExtra = { previewImg: nextThumb, videoEmbed: nextEmbed, videoType: "facebook" };
-        } else if (type === "rockSong") {
-            const vList = getHeRockVideosList().map(x => Object.assign({}, x));
-            const rIdx = (typeof idx === "number" && idx >= 0 && idx < vList.length) ? idx : 0;
-            const cur = vList[rIdx] || { id: 'rock_' + Date.now() };
-            const nextThumb = thumbVal || cur.thumb || ROCK_SONG_THUMB;
-            const nextEmbed = codeVal || cur.embed || ROCK_SONG_EMBED_CODE;
-            const nextLblEn = !isBN ? (titleVal || cur.labelEn || "Rock Song") : (cur.labelEn || titleVal || "Rock Song");
-            const nextLblBn = isBN ? (titleVal || cur.labelBn || "রক সং") : (cur.labelBn || titleVal || "রক সং");
-            vList[rIdx] = Object.assign({}, cur, {
-                thumb: nextThumb,
-                embed: nextEmbed,
-                labelEn: nextLblEn,
-                labelBn: nextLblBn,
-                allowFs: fsToggleVal,
-                allowPopup: popToggleVal,
-                isNew: isNewVal,
-                keywords: kwVal318
-            });
-            heLiveConfig.rockVideos = vList;
-            if (rIdx === 0) {
-                heLiveConfig.rockSongThumb = nextThumb;
-                heLiveConfig.rockSongEmbed = nextEmbed;
-                heLiveConfig.rockFullscreenEnabled = fsToggleVal;
-                heLiveConfig.rockPopupEnabled = popToggleVal;
-                heLiveConfig.rockIsNew = isNewVal;
-                ROCK_SONG_THUMB = nextThumb;
-                ROCK_SONG_EMBED_CODE = nextEmbed;
-            }
-            logCat = "Rock Song";
-            logTitle = nextLblEn || "Comic Rock Song";
-            logDetails = "Updated Rock Song via Edit modal";
-            logPreviewImg = nextThumb;
-            logExtra = { previewImg: nextThumb, videoEmbed: nextEmbed, videoType: "facebook" };
-        }
-        if (type !== "gallery" && kwVal318) {
-            logDetails += " | Keywords: " + kwVal318;
-            logExtra.keywords = kwVal318;
-        }
-        if (typeof logHeActivity === "function") {
-            logHeActivity("Edit", logCat, logTitle, logDetails, logExtra);
-        }
-        applyHeLiveConfigToSite(heLiveConfig);
-        populateAdminControls();
-        if (typeof applyHeDynamicFilterBar === "function") applyHeDynamicFilterBar();
-    if (typeof applyHeDualButtonStyle === "function") applyHeDualButtonStyle();
-    if (typeof applyHeUiStylesToSite === "function") applyHeUiStylesToSite();
-        refreshOpenHePreviews();
-        const ok = await saveHeLiveConfig();
-        showHeAdminFeedback(ok ? (isBN ? "✅ পরিবর্তন সফলভাবে সেভ হয়েছে!" : "✅ Changes saved successfully!") : getHeAdminLang().syncFail, ok);
-    }, "edit");
-}
-function admEditShortVideo(idx) { openHeEditModal("shorts", idx); }
-function admEditFullEpisode(idx) { openHeEditModal("fullEp", idx); }
-function admEditBaahubaliShort(idx) { openHeEditModal("baahubali", idx); }
-function admEditGalleryPhoto(idx) { openHeEditModal("gallery", idx); }
-const heSelectModeState = { shorts: false, fullEp: false, baahubali: false, gallery: false };
-const heSelectedIndices = { shorts: new Set(), fullEp: new Set(), baahubali: new Set(), gallery: new Set() };
-
-function toggleHeSelectMode(type) {
-    heSelectModeState[type] = !heSelectModeState[type];
-    if (!heSelectModeState[type]) heSelectedIndices[type].clear();
-    renderHePreviewGrid(type);
-}
-function toggleHeItemSelect(type, idx) {
-    if (!heSelectModeState[type]) return;
-    if (heSelectedIndices[type].has(idx)) heSelectedIndices[type].delete(idx);
-    else heSelectedIndices[type].add(idx);
-    const boxMap = { shorts: "hePreviewShorts", fullEp: "hePreviewFullEp", baahubali: "hePreviewBaahubali", gallery: "hePreviewGallery" };
-    const box = document.getElementById(boxMap[type]);
-    const grid = box ? box.querySelector(".he-preview-grid") : null;
-    const prevScroll = grid ? grid.scrollTop : 0;
-    renderHePreviewGrid(type);
-    const newGrid = box ? box.querySelector(".he-preview-grid") : null;
-    if (newGrid) newGrid.scrollTop = prevScroll;
-}
-function toggleHeSelectAll(type) {
-    let total = 0;
-    if (type === "shorts" && typeof originalFeedData !== "undefined") total = originalFeedData.length;
-    else if (type === "fullEp" && typeof welcomeVideoData !== "undefined") total = welcomeVideoData.length;
-    else if (type === "baahubali" && typeof baahubaliFbShortsList !== "undefined") total = baahubaliFbShortsList.length;
-    else if (type === "gallery" && window.galleryItems) total = window.galleryItems.length;
-    if (!total) return;
-    heSelectModeState[type] = true;
-    if (heSelectedIndices[type].size === total) {
-        heSelectedIndices[type].clear();
+        const clipCss = tpl.clip ? `clip-path:${tpl.clip};` : "";
+        const sizeCss = (tpl.minW && tpl.minW !== "0") ? `min-width:${tpl.minW};min-height:${tpl.minH};` : "";
+        stage.innerHTML = `
+            <div style="position:relative;width:230px;height:126px;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#0f172a,#1e293b,#312e81);border:1px solid rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;">
+                <span style="opacity:0.7;">▶ ${isBN ? "ভিডিও প্রিভিউ" : "Video Card"}</span>
+                <div style="position:absolute;${posCss}display:inline-flex;align-items:center;justify-content:center;padding:${tpl.pad};${sizeCss}background:${col.bg};background-size:200% auto;color:${col.color};border-radius:${rad};${clipCss}filter:drop-shadow(0 3px 8px ${col.glow});font-size:10px;font-weight:900;letter-spacing:0.8px;line-height:1;animation:${tpl.anim};">${isBN ? "নতুন" : "NEW"}</div>
+            </div>
+            ${statusBadge}
+        `;
     } else {
-        for (let i = 0; i < total; i++) heSelectedIndices[type].add(i);
+        const tpl = HE_MENU_THANK_TEMPLATES.find(x => x.id === activeId) || HE_MENU_THANK_TEMPLATES[0];
+        stage.innerHTML = `
+            <div style="padding:10px 18px;font-size:12px;font-weight:700;background:rgba(255,255,255,0.12);border:${tpl.borderStyle} currentColor;border-radius:${tpl.radius};backdrop-filter:blur(${tpl.blur}px);${tpl.extra || ""}">
+                ${isBN ? "💖 ধন্যবাদ বার প্রিভিউ" : "💖 Thank You Bar Preview"}
+            </div>
+            ${statusBadge}
+        `;
     }
-    renderHePreviewGrid(type);
 }
-function heDeleteSelectedItems(type) {
-    const indices = Array.from(heSelectedIndices[type] || []).sort((a, b) => b - a);
-    heOrderSafeBulkIndices(type, indices);
-    if (!indices.length) return;
-    requestHeDeleteWithConfirm(async () => {
-        const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-        const fullEpAddedToRemove = new Set();
-        const fullEpIdsToRemove = new Set();
-        const deletedThumbs = [];
-        const deletedTitles = [];
-        indices.forEach(idx => {
-            if (type === "shorts") {
-                const item = originalFeedData[idx];
-                if (!item) return;
-                if (item.thumb) deletedThumbs.push(item.thumb);
-                deletedTitles.push(item.title || item.ytId || "Reels Video");
-                moveItemToHeRecycleBin("shorts", item);
-                if (typeof item._addedIdx === "number") heLiveConfig.addedShorts.splice(item._addedIdx, 1);
-                else {
-                    const key = item._baseKey || getHeShortKey(item);
-                    if (!heLiveConfig.deletedShorts) heLiveConfig.deletedShorts = [];
-                    if (!heLiveConfig.deletedShorts.includes(key)) heLiveConfig.deletedShorts.push(key);
-                }
-            } else if (type === "fullEp") {
-                const item = welcomeVideoData[idx];
-                if (!item) return;
-                const t = (typeof getWelcomeThumb === "function") ? getWelcomeThumb(item) : (item.thumb || "");
-                if (t) deletedThumbs.push(t);
-                deletedTitles.push(item.title || item.id || "Full Episode");
-                moveItemToHeRecycleBin("fullEp", item);
-                if (typeof item._addedIdx === "number") fullEpAddedToRemove.add(item._addedIdx);
-                if (item.id) fullEpIdsToRemove.add(item.id);
-                if (!heLiveConfig.deletedFullEpisodes) heLiveConfig.deletedFullEpisodes = [];
-                if (item.id && HE_BASE_FULL_EPS.some(v => v.id === item.id) && !heLiveConfig.deletedFullEpisodes.includes(item.id)) {
-                    heLiveConfig.deletedFullEpisodes.push(item.id);
-                }
-            } else if (type === "baahubali") {
-                const item = baahubaliFbShortsList[idx];
-                if (!item) return;
-                if (item.thumb) deletedThumbs.push(item.thumb);
-                deletedTitles.push(item.caption || "Baahubali 2D");
-                moveItemToHeRecycleBin("baahubali", item);
-                if (typeof item._addedIdx === "number") heLiveConfig.addedBaahubaliShorts.splice(item._addedIdx, 1);
-                else {
-                    const key = item._baseKey || getHeBhKey(item);
-                    if (!heLiveConfig.deletedBaahubaliShorts) heLiveConfig.deletedBaahubaliShorts = [];
-                    if (!heLiveConfig.deletedBaahubaliShorts.includes(key)) heLiveConfig.deletedBaahubaliShorts.push(key);
-                }
-            } else if (type === "gallery") {
-                const item = window.galleryItems[idx];
-                if (!item) return;
-                if (item.img) deletedThumbs.push(item.img);
-                deletedTitles.push(item.cap || "Gallery Photo");
-                moveItemToHeRecycleBin("gallery", item);
-                if (typeof item._addedIdx === "number") heLiveConfig.addedPhotos.splice(item._addedIdx, 1);
-                else {
-                    const key = item._baseKey || getHePhotoKey(item);
-                    if (!heLiveConfig.deletedPhotos) heLiveConfig.deletedPhotos = [];
-                    if (!heLiveConfig.deletedPhotos.includes(key)) heLiveConfig.deletedPhotos.push(key);
-                }
-            }
-        });
-        if (type === "fullEp") {
-            heLiveConfig.addedFullEpisodes = (heLiveConfig.addedFullEpisodes || []).filter((v, aIdx) => !fullEpAddedToRemove.has(aIdx) && (!v.id || !fullEpIdsToRemove.has(v.id)));
-        }
-        const catMap = { shorts: "Reels Video", fullEp: "Full Episodes", baahubali: "Baahubali 2D", gallery: "Gallery" };
-        logHeActivity(
-            "Bulk → Recycle Bin",
-            catMap[type] || type,
-            `${indices.length} items (${deletedTitles.slice(0, 3).join(", ")}${deletedTitles.length > 3 ? "..." : ""})`,
-            "Moved to Recycle Bin",
-            { previewImg: deletedThumbs[0] || "", previewImgs: deletedThumbs.slice(0, 6) }
-        );
-        heSelectedIndices[type].clear();
-        heSelectModeState[type] = false;
-        applyHeLiveConfigToSite(heLiveConfig);
-        populateAdminControls();
-        refreshOpenHePreviews();
-        const ok = await saveHeLiveConfig();
-        showHeAdminFeedback(ok ? (isBN ? `✅ ${indices.length}টি আইটেম রিসাইকেল বিনে পাঠানো হয়েছে!` : `✅ ${indices.length} items moved to Recycle Bin!`) : getHeAdminLang().syncFail, ok);
-    });
-}
-function renderHePreviewGrid(type) {
+
+function renderHeUiStylesPanel() {
+    const grid = document.getElementById("heUiTemplatesGrid");
+    const okBtn = document.getElementById("heBtnApplyUiOk");
+    const lbl = document.getElementById("heUiPendingLabel");
+    const ui = (heLiveConfig && heLiveConfig.uiStyles) ? heLiveConfig.uiStyles : {};
+    const cur = ui[heActiveUiTarget] || {};
+    const list = getHeUiTemplateListForTarget(heActiveUiTarget);
     const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const boxMap = { shorts: "hePreviewShorts", fullEp: "hePreviewFullEp", baahubali: "hePreviewBaahubali", gallery: "hePreviewGallery" };
-    const box = document.getElementById(boxMap[type]);
-    if (!box) return;
-    let items = [];
-    if (type === "shorts" && typeof originalFeedData !== "undefined") {
-        items = originalFeedData.map((s, idx) => ({ thumb: s.thumb, label: s.title || (s.fbEmbed ? "Facebook Short" : s.ytId), editFn: `admEditShortVideo(${idx})`, delFn: `admDeleteShortVideo(${idx})` }));
-    } else if (type === "fullEp" && typeof welcomeVideoData !== "undefined") {
-        items = welcomeVideoData.map((v, idx) => ({
-            thumb: (typeof getWelcomeThumb === "function") ? getWelcomeThumb(v) : (v.thumb || ""),
-            label: `#${idx + 1} — ${v.title ? v.title.substring(0, 20) : ((v.type === "facebook" || v.fbEmbed) ? "Facebook Video" : v.id)}`,
-            editFn: `admEditFullEpisode(${idx})`,
-            delFn: `admDeleteFullEpisode(${idx})`
-        }));
-    } else if (type === "baahubali" && typeof baahubaliFbShortsList !== "undefined") {
-        items = baahubaliFbShortsList.map((b, idx) => ({ thumb: b.thumb, label: b.caption || `Part ${idx + 1}`, editFn: `admEditBaahubaliShort(${idx})`, delFn: `admDeleteBaahubaliShort(${idx})` }));
-    } else if (type === "gallery" && window.galleryItems) {
-        items = window.galleryItems.map((p, idx) => ({ thumb: p.img, label: p.cap || `Photo #${idx + 1}`, editFn: `admEditGalleryPhoto(${idx})`, delFn: `admDeleteGalleryPhoto(${idx})` }));
+    if (grid) {
+        grid.innerHTML = list.map((p, idx) => {
+            const isSel = hePendingUiTplId === p.id;
+            const isApp = cur.templateId === p.id;
+            let iconHtml = `<span class="he-tpl-shape-mini" style="border-radius:${p.radius || "16px"};border:${p.borderStyle || "1px solid"} currentColor;${p.clip ? "clip-path:" + p.clip + ";" : ""}"></span>`;
+            if (heActiveUiTarget === "searchBar" && p.icon) iconHtml = `<span class="he-tpl-mini-icon">${HE_SEARCH_ICON_SVGS[p.icon] || ""}</span>`;
+            else if (heActiveUiTarget === "backToTop" && p.icon) iconHtml = `<span class="he-tpl-mini-icon" style="animation:${p.anim || "none"};">${HE_BTT_ICON_SVGS[p.icon] || ""}</span>`;
+            else if (heActiveUiTarget === "topMenu") {
+                const mIcon = getHeMenuIconForTplIdx(idx);
+                iconHtml = `<span class="he-tpl-mini-icon">${mIcon.svg}</span>`;
+            } else if (heActiveUiTarget === "playBtn" || heActiveUiTarget === "backBtn" || heActiveUiTarget === "closeBtn" || heActiveUiTarget === "photoMenuBtn") {
+                iconHtml = `<span class="he-tpl-mini-icon">${p.svg || ""}</span>`;
+            } else if (heActiveUiTarget === "navArrow") {
+                iconHtml = `<span class="he-tpl-mini-icon" style="gap:2px;">${p.prevSvg || ""}${p.nextSvg || ""}</span>`;
+            } else if (heActiveUiTarget === "swipeAnim") {
+                iconHtml = `<span class="he-tpl-mini-icon" style="animation:${p.animName} ${p.duration} ease-in-out infinite;">${p.svg || ""}</span>`;
+            } else if (heActiveUiTarget === "homeHeadingIcon" || heActiveUiTarget === "homeHeadings") {
+                iconHtml = `<span class="he-tpl-mini-icon" style="animation:${p.anim};">${p.svg || ""}</span>`;
+            } else if (heActiveUiTarget === "photoCaption") {
+                iconHtml = `<span style="display:inline-block;padding:2px 8px;font-size:10px;background:${p.bg};border:${p.border};border-radius:${p.radius};">Aa</span>`;
+            } else if (heActiveUiTarget === "newBadge") {
+                const activeCol = getHeNewBadgeColorObj(hePendingNewBadgeColor || cur.colorId || "classic_red");
+                const chipRad = (p.radius === "flush") ? "0 10px 0 10px" : (p.radius || "0");
+                const chipClip = p.clip ? `clip-path:${p.clip};` : "";
+                const chipMin = (p.minW && p.minW !== "0") ? "min-width:36px;min-height:36px;padding:4px;" : "padding:5px 10px;";
+                iconHtml = `<span style="display:inline-flex;align-items:center;justify-content:center;${chipMin}font-size:8px;font-weight:900;line-height:1;background:${activeCol.bg};color:${activeCol.color};border-radius:${chipRad};${chipClip}filter:drop-shadow(0 2px 5px ${activeCol.glow});">${isBN ? "নতুন" : "NEW"}</span>`;
+            }
+            const safeChipRadius = (heActiveUiTarget === "newBadge" || p.radius === "flush" || p.radius === "tab") ? "14px" : (p.radius || "16px");
+            const outerClip = (heActiveUiTarget === "newBadge" || !p.clip) ? "" : `clip-path:${p.clip};`;
+            return `
+                <button type="button" class="he-tpl-chip ${isSel ? "selected" : ""} ${isApp ? "applied" : ""}" onclick="selectHeUiTemplate('${p.id}')" style="border-radius:${safeChipRadius};${outerClip}" title="${isBN ? p.nameBn : p.nameEn}">
+                    ${iconHtml}
+                    <span>${isBN ? p.nameBn : p.nameEn}</span>
+                    ${isApp ? `<small style="font-size:10px;opacity:0.85;">${isBN ? "✓ চালু" : "✓ Active"}</small>` : ""}
+                </button>
+            `;
+        }).join("");
     }
-
-    const isSelMode = !!heSelectModeState[type];
-    const canDragGallery = ((type === "gallery" || type === "shorts" || type === "fullEp" || type === "baahubali") && !isSelMode && items.length > 1);
-    const selSet = heSelectedIndices[type] || new Set();
-    const countTxt = isBN ? `মোট ${items.length}টি আইটেম` : `Total ${items.length} items`;
-    const selectBtnTxt = isSelMode ? (isBN ? "বাতিল" : "Cancel") : (isBN ? "সিলেক্ট" : "Select");
-    const allSelected = items.length > 0 && selSet.size === items.length;
-    const selectAllTxt = allSelected ? (isBN ? "সব বাদ দিন" : "Deselect All") : (isBN ? "সব সিলেক্ট" : "Select All");
-    const editTitle = isBN ? "এডিট করুন" : "Edit";
-    const delTitle = isBN ? "ট্র্যাশ ফাইল (রিসাইকেল বিনে সরান)" : "Move to Recycle Bin";
-    const dragTitle = isBN ? "টেনে ধরে স্থান পরিবর্তন করুন" : "Drag to reorder";
-
-    const cardsHtml = items.map((it, idx) => {
-        const isSelected = isSelMode && selSet.has(idx);
-        return `
-        <div class="he-preview-item ${isSelMode ? 'selectable' : ''} ${isSelected ? 'selected' : ''}" ${canDragGallery ? `data-he-idx="${idx}"` : ""} onclick="${isSelMode ? `toggleHeItemSelect('${type}', ${idx})` : ''}">
-            ${isSelMode ? `<div class="he-select-check">${isSelected ? '✓' : ''}</div>` : `
-            ${canDragGallery ? `<button type="button" class="he-drag-handle" onclick="event.stopPropagation();" title="${dragTitle}" aria-label="${dragTitle}">⠿</button>` : ''}
-            <button type="button" class="he-preview-edit-btn" onclick="${it.editFn}; event.stopPropagation();" title="${editTitle}">✏️</button>
-            <button type="button" class="he-preview-del-btn" onclick="${it.delFn}; event.stopPropagation();" title="${delTitle}">♻️</button>
-            `}
-            <img src="${it.thumb}" alt="Preview" loading="lazy" draggable="false">
-            <div class="he-preview-cap" title="${(it.label || "").replace(/"/g, '&quot;')}">${it.label || ""}</div>
-        </div>`;
-    }).join("");
-
-    const bulkBtnHtml = (isSelMode && selSet.size > 0)
-        ? `<div class="he-bulk-del-bar"><button type="button" class="he-bulk-del-btn" onclick="heDeleteSelectedItems('${type}')" title="${delTitle}">${isBN ? `♻️ সিলেক্ট করা ${selSet.size}টি রিসাইকেল বিনে সরান` : `♻️ Move Selected (${selSet.size}) to Recycle Bin`}</button></div>`
-        : "";
-    const prevGrid = box.querySelector(".he-preview-grid");
-    const prevScroll = prevGrid ? prevGrid.scrollTop : 0;
-    box.innerHTML = `<div class="he-preview-topbar"><div class="he-preview-count">${countTxt}</div>${items.length ? `<div class="he-preview-actions-right"><button type="button" class="he-select-toggle-btn ${allSelected ? 'active' : ''}" onclick="toggleHeSelectAll('${type}')" title="${selectAllTxt}">${selectAllTxt}</button><button type="button" class="he-select-toggle-btn ${isSelMode ? 'active' : ''}" onclick="toggleHeSelectMode('${type}')" title="${selectBtnTxt}">${selectBtnTxt}</button></div>` : ''}</div><div class="he-preview-grid">${cardsHtml}</div>${bulkBtnHtml}`;
-    const newGrid = box.querySelector(".he-preview-grid");
-    if (newGrid && prevScroll) newGrid.scrollTop = prevScroll;
-    if (canDragGallery && newGrid) { newGrid.dataset.heDragType = type; bindHeGalleryDragDrop(newGrid); }
-}
-
-function bindHeGalleryDragDrop(gridEl) {
-    if (!gridEl || gridEl.dataset.heDragBound === "1") return;
-    gridEl.dataset.heDragBound = "1";
-
-    let dragState = null;
-
-    function cleanupDrag() {
-        if (!dragState) return;
-        if (dragState.ghost && dragState.ghost.parentNode) dragState.ghost.parentNode.removeChild(dragState.ghost);
-        if (dragState.sourceCard) dragState.sourceCard.classList.remove("is-dragging");
-        if (dragState.overCard) dragState.overCard.classList.remove("drag-over");
-        window.removeEventListener("pointermove", onPointerMove);
-        window.removeEventListener("pointerup", onPointerUp);
-        window.removeEventListener("pointercancel", onPointerUp);
-        dragState = null;
-    }
-
-    function startVisualDrag(e) {
-        const rect = dragState.sourceCard.getBoundingClientRect();
-        const ghost = dragState.sourceCard.cloneNode(true);
-        ghost.className = "he-preview-item he-drag-ghost";
-        ghost.style.width = rect.width + "px";
-        ghost.style.height = rect.height + "px";
-        ghost.style.left = rect.left + "px";
-        ghost.style.top = rect.top + "px";
-        document.body.appendChild(ghost);
-        dragState.ghost = ghost;
-        dragState.offsetX = e.clientX - rect.left;
-        dragState.offsetY = e.clientY - rect.top;
-        dragState.sourceCard.classList.add("is-dragging");
-        dragState.active = true;
-    }
-
-    function onPointerMove(e) {
-        if (!dragState || e.pointerId !== dragState.pointerId) return;
-        const dx = e.clientX - dragState.startX;
-        const dy = e.clientY - dragState.startY;
-        if (!dragState.active) {
-            if (Math.hypot(dx, dy) < 6) return;
-            startVisualDrag(e);
-        }
-        e.preventDefault();
-        if (dragState.ghost) {
-            dragState.ghost.style.left = (e.clientX - dragState.offsetX) + "px";
-            dragState.ghost.style.top = (e.clientY - dragState.offsetY) + "px";
-        }
-
-        const gridRect = gridEl.getBoundingClientRect();
-        if (e.clientY < gridRect.top + 36) gridEl.scrollTop -= 10;
-        else if (e.clientY > gridRect.bottom - 36) gridEl.scrollTop += 10;
-
-        const elUnder = document.elementFromPoint(e.clientX, e.clientY);
-        const targetCard = elUnder ? elUnder.closest(".he-preview-item[data-he-idx]") : null;
-        if (dragState.overCard && dragState.overCard !== targetCard) {
-            dragState.overCard.classList.remove("drag-over");
-            dragState.overCard = null;
-        }
-        if (targetCard && targetCard !== dragState.sourceCard && gridEl.contains(targetCard)) {
-            targetCard.classList.add("drag-over");
-            dragState.overCard = targetCard;
-            dragState.toIdx = parseInt(targetCard.getAttribute("data-he-idx"), 10);
-        } else if (!targetCard || targetCard === dragState.sourceCard) {
-            dragState.toIdx = null;
+    const posBox = document.getElementById("heNewBadgePosBox");
+    if (posBox) {
+        posBox.style.display = (heActiveUiTarget === "newBadge") ? "block" : "none";
+        if (heActiveUiTarget === "newBadge") {
+            const activeColor = hePendingNewBadgeColor || cur.colorId || "classic_red";
+            const colorTabs = document.getElementById("heNewBadgeColorTabs");
+            if (colorTabs) {
+                colorTabs.innerHTML = HE_NEW_BADGE_COLORS.map(c => {
+                    const act = c.id === activeColor;
+                    return `<button type="button" class="he-nb-color-dot ${act ? "active" : ""}" data-color="${c.id}" onclick="selectHeNewBadgeColor('${c.id}', this)" title="${isBN ? c.bn : c.en}" style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;border:${act ? "2px solid #fbbf24" : "1px solid rgba(148,163,184,0.45)"};background:${act ? "rgba(251,191,36,0.18)" : "rgba(15,23,42,0.22)"};color:inherit;font-size:11px;font-weight:700;cursor:pointer;"><span style="width:13px;height:13px;border-radius:50%;background:${c.bg};border:1px solid rgba(255,255,255,0.65);box-shadow:0 0 6px ${c.glow};display:inline-block;"></span><span>${isBN ? c.bn : c.en}</span></button>`;
+                }).join("");
+            }
+            const activePos = hePendingNewBadgePos || cur.position || "top-right";
+            document.querySelectorAll("#heNewBadgePosTabs .he-wp-mode-tab").forEach(b => b.classList.toggle("active", b.dataset.pos === activePos));
         }
     }
-
-    function onPointerUp(e) {
-        if (!dragState || e.pointerId !== dragState.pointerId) return;
-        const fromIdx = dragState.fromIdx;
-        const toIdx = dragState.toIdx;
-        const wasActive = dragState.active;
-        cleanupDrag();
-        if (wasActive && Number.isInteger(fromIdx) && Number.isInteger(toIdx) && fromIdx !== toIdx) {
-            if (gridEl.dataset.heDragType && gridEl.dataset.heDragType !== "gallery") reorderHePreviewItems(gridEl.dataset.heDragType, fromIdx, toIdx);
-            else reorderHeGalleryPhotos(fromIdx, toIdx);
+    if (okBtn) okBtn.disabled = !(hePendingUiTplId || (heActiveUiTarget === "newBadge" && (hePendingNewBadgePos || hePendingNewBadgeColor)));
+    if (lbl) {
+        const selTpl = list.find(x => x.id === hePendingUiTplId);
+        lbl.textContent = selTpl ? (isBN ? `সিলেক্টেড: ${selTpl.nameBn} — সেভ করতে OK চাপুন` : `Selected: ${selTpl.nameEn} — Press OK to apply`) : (heActiveUiTarget === "newBadge" && (hePendingNewBadgePos || hePendingNewBadgeColor) ? (isBN ? "নতুন রঙ বা কোণা সিলেক্ট করা হয়েছে — সেভ করতে OK চাপুন" : "New color or corner selected — Press OK to apply") : (isBN ? "যেকোনো টেমপ্লেট সিলেক্ট করে OK চাপুন" : "Select any template, then press OK"));
+    }
+    const txtSec = document.getElementById("heSearchTextAnimSection");
+    if (txtSec) {
+        txtSec.style.display = (heActiveUiTarget === "searchBar") ? "block" : "none";
+        if (heActiveUiTarget === "searchBar") {
+            const tGrid = document.getElementById("heSearchTextAnimGrid");
+            const tOk = document.getElementById("heBtnApplySearchTextAnimOk");
+            const tLbl = document.getElementById("heSearchTextAnimPendingLabel");
+            const activeTextId = (ui.searchTextAnim && ui.searchTextAnim.templateId) || "";
+            if (tGrid) {
+                tGrid.innerHTML = HE_SEARCH_TEXT_ANIM_TEMPLATES.map(p => {
+                    const isSel = hePendingSearchTextAnimId === p.id;
+                    const isApp = activeTextId === p.id;
+                    return `
+                        <button type="button" class="he-tpl-chip ${isSel ? "selected" : ""} ${isApp ? "applied" : ""}" onclick="selectHeSearchTextAnim('${p.id}')" title="${isBN ? p.nameBn : p.nameEn}">
+                            <span>Aa</span>
+                            <span>${isBN ? p.nameBn : p.nameEn}</span>
+                            ${isApp ? `<small style="font-size:10px;opacity:0.85;">${isBN ? "✓ চালু" : "✓ Active"}</small>` : ""}
+                        </button>
+                    `;
+                }).join("");
+            }
+            if (tOk) tOk.disabled = !hePendingSearchTextAnimId;
+            if (tLbl) {
+                const selT = HE_SEARCH_TEXT_ANIM_TEMPLATES.find(x => x.id === hePendingSearchTextAnimId);
+                tLbl.textContent = selT ? (isBN ? `সিলেক্টেড: ${selT.nameBn} — সেভ করতে OK চাপুন` : `Selected: ${selT.nameEn} — Press OK to apply`) : (isBN ? "যেকোনো টেক্সট অ্যানিমেশন সিলেক্ট করে OK চাপুন" : "Select any text animation, then press OK");
+            }
         }
     }
-
-    gridEl.addEventListener("pointerdown", (e) => {
-        if (e.button !== 0 && e.pointerType === "mouse") return;
-        if (e.target.closest(".he-preview-edit-btn, .he-preview-del-btn")) return;
-
-        const handle = e.target.closest(".he-drag-handle");
-        const card = e.target.closest(".he-preview-item[data-he-idx]");
-        if (!card) return;
-        if (!handle && e.pointerType !== "mouse") return;
-
-        if (handle) e.preventDefault();
-        const fromIdx = parseInt(card.getAttribute("data-he-idx"), 10);
-        if (!Number.isInteger(fromIdx)) return;
-
-        cleanupDrag();
-        dragState = {
-            pointerId: e.pointerId,
-            sourceCard: card,
-            fromIdx: fromIdx,
-            toIdx: null,
-            startX: e.clientX,
-            startY: e.clientY,
-            offsetX: 0,
-            offsetY: 0,
-            ghost: null,
-            overCard: null,
-            active: false
-        };
-        window.addEventListener("pointermove", onPointerMove, { passive: false });
-        window.addEventListener("pointerup", onPointerUp);
-        window.addEventListener("pointercancel", onPointerUp);
-    });
+    renderHeUiLivePreview();
 }
-
-function reorderHeGalleryPhotos(fromIdx, toIdx) {
-    if (!window.galleryItems || fromIdx === toIdx) return;
-    if (fromIdx < 0 || fromIdx >= window.galleryItems.length || toIdx < 0 || toIdx >= window.galleryItems.length) return;
-    const [moved] = window.galleryItems.splice(fromIdx, 1);
-    window.galleryItems.splice(toIdx, 0, moved);
-    heLiveConfig.galleryOrder = window.galleryItems.map(p => toHeSafeKey(p._baseKey || getHePhotoKey(p)));
-    logHeActivity("Reorder", "Gallery", `${moved.cap || "Photo"} (#${fromIdx + 1} → #${toIdx + 1})`, {
-        type: "photo",
-        thumb: moved.img || "",
-        title: moved.cap || "Gallery Photo"
-    });
-    applyHeLiveConfigToSite(heLiveConfig);
-    refreshOpenHePreviews();
-    saveHeLiveConfig();
-    
+function selectHeUiTemplate(tplId) {
+    hePendingUiTplId = tplId;
+    renderHeUiStylesPanel();
 }
-// ===== v3.1 MOVE: saved order for Reels / Full Episode / Baahubali 2D lists + Rock Song drag (admin only) =====
-// Visitors: heApplySavedOrder() returns the list untouched when no order is saved (one Array.isArray check).
-function heOrderHash(str) {
-    const s = String(str || "");
-    let h1 = 5381, h2 = 52711;
-    for (let i = 0; i < s.length; i++) {
-        const c = s.charCodeAt(i);
-        h1 = Math.imul(h1, 33) ^ c;
-        h2 = Math.imul(h2, 31) + c | 0;
+async function confirmHeUiStyleOk() {
+    if (!hePendingUiTplId && !(heActiveUiTarget === "newBadge" && (hePendingNewBadgePos || hePendingNewBadgeColor))) return;
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    const list = getHeUiTemplateListForTarget(heActiveUiTarget);
+    if (!heLiveConfig.uiStyles || typeof heLiveConfig.uiStyles !== "object") heLiveConfig.uiStyles = {};
+    const curObj = heLiveConfig.uiStyles[heActiveUiTarget] || {};
+    const p = hePendingUiTplId ? list.find(x => x.id === hePendingUiTplId) : (list.find(x => x.id === curObj.templateId) || list[0]);
+    if (!p) return;
+    const prev = curObj.templateId || "default";
+    const nextCfg = { enabled: true, templateId: p.id };
+    if (heActiveUiTarget === "newBadge") {
+        nextCfg.position = hePendingNewBadgePos || curObj.position || "top-right";
+        nextCfg.colorId = hePendingNewBadgeColor || curObj.colorId || "classic_red";
     }
-    return "o" + (h1 >>> 0).toString(36) + "_" + (h2 >>> 0).toString(36);
+    heLiveConfig.uiStyles[heActiveUiTarget] = nextCfg;
+    if (typeof logHeActivity === "function") logHeActivity("Style", "UI Shape/Icon", `${heActiveUiTarget}: ${p.nameEn}`, `${prev} -> ${p.id}`, { uiTarget: heActiveUiTarget, prevStyleId: prev, newStyleId: p.id });
+    hePendingUiTplId = "";
+    hePendingNewBadgePos = "";
+    hePendingNewBadgeColor = "";
+    applyHeUiStylesToSite();
+    renderHeUiStylesPanel();
+    const ok = await saveHeLiveConfig();
+    showHeAdminFeedback(ok ? (isBN ? "✅ স্টাইল গ্লোবালি সেভ ও সিঙ্ক হয়েছে!" : "✅ Style saved & synced globally!") : getHeAdminLang().syncFail, ok);
 }
-function heShortOrderKey(it) { return heOrderHash(it._baseKey || getHeShortKey(it)); }
-function heFullEpOrderKey(it) { return heOrderHash(it.id || ""); }
-function heBhOrderKey(it) { return heOrderHash(it._baseKey || getHeBhKey(it)); }
-// Items named in the saved order swap places among themselves; items the order does not know (added later) keep today's natural slot.
-function heApplySavedOrder(list, order, keyFn) {
-    if (!Array.isArray(order) || !order.length || !Array.isArray(list) || list.length < 2) return list;
-    const rank = new Map();
-    order.forEach((k, i) => { if (typeof k === "string" && !rank.has(k)) rank.set(k, i); });
-    const slots = [];
-    const known = [];
-    list.forEach((it, i) => {
-        const r = rank.get(keyFn(it));
-        if (r !== undefined) { slots.push(i); known.push({ it: it, r: r, i: i }); }
-    });
-    if (known.length < 2) return list;
-    known.sort((a, b) => (a.r - b.r) || (a.i - b.i));
-    const out = list.slice();
-    slots.forEach((s, j) => { out[s] = known[j].it; });
-    return out;
+async function heResetUiTarget(resetAll) {
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    if (!heLiveConfig.uiStyles || typeof heLiveConfig.uiStyles !== "object") heLiveConfig.uiStyles = {};
+    hePendingUiTplId = "";
+    hePendingSearchTextAnimId = "";
+    if (resetAll) {
+        heLiveConfig.uiStyles = {};
+        if (typeof logHeActivity === "function") logHeActivity("Reset", "UI Styles", "All UI Areas", "Reset all to default");
+    } else {
+        delete heLiveConfig.uiStyles[heActiveUiTarget];
+        if (heActiveUiTarget === "searchBar") delete heLiveConfig.uiStyles.searchTextAnim;
+        if (typeof logHeActivity === "function") logHeActivity("Reset", "UI Styles", heActiveUiTarget, "Reset target to default");
+    }
+    applyHeUiStylesToSite();
+    renderHeUiStylesPanel();
+    const ok = await saveHeLiveConfig();
+    showHeAdminFeedback(ok ? (isBN ? "✅ রিসেট সম্পন্ন হয়েছে!" : "✅ Reset complete!") : getHeAdminLang().syncFail, ok);
 }
-function heOrderRekey(orderKey, oldKey, newKey) {
-    const arr = heLiveConfig && heLiveConfig[orderKey];
-    if (!Array.isArray(arr) || oldKey === newKey) return;
-    const i = arr.indexOf(oldKey);
-    if (i >= 0) arr[i] = newKey;
-}
-// Bulk delete removes "added" entries by their stored index; after a reorder that index no longer follows the list order,
-// so make sure added entries are always removed highest index first.
-function heOrderSafeBulkIndices(type, indices) {
-    const list = type === "shorts" ? (typeof originalFeedData !== "undefined" ? originalFeedData : null)
-        : (type === "baahubali" ? (typeof baahubaliFbShortsList !== "undefined" ? baahubaliFbShortsList : null) : null);
-    if (!list) return;
-    const pos = [];
-    indices.forEach((idx, p) => { const it = list[idx]; if (it && typeof it._addedIdx === "number") pos.push(p); });
-    if (pos.length < 2) return;
-    const sorted = pos.map(p => indices[p]).sort((a, b) => list[b]._addedIdx - list[a]._addedIdx);
-    pos.forEach((p, j) => { indices[p] = sorted[j]; });
-}
-function reorderHePreviewItems(type, fromIdx, toIdx) {
-    const defs = {
-        shorts: { list: (typeof originalFeedData !== "undefined") ? originalFeedData : null, key: "shortsOrder", keyFn: heShortOrderKey, cat: "Reels Video" },
-        fullEp: { list: (typeof welcomeVideoData !== "undefined") ? welcomeVideoData : null, key: "fullEpOrder", keyFn: heFullEpOrderKey, cat: "Full Episodes" },
-        baahubali: { list: (typeof baahubaliFbShortsList !== "undefined") ? baahubaliFbShortsList : null, key: "baahubaliOrder", keyFn: heBhOrderKey, cat: "Baahubali 2D" }
+let heSearchTypingTimer = null;
+function applyHeSearchBarEnhancements() {
+    const inp = document.getElementById("searchInput");
+    const btn = document.getElementById("searchBtn");
+    const wrap = inp ? inp.closest(".search-wrapper") : null;
+    if (!inp || !wrap) return;
+
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    const phText = isBN
+        ? ((heLiveConfig && heLiveConfig.searchPlaceholderBn) || "ইমোজি বা লেখা দিয়ে সার্চ করুন...")
+        : ((heLiveConfig && heLiveConfig.searchPlaceholderEn) || "Search by emoji or text...");
+
+    const ui = (typeof heLiveConfig !== "undefined" && heLiveConfig.uiStyles) ? heLiveConfig.uiStyles : {};
+    const sCfg = ui.searchBar || {};
+    const tpl = HE_SEARCH_TEMPLATES.find(x => x.id === sCfg.templateId);
+
+    if (btn) {
+        const iconKey = (tpl && tpl.icon) ? tpl.icon : "magnifier";
+        btn.innerHTML = HE_SEARCH_ICON_SVGS[iconKey] || HE_SEARCH_ICON_SVGS.magnifier;
+    }
+
+    let ov = document.getElementById("heSearchTypingOverlay");
+    if (!ov) {
+        ov = document.createElement("div");
+        ov.id = "heSearchTypingOverlay";
+        ov.className = "he-search-typing-overlay";
+        ov.innerHTML = '<span id="heSearchTypingText"></span><span class="he-typing-caret"></span>';
+        wrap.appendChild(ov);
+    }
+
+    if (heSearchTypingTimer) { clearInterval(heSearchTypingTimer); heSearchTypingTimer = null; }
+
+    const tAnimCfg = ui.searchTextAnim || {};
+    const tAnimId = tAnimCfg.templateId || ((tpl && tpl.anim === "typing") ? "typing_caret" : "static_clean");
+    const tAnimTpl = HE_SEARCH_TEXT_ANIM_TEMPLATES.find(x => x.id === tAnimId) || HE_SEARCH_TEXT_ANIM_TEMPLATES[HE_SEARCH_TEXT_ANIM_TEMPLATES.length - 1];
+
+    const txtEl = document.getElementById("heSearchTypingText");
+    const caretEl = ov.querySelector(".he-typing-caret");
+    if (txtEl) {
+        txtEl.style.animation = "none";
+        txtEl.className = "";
+        txtEl.textContent = "";
+    }
+    if (caretEl) caretEl.style.display = "none";
+
+    const syncOverlayVis = () => {
+        if (!ov) return;
+        const shouldShow = !inp.value && document.activeElement !== inp;
+        ov.classList.toggle("is-active", shouldShow);
     };
-    const d = defs[type];
-    if (!d || !d.list || fromIdx === toIdx) return;
-    const list = d.list;
-    if (fromIdx < 0 || fromIdx >= list.length || toIdx < 0 || toIdx >= list.length) return;
-    const [moved] = list.splice(fromIdx, 1);
-    list.splice(toIdx, 0, moved);
-    heLiveConfig[d.key] = list.map(d.keyFn);
-    const thumb = (type === "fullEp" && typeof getWelcomeThumb === "function") ? getWelcomeThumb(moved) : (moved.thumb || "");
-    const embed = moved.fbEmbed || moved.embedCode || "";
-    const ytId = type === "shorts" ? (moved.ytId || "") : ((type === "fullEp" && !embed && moved.type !== "facebook") ? (moved.id || "") : "");
-    logHeActivity("Reorder", d.cat, moved.title || moved.caption || moved.ytId || moved.id || d.cat, `Position #${fromIdx + 1} → #${toIdx + 1}`, {
-        previewImg: thumb || "",
-        videoEmbed: embed,
-        videoType: embed ? "facebook" : (ytId ? "youtube" : ""),
-        videoId: ytId
-    });
-    applyHeLiveConfigToSite(heLiveConfig);
-    refreshOpenHePreviews();
-    saveHeLiveConfig();
-    
+    inp.onfocus = syncOverlayVis;
+    inp.onblur = syncOverlayVis;
+    if (!inp.dataset.hePhBound) {
+        inp.dataset.hePhBound = "1";
+        inp.addEventListener("input", syncOverlayVis);
+    }
+
+    if (tAnimTpl.mode === "typing" || tAnimTpl.mode === "smooth_typing" || tAnimTpl.mode === "caret_slide") {
+        inp.placeholder = "";
+        if (caretEl) caretEl.style.display = "inline-block";
+        syncOverlayVis();
+        let charIdx = 1, dir = 1, pauseTicks = 0;
+        if (txtEl) txtEl.textContent = phText.slice(0, charIdx);
+        heSearchTypingTimer = setInterval(() => {
+            syncOverlayVis();
+            if (!ov.classList.contains("is-active") || !txtEl) return;
+            if (pauseTicks > 0) { pauseTicks--; return; }
+            charIdx += dir;
+            if (charIdx >= phText.length) { charIdx = phText.length; dir = -1; pauseTicks = 14; }
+            else if (charIdx <= 0) { charIdx = 0; dir = 1; pauseTicks = 4; }
+            txtEl.textContent = phText.slice(0, charIdx);
+        }, tAnimTpl.speed || 65);
+    } else if (tAnimTpl.mode === "word_pop" || tAnimTpl.mode === "word_cycle") {
+        inp.placeholder = "";
+        syncOverlayVis();
+        const words = phText.split(/\s+/).filter(Boolean);
+        let wIdx = 1;
+        if (txtEl) txtEl.textContent = words[0] || phText;
+        heSearchTypingTimer = setInterval(() => {
+            syncOverlayVis();
+            if (!ov.classList.contains("is-active") || !txtEl) return;
+            wIdx = (wIdx % Math.max(1, words.length)) + 1;
+            txtEl.textContent = (tAnimTpl.mode === "word_cycle") ? words[wIdx - 1] : words.slice(0, wIdx).join(" ");
+        }, tAnimTpl.speed || 380);
+    } else if (tAnimTpl.mode === "letter_wave") {
+        inp.placeholder = "";
+        if (txtEl) {
+            txtEl.innerHTML = Array.from(phText).map((ch, i) => `<span class="he-ph-char-wave" style="animation-delay:${(i * 0.05).toFixed(2)}s">${ch === " " ? "&nbsp;" : ch.replace(/</g, "&lt;")}</span>`).join("");
+        }
+        syncOverlayVis();
+    } else if (tAnimTpl.mode === "css_class") {
+        inp.placeholder = "";
+        if (txtEl) {
+            txtEl.textContent = phText;
+            txtEl.className = tAnimTpl.cssClass;
+        }
+        syncOverlayVis();
+    } else if (tAnimTpl.mode === "css") {
+        inp.placeholder = "";
+        if (txtEl) {
+            txtEl.textContent = phText;
+            txtEl.style.animation = tAnimTpl.cssAnim;
+        }
+        syncOverlayVis();
+    } else {
+        ov.classList.remove("is-active");
+        inp.placeholder = phText;
+    }
 }
-function reorderHeRockVideos(fromIdx, toIdx) {
-    const vList = getHeRockVideosList().map(x => Object.assign({}, x));
-    if (fromIdx === toIdx || fromIdx < 0 || fromIdx >= vList.length || toIdx < 0 || toIdx >= vList.length) return;
-    const [moved] = vList.splice(fromIdx, 1);
-    vList.splice(toIdx, 0, moved);
-    heLiveConfig.rockVideos = vList;
-    if (vList[0]) {
-        heLiveConfig.rockSongEmbed = vList[0].embed || "";
-        heLiveConfig.rockSongThumb = vList[0].thumb || "";
-        heLiveConfig.rockFullscreenEnabled = Boolean(vList[0].allowFs);
-        heLiveConfig.rockPopupEnabled = Boolean(vList[0].allowPopup);
-        heLiveConfig.rockIsNew = Boolean(vList[0].isNew);
-        ROCK_SONG_EMBED_CODE = heLiveConfig.rockSongEmbed;
-        ROCK_SONG_THUMB = heLiveConfig.rockSongThumb;
-    }
-    logHeActivity("Reorder", "Rock Song", (moved && (moved.labelEn || moved.labelBn)) || "Rock Song", `Position #${fromIdx + 1} → #${toIdx + 1}`, {
-        previewImg: (moved && moved.thumb) || "",
-        videoEmbed: (moved && moved.embed) || "",
-        videoType: (moved && moved.embed) ? "facebook" : ""
-    });
-    applyHeLiveConfigToSite(heLiveConfig);
-    refreshOpenHePreviews();
-    saveHeLiveConfig();
-    
-}
-// Same pointer-drag behaviour as bindHeGalleryDragDrop (ghost, drag-over, auto-scroll, mouse from the card, touch from the handle only), for the Rock Song cards.
-function bindHeRockMoveDrag() {
-    const listEl = document.getElementById("heRockPreviewList");
-    if (!listEl || listEl.dataset.heRockDragBound === "1") return;
-    listEl.dataset.heRockDragBound = "1";
-    let dragState = null;
-    function cleanupDrag() {
-        if (!dragState) return;
-        if (dragState.ghost && dragState.ghost.parentNode) dragState.ghost.parentNode.removeChild(dragState.ghost);
-        if (dragState.sourceCard) dragState.sourceCard.classList.remove("is-dragging");
-        if (dragState.overCard) dragState.overCard.classList.remove("drag-over");
-        window.removeEventListener("pointermove", onPointerMove);
-        window.removeEventListener("pointerup", onPointerUp);
-        window.removeEventListener("pointercancel", onPointerUp);
-        dragState = null;
-    }
-    function findScroller(el) {
-        let p = el.parentElement;
-        while (p && p !== document.body) {
-            const oy = getComputedStyle(p).overflowY;
-            if ((oy === "auto" || oy === "scroll") && p.scrollHeight > p.clientHeight + 1) return p;
-            p = p.parentElement;
-        }
-        return null;
-    }
-    function startVisualDrag(e) {
-        const rect = dragState.sourceCard.getBoundingClientRect();
-        const ghost = dragState.sourceCard.cloneNode(true);
-        ghost.className = "he-rock-admin-card he-drag-ghost";
-        ghost.style.width = rect.width + "px";
-        ghost.style.height = rect.height + "px";
-        ghost.style.left = rect.left + "px";
-        ghost.style.top = rect.top + "px";
-        ghost.style.margin = "0";
-        document.body.appendChild(ghost);
-        dragState.ghost = ghost;
-        dragState.offsetX = e.clientX - rect.left;
-        dragState.offsetY = e.clientY - rect.top;
-        dragState.sourceCard.classList.add("is-dragging");
-        dragState.scroller = findScroller(listEl);
-        dragState.active = true;
-    }
-    function onPointerMove(e) {
-        if (!dragState || e.pointerId !== dragState.pointerId) return;
-        const dx = e.clientX - dragState.startX;
-        const dy = e.clientY - dragState.startY;
-        if (!dragState.active) {
-            if (Math.hypot(dx, dy) < 6) return;
-            startVisualDrag(e);
-        }
-        e.preventDefault();
-        if (dragState.ghost) {
-            dragState.ghost.style.left = (e.clientX - dragState.offsetX) + "px";
-            dragState.ghost.style.top = (e.clientY - dragState.offsetY) + "px";
-        }
-        if (dragState.scroller) {
-            const sr = dragState.scroller.getBoundingClientRect();
-            if (e.clientY < sr.top + 36) dragState.scroller.scrollTop -= 10;
-            else if (e.clientY > sr.bottom - 36) dragState.scroller.scrollTop += 10;
-        }
-        const elUnder = document.elementFromPoint(e.clientX, e.clientY);
-        const targetCard = elUnder ? elUnder.closest(".he-rock-admin-card[data-rock-idx]") : null;
-        if (dragState.overCard && dragState.overCard !== targetCard) {
-            dragState.overCard.classList.remove("drag-over");
-            dragState.overCard = null;
-        }
-        if (targetCard && targetCard !== dragState.sourceCard && listEl.contains(targetCard)) {
-            targetCard.classList.add("drag-over");
-            dragState.overCard = targetCard;
-            dragState.toIdx = parseInt(targetCard.getAttribute("data-rock-idx"), 10);
-        } else if (!targetCard || targetCard === dragState.sourceCard) {
-            dragState.toIdx = null;
-        }
-    }
-    function onPointerUp(e) {
-        if (!dragState || e.pointerId !== dragState.pointerId) return;
-        const fromIdx = dragState.fromIdx;
-        const toIdx = dragState.toIdx;
-        const wasActive = dragState.active;
-        cleanupDrag();
-        if (wasActive && Number.isInteger(fromIdx) && Number.isInteger(toIdx) && fromIdx !== toIdx) {
-            reorderHeRockVideos(fromIdx, toIdx);
-        }
-    }
-    listEl.addEventListener("dragstart", (e) => { e.preventDefault(); });
-    listEl.addEventListener("pointerdown", (e) => {
-        if (e.button !== 0 && e.pointerType === "mouse") return;
-        if (e.target.closest(".he-icon-action-btn, .he-mini-btn")) return;
-        const handle = e.target.closest(".he-drag-handle");
-        const card = e.target.closest(".he-rock-admin-card[data-rock-idx]");
-        if (!card || !handle && e.pointerType !== "mouse") return;
-        if (listEl.querySelectorAll(".he-rock-admin-card[data-rock-idx]").length < 2) return;
-        if (handle) e.preventDefault();
-        const fromIdx = parseInt(card.getAttribute("data-rock-idx"), 10);
-        if (!Number.isInteger(fromIdx)) return;
-        cleanupDrag();
-        dragState = { pointerId: e.pointerId, sourceCard: card, fromIdx: fromIdx, toIdx: null, startX: e.clientX, startY: e.clientY, offsetX: 0, offsetY: 0, ghost: null, overCard: null, scroller: null, active: false };
-        window.addEventListener("pointermove", onPointerMove, { passive: false });
-        window.addEventListener("pointerup", onPointerUp);
-        window.addEventListener("pointercancel", onPointerUp);
-    });
-}
-function refreshOpenHePreviews() {
-    if (document.getElementById("hePreviewShorts")?.classList.contains("open")) renderHePreviewGrid("shorts");
-    if (document.getElementById("hePreviewFullEp")?.classList.contains("open")) renderHePreviewGrid("fullEp");
-    if (document.getElementById("hePreviewBaahubali")?.classList.contains("open")) renderHePreviewGrid("baahubali");
-    if (document.getElementById("hePreviewGallery")?.classList.contains("open")) renderHePreviewGrid("gallery");
-}
-function admDeleteShortVideo(idx) {
-    const item = originalFeedData[idx];
-    if (!item) return;
-    requestHeDeleteWithConfirm(async () => {
-        const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-        moveItemToHeRecycleBin("shorts", item);
-        if (typeof item._addedIdx === "number") {
-            heLiveConfig.addedShorts.splice(item._addedIdx, 1);
-        } else {
-            const key = item._baseKey || getHeShortKey(item);
-            if (!heLiveConfig.deletedShorts) heLiveConfig.deletedShorts = [];
-            if (!heLiveConfig.deletedShorts.includes(key)) heLiveConfig.deletedShorts.push(key);
-        }
-        logHeActivity("Moved to Recycle Bin", "Reels Video", item.title || item.ytId || "Reels Video", "Moved to Recycle Bin", {
-            previewImg: item.thumb || "",
-            videoEmbed: item.fbEmbed || "",
-            videoType: item.fbEmbed ? "facebook" : (item.ytId ? "youtube" : ""),
-            videoId: item.ytId || ""
-        });
-        applyHeLiveConfigToSite(heLiveConfig);
-        populateAdminControls();
-        refreshOpenHePreviews();
-        const ok = await saveHeLiveConfig();
-        showHeAdminFeedback(ok ? (isBN ? "✅ Reels ভিডিও রিসাইকেল বিনে পাঠানো হয়েছে!" : "✅ Reels video moved to Recycle Bin!") : getHeAdminLang().syncFail, ok);
-    });
-}
-function admDeleteFullEpisode(idx) {
-    const item = welcomeVideoData[idx];
-    if (!item) return;
-    requestHeDeleteWithConfirm(async () => {
-        const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-        moveItemToHeRecycleBin("fullEp", item);
-        if (typeof item._addedIdx === "number" && Array.isArray(heLiveConfig.addedFullEpisodes)) {
-            heLiveConfig.addedFullEpisodes.splice(item._addedIdx, 1);
-        }
-        if (item.id) {
-            heLiveConfig.addedFullEpisodes = (heLiveConfig.addedFullEpisodes || []).filter(v => v.id !== item.id);
-        }
-        if (!heLiveConfig.deletedFullEpisodes) heLiveConfig.deletedFullEpisodes = [];
-        if (item.id && HE_BASE_FULL_EPS.some(v => v.id === item.id) && !heLiveConfig.deletedFullEpisodes.includes(item.id)) {
-            heLiveConfig.deletedFullEpisodes.push(item.id);
-        }
-        const epThumb = (typeof getWelcomeThumb === "function") ? getWelcomeThumb(item) : (item.thumb || "");
-        logHeActivity("Moved to Recycle Bin", "Full Episodes", item.title || item.id || "Full Episode", "Moved to Recycle Bin", {
-            previewImg: epThumb,
-            videoEmbed: item.fbEmbed || "",
-            videoType: item.fbEmbed ? "facebook" : (item.type || ""),
-            videoId: (item.type !== "facebook" ? (item.id || "") : "")
-        });
-        applyHeLiveConfigToSite(heLiveConfig);
-        populateAdminControls();
-        refreshOpenHePreviews();
-        const ok = await saveHeLiveConfig();
-        showHeAdminFeedback(ok ? (isBN ? "✅ ফুল এপিসোড রিসাইকেল বিনে পাঠানো হয়েছে!" : "✅ Full Episode moved to Recycle Bin!") : getHeAdminLang().syncFail, ok);
-    });
+function applyHeBackToTopEnhancements() {
+    const btn = document.getElementById("backToTopBtn");
+    if (!btn) return;
+    const ui = (typeof heLiveConfig !== "undefined" && heLiveConfig.uiStyles) ? heLiveConfig.uiStyles : {};
+    const bCfg = ui.backToTop || {};
+    const tpl = HE_BTT_TEMPLATES.find(x => x.id === bCfg.templateId);
+    const iconKey = (tpl && tpl.icon) ? tpl.icon : "arrow_up";
+    btn.innerHTML = HE_BTT_ICON_SVGS[iconKey] || HE_BTT_ICON_SVGS.arrow_up;
 }
 
-function admDeleteBaahubaliShort(idx) {
-    const item = baahubaliFbShortsList[idx];
-    if (!item) return;
-    requestHeDeleteWithConfirm(async () => {
-        const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-        moveItemToHeRecycleBin("baahubali", item);
-        if (typeof item._addedIdx === "number") {
-            heLiveConfig.addedBaahubaliShorts.splice(item._addedIdx, 1);
-        } else {
-            const key = item._baseKey || getHeBhKey(item);
-            if (!heLiveConfig.deletedBaahubaliShorts) heLiveConfig.deletedBaahubaliShorts = [];
-            if (!heLiveConfig.deletedBaahubaliShorts.includes(key)) heLiveConfig.deletedBaahubaliShorts.push(key);
-        }
-        logHeActivity("Moved to Recycle Bin", "Baahubali 2D", item.caption || "Baahubali 2D", "Moved to Recycle Bin", {
-            previewImg: item.thumb || "",
-            videoEmbed: item.embedCode || "",
-            videoType: item.embedCode ? "facebook" : ""
-        });
-        applyHeLiveConfigToSite(heLiveConfig);
-        refreshOpenHePreviews();
-        const ok = await saveHeLiveConfig();
-        showHeAdminFeedback(ok ? (isBN ? "✅ বাহুবলী 2D রিসাইকেল বিনে পাঠানো হয়েছে!" : "✅ Baahubali 2D moved to Recycle Bin!") : getHeAdminLang().syncFail, ok);
-    });
+function ensureHeCustomStyleTag() {
+    let tag = document.getElementById("heLiveCustomUiStyles");
+    if (!tag) {
+        tag = document.createElement("style");
+        tag.id = "heLiveCustomUiStyles";
+        document.head.appendChild(tag);
+    }
+    return tag;
 }
-function admDeleteBaahubaliFullEp() {
+
+function renderHeAllDynamicCss() {
+    const tag = ensureHeCustomStyleTag();
+    let css = `
+    @keyframes heSwipeGlide { 0%,100%{transform:translateX(0);opacity:0.75} 50%{transform:translateX(10px);opacity:1} }
+    @keyframes heSwipeFlow { 0%{transform:translateX(-6px);opacity:0.4} 50%{transform:translateX(6px);opacity:1} 100%{transform:translateX(12px);opacity:0.4} }
+    @keyframes heSwipeBounce { 0%,100%{transform:translateX(-5px)} 50%{transform:translateX(7px)} }
+    @keyframes heSwipeWave { 0%,100%{transform:translate(0,0)} 25%{transform:translate(5px,-3px)} 75%{transform:translate(-4px,3px)} }
+    @keyframes heSwipePulse { 0%,100%{transform:scale(0.92);opacity:0.7} 50%{transform:scale(1.14);opacity:1} }
+    @keyframes heSwipeElastic { 0%,100%{transform:translateX(0) scaleX(1)} 45%{transform:translateX(10px) scaleX(1.12)} }
+    @keyframes heSwipeFloat { 0%,100%{transform:translateY(0) rotate(0deg)} 50%{transform:translateY(-4px) rotate(10deg)} }
+    @keyframes heSwipePendulum { 0%,100%{transform:rotate(-10deg)} 50%{transform:rotate(10deg)} }
+    `;
+    const dual = (typeof heLiveConfig !== "undefined" && heLiveConfig.dualBtnStyle) ? heLiveConfig.dualBtnStyle : null;
+    if (dual && dual.enabled && dual.templateId) {
+        const t = HE_DUAL_TEMPLATES.find(x => x.id === dual.templateId);
+        if (t) {
+            css += `
+            body .he-dual-switch-shell {
+                border-radius: ${t.radius} !important;
+                backdrop-filter: blur(${t.blur}px) saturate(160%) !important;
+                -webkit-backdrop-filter: blur(${t.blur}px) saturate(160%) !important;
+                border-style: ${t.borderStyle.replace(/^[0-9.]+px\s*/, "")} !important;
+                box-shadow: ${t.shadow} !important;
+                ${t.extra}
+            }`;
+        }
+    }
+    const ui = (typeof heLiveConfig !== "undefined" && heLiveConfig.uiStyles) ? heLiveConfig.uiStyles : {};
+    if (ui.filterBtn && ui.filterBtn.enabled && ui.filterBtn.templateId) {
+        const t = HE_FILTER_SHAPE_TEMPLATES.find(x => x.id === ui.filterBtn.templateId);
+        if (t) {
+            css += `
+            body .filter-btn {
+                border-radius: ${t.radius} !important;
+                backdrop-filter: blur(${t.blur}px) saturate(160%) !important;
+                -webkit-backdrop-filter: blur(${t.blur}px) saturate(160%) !important;
+                border-style: ${t.borderStyle.replace(/^[0-9.]+px\s*/, "")} !important;
+                box-shadow: ${t.shadow} !important;
+                ${t.extra}
+            }`;
+        }
+    }
+    if (ui.captionDate && ui.captionDate.enabled && ui.captionDate.templateId) {
+        const t = HE_FILTER_SHAPE_TEMPLATES.find(x => x.id === ui.captionDate.templateId);
+        if (t) {
+            css += `
+            body .post-caption, body .post-datetime {
+                border-radius: ${t.radius} !important;
+                backdrop-filter: blur(${t.blur}px) !important;
+                -webkit-backdrop-filter: blur(${t.blur}px) !important;
+                padding: 4px 10px !important;
+                border-style: ${t.borderStyle.replace(/^[0-9.]+px\s*/, "")} !important;
+            }`;
+        }
+    }
+    if (ui.searchBar && ui.searchBar.enabled && ui.searchBar.templateId) {
+        const t = HE_SEARCH_TEMPLATES.find(x => x.id === ui.searchBar.templateId);
+        if (t) {
+            css += `
+            body .search-wrapper {
+                border-radius: ${t.radius} !important;
+                backdrop-filter: blur(${t.blur}px) saturate(165%) !important;
+                -webkit-backdrop-filter: blur(${t.blur}px) saturate(165%) !important;
+                border-style: ${t.borderStyle.replace(/^[0-9.]+px\s*/, "")} !important;
+                ${t.clip ? "clip-path: " + t.clip + " !important;" : ""}
+                ${t.extraCss || ""}
+            }`;
+            if (t.anim === "spin") css += `body .search-btn svg { animation: heSearchSpin 5s linear infinite; }`;
+            if (t.anim === "float" || t.anim === "pulse") css += `body .search-wrapper { animation: heSoftFloatPulse 3.2s ease-in-out infinite; }`;
+        }
+    }
+    if (ui.backToTop && ui.backToTop.enabled && ui.backToTop.templateId) {
+        const t = HE_BTT_TEMPLATES.find(x => x.id === ui.backToTop.templateId);
+        if (t) {
+            css += `
+            body .back-to-top-btn {
+                border-radius: ${t.radius} !important;
+                ${t.clip ? "clip-path: " + t.clip + " !important;" : ""}
+            }
+            body .back-to-top-btn svg {
+                animation: ${t.anim || "none"} !important;
+            }`;
+        }
+    }
+    if (ui.topMenu && ui.topMenu.enabled && ui.topMenu.templateId) {
+        const t = HE_TOP_MENU_TEMPLATES.find(x => x.id === ui.topMenu.templateId) || HE_MENU_THANK_TEMPLATES.find(x => x.id === ui.topMenu.templateId);
+        if (t) {
+            css += `
+            body .dropdown-menu {
+                border-radius: ${t.radius} !important;
+                backdrop-filter: blur(${t.blur}px) saturate(165%) !important;
+                -webkit-backdrop-filter: blur(${t.blur}px) saturate(165%) !important;
+                border-style: ${t.borderStyle.replace(/^[0-9.]+px\s*/, "")} !important;
+                box-shadow: ${t.shadow} !important;
+            }`;
+        }
+    }
+    if (ui.thankYouBar && ui.thankYouBar.enabled && ui.thankYouBar.templateId) {
+        const t = HE_MENU_THANK_TEMPLATES.find(x => x.id === ui.thankYouBar.templateId);
+        if (t) {
+            css += `
+            body .thank-you-bar {
+                border-radius: ${t.radius} !important;
+                backdrop-filter: blur(${t.blur}px) saturate(165%) !important;
+                -webkit-backdrop-filter: blur(${t.blur}px) saturate(165%) !important;
+                border-style: ${t.borderStyle.replace(/^[0-9.]+px\s*/, "")} !important;
+                box-shadow: ${t.shadow} !important;
+            }`;
+        }
+    }
+    if (ui.playBtn && ui.playBtn.enabled && ui.playBtn.templateId) {
+        const t = HE_PLAY_BTN_TEMPLATES.find(x => x.id === ui.playBtn.templateId);
+        if (t) {
+            css += `
+            body .bh-full-center-btn {
+                border-radius: ${t.radius} !important;
+                border: ${t.borderFull || "2px solid rgba(255,255,255,0.85)"} !important;
+                backdrop-filter: blur(${t.blur}px) !important;
+                -webkit-backdrop-filter: blur(${t.blur}px) !important;
+                box-shadow: ${t.shadow} !important;
+                animation: ${t.anim || "none"} !important;
+            }`;
+        }
+    }
+    if (ui.popupPlayer && ui.popupPlayer.enabled && ui.popupPlayer.templateId) {
+        const t = HE_POPUP_TEMPLATES.find(x => x.id === ui.popupPlayer.templateId);
+        if (t) {
+            css += `
+            body .bh-popup-card, body #welcomeVideoModal.popup-mode .welcome-video-content, body #bhFullPopupModal, body #rockPopupModal {
+                border-radius: ${t.radius} !important;
+                border-style: ${t.borderStyle.replace(/^[0-9.]+px\s*/, "")} !important;
+                backdrop-filter: blur(${t.blur}px) saturate(160%) !important;
+                -webkit-backdrop-filter: blur(${t.blur}px) saturate(160%) !important;
+                box-shadow: ${t.shadow} !important;
+            }`;
+        }
+    }
+    if (ui.backBtn && ui.backBtn.enabled && ui.backBtn.templateId) {
+        const t = HE_BACK_BTN_TEMPLATES.find(x => x.id === ui.backBtn.templateId);
+        if (t) {
+            css += `
+            body .back-button {
+                border-radius: ${t.radius} !important;
+                border-style: ${t.borderStyle.replace(/^[0-9.]+px\s*/, "")} !important;
+                backdrop-filter: blur(${t.blur}px) !important;
+                -webkit-backdrop-filter: blur(${t.blur}px) !important;
+                box-shadow: ${t.shadow} !important;
+            }`;
+        }
+    }
+    if (ui.closeBtn && ui.closeBtn.enabled && ui.closeBtn.templateId) {
+        const t = HE_CLOSE_BTN_TEMPLATES.find(x => x.id === ui.closeBtn.templateId);
+        if (t) {
+            css += `
+            body #fullscreenOverlay .close-btn,
+            body .close-video-btn,
+            body .welcome-video-modal-close,
+            body #bhFullPopupCloseBtn,
+            body #rockPopupCloseBtn,
+            body #popupMiniCloseBtn {
+                border-radius: ${t.radius} !important;
+                border-style: ${t.borderStyle.replace(/^[0-9.]+px\s*/, "")} !important;
+                backdrop-filter: blur(${t.blur}px) !important;
+                -webkit-backdrop-filter: blur(${t.blur}px) !important;
+                box-shadow: ${t.shadow} !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+            }`;
+        }
+    }
+    if (ui.navArrow && ui.navArrow.enabled && ui.navArrow.templateId) {
+        const t = HE_NAV_ARROW_TEMPLATES.find(x => x.id === ui.navArrow.templateId);
+        if (t) {
+            css += `
+            body #fullscreenOverlay .nav-btn {
+                transform: translateY(-50%) scaleX(1) !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                border-radius: ${t.radius} !important;
+                ${t.finish !== "floating" ? "width:46px !important;height:46px !important;padding:0 !important;background:rgba(255,255,255,0.16) !important;border:1.5px solid rgba(255,255,255,0.5) !important;backdrop-filter:blur(10px) !important;-webkit-backdrop-filter:blur(10px) !important;" : ""}
+            }
+            body #fullscreenOverlay .nav-btn:hover {
+                transform: translateY(-50%) scale(1.12) !important;
+            }`;
+        }
+    }
+    if (ui.newBadge && ui.newBadge.enabled && ui.newBadge.templateId) {
+        const nb = HE_NEW_BADGE_TEMPLATES.find(x => x.id === ui.newBadge.templateId);
+        if (nb) {
+            const col = getHeNewBadgeColorObj(ui.newBadge.colorId || "classic_red");
+            const pos = ui.newBadge.position || "top-right";
+            const off = nb.inset ? "8px" : "0px";
+            const posRules = pos === "top-left" ? `top: ${off} !important; left: ${off} !important; right: auto !important; bottom: auto !important;`
+                : pos === "bottom-right" ? `bottom: ${off} !important; right: ${off} !important; top: auto !important; left: auto !important;`
+                : pos === "bottom-left" ? `bottom: ${off} !important; left: ${off} !important; top: auto !important; right: auto !important;`
+                : `top: ${off} !important; right: ${off} !important; bottom: auto !important; left: auto !important;`;
+            let rad = nb.radius;
+            if (rad === "flush") {
+                rad = (pos === "top-left" || pos === "bottom-right") ? "15px 0 15px 0" : "0 15px 0 15px";
+            }
+            const clipCss = nb.clip ? `clip-path: ${nb.clip} !important;` : "clip-path: none !important;";
+            const sizeCss = (nb.minW && nb.minW !== "0") ? `min-width: ${nb.minW} !important; min-height: ${nb.minH} !important;` : "min-width: 0 !important; min-height: 0 !important;";
+            css += `
+            body .new-badge, body .rock-song-new-badge {
+                ${posRules}
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                padding: ${nb.pad} !important;
+                ${sizeCss}
+                background: ${col.bg} !important;
+                background-size: 200% auto !important;
+                color: ${col.color} !important;
+                border: none !important;
+                border-radius: ${rad} !important;
+                ${clipCss}
+                box-shadow: none !important;
+                filter: drop-shadow(0 3px 10px ${col.glow}) !important;
+                line-height: 1 !important;
+                animation: ${nb.anim} !important;
+            }`;
+        }
+    }
+    if (ui.photoMenuBtn && ui.photoMenuBtn.enabled && ui.photoMenuBtn.templateId) {
+        const t = HE_PHOTO_MENU_TEMPLATES.find(x => x.id === ui.photoMenuBtn.templateId);
+        if (t) {
+            css += `
+            body #fullscreenOverlay .three-dot-btn {
+                border-radius: ${t.radius} !important;
+                border-style: ${t.borderStyle.replace(/^[0-9.]+px\s*/, "")} !important;
+                backdrop-filter: blur(${t.blur}px) !important;
+                -webkit-backdrop-filter: blur(${t.blur}px) !important;
+                color: var(--text-color) !important;
+            }
+            body #photoDetailsMenu {
+                border-top-right-radius: ${t.boxRadius.split(" ")[1] || "16px"} !important;
+                border-radius: ${t.boxRadius} !important;
+                backdrop-filter: blur(${t.blur}px) !important;
+                -webkit-backdrop-filter: blur(${t.blur}px) !important;
+            }`;
+        }
+    }
+    if (ui.photoCaption && ui.photoCaption.enabled && ui.photoCaption.templateId) {
+        const t = HE_PHOTO_CAPTION_TEMPLATES.find(x => x.id === ui.photoCaption.templateId);
+        if (t) {
+            css += `
+            body #fullscreenOverlay #fullscreenCaption {
+                background: ${t.bg} !important;
+                border: ${t.border} !important;
+                ${t.borderLeft ? "border-left: " + t.borderLeft + " !important;" : ""}
+                ${t.borderBottom ? "border-bottom: " + t.borderBottom + " !important;" : ""}
+                border-radius: ${t.radius} !important;
+                backdrop-filter: blur(${t.blur}px) !important;
+                -webkit-backdrop-filter: blur(${t.blur}px) !important;
+                box-shadow: ${t.shadow} !important;
+                text-shadow: ${t.textShadow} !important;
+                letter-spacing: ${t.letterSpacing} !important;
+            }`;
+        }
+    }
+    if (ui.swipeAnim && ui.swipeAnim.enabled && ui.swipeAnim.templateId) {
+        const t = HE_SWIPE_ANIM_TEMPLATES.find(x => x.id === ui.swipeAnim.templateId);
+        if (t) {
+            css += `
+            body #swipeHint {
+                border-radius: ${t.radius} !important;
+            }
+            body #swipeHint .arrow-wrapper {
+                animation: ${t.animName} ${t.duration} ease-in-out infinite !important;
+                display: inline-flex !important;
+                align-items: center !important;
+            }`;
+        }
+    }
+    const hCfg = ui.homeHeadingIcon || ui.homeHeadings;
+    if (hCfg && hCfg.enabled && hCfg.templateId) {
+        const t = HE_HOME_HEADING_ICON_TEMPLATES.find(x => x.id === hCfg.templateId);
+        if (t) {
+            css += `
+            body .animated-title > span:first-child {
+                animation: ${t.anim} !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+            }`;
+        }
+    }
+    tag.textContent = css;
+}
+
+function applyHeSvgIconsToSite() {
+    const ui = (typeof heLiveConfig !== "undefined" && heLiveConfig.uiStyles) ? heLiveConfig.uiStyles : {};
+
+    // 1. Back buttons
+    const bCfg = ui.backBtn || {};
+    const bTpl = (bCfg.enabled && bCfg.templateId) ? HE_BACK_BTN_TEMPLATES.find(x => x.id === bCfg.templateId) : null;
+    const defaultBackSvg = '<svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>';
+    document.querySelectorAll(".back-button").forEach(btn => {
+        btn.innerHTML = bTpl ? bTpl.svg : defaultBackSvg;
+    });
+
+    // 2. Close (×) buttons across the site
+    const cCfg = ui.closeBtn || {};
+    const cTpl = (cCfg.enabled && cCfg.templateId) ? HE_CLOSE_BTN_TEMPLATES.find(x => x.id === cCfg.templateId) : null;
+    const closeSel = "#fullscreenOverlay .close-btn, .close-video-btn, .welcome-video-modal-close, #bhFullPopupCloseBtn, #rockPopupCloseBtn, #popupMiniCloseBtn";
+    document.querySelectorAll(closeSel).forEach(btn => {
+        if (cTpl) {
+            btn.innerHTML = cTpl.svg;
+        } else {
+            btn.textContent = (btn.id === "popupMiniCloseBtn") ? "✕" : "×";
+        }
+    });
+
+    // 3. Photo Nav Arrows
+    const nCfg = ui.navArrow || {};
+    const nTpl = (nCfg.enabled && nCfg.templateId) ? HE_NAV_ARROW_TEMPLATES.find(x => x.id === nCfg.templateId) : null;
+    document.querySelectorAll("#fullscreenOverlay .nav-btn.prev").forEach(btn => {
+        btn.innerHTML = nTpl ? nTpl.prevSvg : "❮";
+    });
+    document.querySelectorAll("#fullscreenOverlay .nav-btn.next").forEach(btn => {
+        btn.innerHTML = nTpl ? nTpl.nextSvg : "❯";
+    });
+
+    // 4. Photo Three-Dot Menu button
+    const pmCfg = ui.photoMenuBtn || {};
+    const pmTpl = (pmCfg.enabled && pmCfg.templateId) ? HE_PHOTO_MENU_TEMPLATES.find(x => x.id === pmCfg.templateId) : null;
+    document.querySelectorAll("#fullscreenOverlay .three-dot-btn").forEach(btn => {
+        btn.innerHTML = pmTpl ? pmTpl.svg : '<span class="dot"></span><span class="dot"></span><span class="dot"></span>';
+    });
+
+    // 5. Swipe Hint SVG
+    const swCfg = ui.swipeAnim || {};
+    const swTpl = (swCfg.enabled && swCfg.templateId) ? HE_SWIPE_ANIM_TEMPLATES.find(x => x.id === swCfg.templateId) : null;
+    const swWrap = document.querySelector("#swipeHint .arrow-wrapper");
+    if (swWrap) {
+        swWrap.innerHTML = swTpl ? swTpl.svg : '<svg class="arrow-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    }
+
+    // 6. Home Heading Indicator Span ONLY (.animated-title > span:first-child)
+    const hCfg = ui.homeHeadingIcon || ui.homeHeadings || {};
+    const hTpl = (hCfg.enabled && hCfg.templateId) ? HE_HOME_HEADING_ICON_TEMPLATES.find(x => x.id === hCfg.templateId) : null;
+    document.querySelectorAll(".animated-title > span:first-child").forEach(sp => {
+        sp.innerHTML = hTpl ? hTpl.svg : "▶";
+    });
+
+    // 7. Play Buttons (.bh-full-center-btn excluding replay/pause)
+    const pCfg = ui.playBtn || {};
+    const pTpl = (pCfg.enabled && pCfg.templateId) ? HE_PLAY_BTN_TEMPLATES.find(x => x.id === pCfg.templateId) : null;
+    document.querySelectorAll(".bh-full-center-btn").forEach(btn => {
+        if (btn.id === "welcomeProReplayBtn" || btn.textContent.indexOf("↻") !== -1) return;
+        if (btn.textContent.indexOf("❚") !== -1 || btn.textContent.indexOf("⏸") !== -1) return;
+        btn.innerHTML = pTpl ? pTpl.svg : "▶";
+    });
+    if (!window._hePlayBtnObs && document.body && typeof MutationObserver !== "undefined") {
+        window._hePlayBtnObs = new MutationObserver(() => {
+            const curP = (heLiveConfig && heLiveConfig.uiStyles && heLiveConfig.uiStyles.playBtn) || {};
+            if (!curP.enabled || !curP.templateId) return;
+            const curTpl = HE_PLAY_BTN_TEMPLATES.find(x => x.id === curP.templateId);
+            if (!curTpl) return;
+            document.querySelectorAll(".bh-full-center-btn").forEach(btn => {
+                if (btn.id === "welcomeProReplayBtn" || btn.textContent.indexOf("↻") !== -1) return;
+                if (btn.textContent.indexOf("❚") !== -1 || btn.textContent.indexOf("⏸") !== -1) return;
+                if (!btn.querySelector("svg")) btn.innerHTML = curTpl.svg;
+            });
+        });
+        window._hePlayBtnObs.observe(document.body, { childList: true, subtree: true });
+    }
+}
+
+function applyHeTopMenuIconEnhancement() {
+    const btn = document.getElementById("menuBtn");
+    if (!btn) return;
+    const ui = (typeof heLiveConfig !== "undefined" && heLiveConfig.uiStyles) ? heLiveConfig.uiStyles : {};
+    const mCfg = ui.topMenu || {};
+    if (mCfg.enabled && mCfg.templateId) {
+        const idx = Math.max(0, HE_TOP_MENU_TEMPLATES.findIndex(x => x.id === mCfg.templateId));
+        const mIcon = getHeMenuIconForTplIdx(idx);
+        if (mIcon.id === "3bar") {
+            btn.innerHTML = '<div class="bar"></div><div class="bar"></div><div class="bar"></div>';
+        } else {
+            btn.innerHTML = mIcon.svg;
+        }
+    } else {
+        btn.innerHTML = '<div class="bar"></div><div class="bar"></div><div class="bar"></div>';
+    }
+}
+
+function applyHeUiStylesToSite() {
+    renderHeAllDynamicCss();
+    applyHeSearchBarEnhancements();
+    applyHeBackToTopEnhancements();
+    applyHeTopMenuIconEnhancement();
+    applyHeSvgIconsToSite();
+}
+function applyHeNewTabsLangUI() {
     const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const currentEmbed = (heLiveConfig && typeof heLiveConfig.baahubaliFullEmbed === "string" && heLiveConfig.baahubaliFullEmbed.trim())
-        ? heLiveConfig.baahubaliFullEmbed.trim()
-        : (typeof BAAHUBALI_FULL_EPISODE_EMBED_CODE === "string" ? BAAHUBALI_FULL_EPISODE_EMBED_CODE.trim() : "");
-    if (!currentEmbed) {
-        showHeAdminFeedback(isBN ? "ℹ️ রিসাইকেল বিনে সরানোর মতো কোনো বাহুবলী ফুল এপিসোড নেই।" : "ℹ️ No Baahubali Full Episode is set to move to Recycle Bin.", false);
-        return;
-    }
-    requestHeDeleteWithConfirm(async () => {
-        const currentThumb = (heLiveConfig && typeof heLiveConfig.baahubaliFullThumb === "string") ? heLiveConfig.baahubaliFullThumb.trim() : "";
-        moveItemToHeRecycleBin("baahubaliFull", {
-            title: "Baahubali 2D Full Episode",
-            embedCode: currentEmbed,
-            thumb: currentThumb
-        });
-        heLiveConfig.baahubaliFullEmbed = "";
-        heLiveConfig.baahubaliFullThumb = "";
-        const ta = document.getElementById("admBhFullEmbed");
-        if (ta) ta.value = "";
-        const th = document.getElementById("admBhFullThumb");
-        if (th) th.value = "";
-        if (typeof logHeActivity === "function") {
-            logHeActivity("Moved to Recycle Bin", "Baahubali 2D Full Episode", "Baahubali 2D Full Episode", "Moved to Recycle Bin", {
-                videoEmbed: currentEmbed,
-                videoType: "facebook"
-            });
-        }
-        applyHeLiveConfigToSite(heLiveConfig);
-        const ok = await saveHeLiveConfig();
-        showHeAdminFeedback(ok ? (isBN ? "✅ বাহুবলী ফুল এপিসোড রিসাইকেল বিনে পাঠানো হয়েছে!" : "✅ Baahubali Full Episode moved to Recycle Bin!") : getHeAdminLang().syncFail, ok);
+    const setTxt = (id, en, bn) => { const el = document.getElementById(id); if (el) el.textContent = isBN ? bn : en; };
+    const setTip = (id, txt) => { const el = document.getElementById(id); if (el) el.setAttribute("title", txt); };
+    setTxt("heTabFilters", "🎛️ Filter Bar", "🎛️ ফিল্টার বার");
+    setTxt("heTabDualBtn", "🔘 Button Style", "🔘 বাটন স্টাইল");
+    setTxt("heTabUiStyles", "✨ UI Styles", "✨ ইউআই স্টাইল");
+    setTxt("heUiTabPlayBtn", "▶️ Play Buttons (60)", "▶️ প্লে বাটন (৬০)");
+    setTxt("heUiTabPopup", "❐ Popup Player (60)", "❐ পপআপ প্লেয়ার (৬০)");
+    setTxt("heUiTabBackBtn", "⬅️ Back Button (60)", "⬅️ ব্যাক বাটন (৬০)");
+    setTxt("heUiTabCloseBtn", "✕ Close (×) Buttons (60)", "✕ ক্লোজ (×) বাটন (৬০)");
+    setTxt("heUiTabNavArrow", "❮❯ Photo Arrows (60)", "❮❯ ফটো অ্যারো (৬০)");
+    setTxt("heUiTabPhotoMenu", "⋮ Photo Menu (60)", "⋮ ফটো মেনু (৬০)");
+    setTxt("heUiTabPhotoCaption", "💬 Photo Caption (60)", "💬 ফটো ক্যাপশন (৬০)");
+    setTxt("heUiTabSwipeAnim", "👆 Swipe Animation (60)", "👆 সোয়াইপ অ্যানিমেশন (৬০)");
+  setTxt("heUiTabHeadings", "▶ Heading Icon (60)", "▶ হেডিং আইকন (৬০)");
+  setTxt("heUiTabNewBadge", "🏷️ NEW Badge (108)", "🏷️ NEW ব্যাজ (১০৮)");
+    setTxt("heNewBadgeColorLabel", "1. Select Badge Color (14 Colors):", "১. ব্যাজের রঙ নির্বাচন করুন (১৪টি রঙ):");
+    setTxt("heNewBadgePosLabel", "2. Badge Corner Position:", "২. ব্যাজের কোণা নির্বাচন করুন:");
+    const nbPosMap = { "top-right": ["↗ Top Right", "↗ ডান উপরে"], "top-left": ["↖ Top Left", "↖ বাম উপরে"], "bottom-right": ["↘ Bottom Right", "↘ ডান নিচে"], "bottom-left": ["↙ Bottom Left", "↙ বাম নিচে"] };
+    document.querySelectorAll("#heNewBadgePosTabs .he-wp-mode-tab").forEach(b => {
+        const pair = nbPosMap[b.dataset.pos];
+        if (pair) b.textContent = isBN ? pair[1] : pair[0];
     });
-}
-function admDeleteGalleryPhoto(idx) {
-    const item = window.galleryItems[idx];
-    if (!item) return;
-    requestHeDeleteWithConfirm(async () => {
-        const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-        moveItemToHeRecycleBin("gallery", item);
-        if (typeof item._addedIdx === "number") {
-            heLiveConfig.addedPhotos.splice(item._addedIdx, 1);
-        } else {
-            const key = item._baseKey || getHePhotoKey(item);
-            if (!heLiveConfig.deletedPhotos) heLiveConfig.deletedPhotos = [];
-            if (!heLiveConfig.deletedPhotos.includes(key)) heLiveConfig.deletedPhotos.push(key);
-        }
-        logHeActivity("Moved to Recycle Bin", "Gallery", item.cap || "Gallery Photo", "Moved to Recycle Bin", {
-            previewImg: item.img || "",
-            keywords: item.keywords || ""
-        });
-        applyHeLiveConfigToSite(heLiveConfig);
-        refreshOpenHePreviews();
-        const ok = await saveHeLiveConfig();
-        showHeAdminFeedback(ok ? (isBN ? "✅ গ্যালারির ছবি রিসাইকেল বিনে পাঠানো হয়েছে!" : "✅ Gallery photo moved to Recycle Bin!") : getHeAdminLang().syncFail, ok);
-    });
-}
-// ===== ট্যাবের ছোট লোগো (favicon): সাইটের লোগোতে ছবির যে অংশটা দেখা যায়, ট্যাবেও হুবহু সেই অংশ =====
-// সেটিংটা shared config (logoUrl + logoCrop) থেকে আসে, তাই অ্যাডমিন এক ডিভাইসে লোগো বদলালে
-// live sync-এ খোলা থাকা অন্য ডিভাইসেও, আর নতুন দর্শকের কাছেও, ট্যাবের লোগো নিজে নিজে বদলে যাবে।
-let heTabIconWantedKey = "";
-let heTabIconDoneKey = "";
-let heTabIconBuildingKey = "";
-function heTabIconKey(url, lc) { return url + "|" + lc.zoom + "|" + lc.x + "|" + lc.y; }
-function setHeTabIconHref(href) {
-    document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(link => {
-        if (link.getAttribute("href") !== href) link.href = href;
-        if (href.startsWith("data:image/png")) link.setAttribute("type", "image/png");
-        else link.removeAttribute("type");
-    });
-}
-function updateHeTabIcon(url, lc) {
-    try {
-        if (!url || !lc) return;
-        const key = heTabIconKey(url, lc);
-        heTabIconWantedKey = key;
-        if (key === heTabIconDoneKey) return;
-        try {
-            const cached = JSON.parse(localStorage.getItem("he_tab_icon_v1") || "null");
-            if (cached && cached.k === key && typeof cached.href === "string" && cached.href) {
-                heTabIconDoneKey = key;
-                setHeTabIconHref(cached.href);
-                return;
-            }
-        } catch (e) {}
-        const build = () => {
-            if (heTabIconWantedKey !== key || heTabIconDoneKey === key || heTabIconBuildingKey === key) return;
-            heTabIconBuildingKey = key;
-            const finish = (href) => {
-                if (heTabIconBuildingKey === key) heTabIconBuildingKey = "";
-                if (heTabIconWantedKey !== key) return;
-                heTabIconDoneKey = key;
-                setHeTabIconHref(href);
-                try { localStorage.setItem("he_tab_icon_v1", JSON.stringify({ k: key, href: href })); } catch (e) {}
-            };
-            const img = new Image();
-            img.crossOrigin = "anonymous";
-            img.decoding = "async";
-            img.onload = () => {
-                try {
-                    if (!img.naturalWidth || !img.naturalHeight) throw new Error("no size");
-                    const N = 128;
-                    const cv = document.createElement("canvas");
-                    cv.width = N; cv.height = N;
-                    const ctx = cv.getContext("2d");
-                    const r = N * 0.2; // সাইটের লোগোর গোল কোণ (60px বাক্সে 12px radius)
-                    ctx.beginPath();
-                    ctx.moveTo(r, 0);
-                    ctx.lineTo(N - r, 0); ctx.arcTo(N, 0, N, r, r);
-                    ctx.lineTo(N, N - r); ctx.arcTo(N, N, N - r, N, r);
-                    ctx.lineTo(r, N); ctx.arcTo(0, N, 0, N - r, r);
-                    ctx.lineTo(0, r); ctx.arcTo(0, 0, r, 0, r);
-                    ctx.closePath(); ctx.clip();
-                    // লোগোর img-এর হিসাব হুবহু: object-fit:cover + object-position:x% y%,
-                    // তার উপর transform-origin:x% y% থেকে scale(zoom)
-                    const px = lc.x / 100, py = lc.y / 100;
-                    const k = Math.max(N / img.naturalWidth, N / img.naturalHeight);
-                    const dw = img.naturalWidth * k, dh = img.naturalHeight * k;
-                    ctx.translate(px * N, py * N);
-                    ctx.scale(lc.zoom, lc.zoom);
-                    ctx.translate(-px * N, -py * N);
-                    ctx.drawImage(img, (N - dw) * px, (N - dh) * py, dw, dh);
-                    finish(cv.toDataURL("image/png"));
-                } catch (e) { finish(url); }
-            };
-            // ছবির হোস্ট canvas-এ পড়তে না দিলে (CORS নেই) পুরো ছবিটাই ট্যাবে যাবে, আগের মতো
-            img.onerror = () => finish(url);
-            img.src = url;
-        };
-        // পেজ খোলার কাজে বাধা নয়: ফাঁকা সময়ে একবারই তৈরি হয়, তারপর cache থেকে আসে
-        if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(build, { timeout: 3000 });
-        else setTimeout(build, 800);
-    } catch (e) {}
-}
-function applyHeLiveConfigToSite(cfg) {
-    if (!cfg) return;
-    if (cfg.logoUrl) {
-        document.querySelectorAll(".custom-logo-placeholder img").forEach(img => {
-            if (img.getAttribute("src") !== cfg.logoUrl) img.src = cfg.logoUrl;
-        });
+    setTxt("admTitleDualBtn", "🔘 54 Home Triple-Switch Glass & Shape Templates", "🔘 ৫৪টি হোম ট্রিপল-সুইচ গ্লাস ও শেপ টেমপ্লেট");
+    setTxt("admRockAddBtnText", "Add New Video", "নতুন ভিডিও যোগ");
+    setTxt("admRockAddFormTitle", "➕ Add New Rock Song Video", "➕ নতুন রক সং ভিডিও যোগ করুন");
+    setTxt("admLblRockNewLabelEn", "Top-Left Pill Title (EN)", "উপরের বাম পিল টাইটেল (EN)");
+    setTxt("admLblRockNewLabelBn", "Top-Left Pill Title (BN)", "উপরের বাম পিল টাইটেল (BN)");
+    setTxt("admLblRockNewEmbed", "Facebook Embed Code (<iframe ...>)", "Facebook Embed কোড (<iframe ...>)");
+    setTxt("admLblRockNewThumb", "Thumbnail URL", "থাম্বনেইল লিংক");
+    setTxt("admLblRockNewFs", "Allow Fullscreen", "ফুলস্ক্রিন অনুমতি দিন");
+    setTxt("admLblRockNewPopup", "Allow Popup", "পপআপ অনুমতি দিন");
+    setTxt("admLblRockNewBadge", "Show NEW Badge", "NEW ব্যাজ দেখান");
+    setTxt("admLblRockIsNew", "Show NEW Badge", "NEW ব্যাজ দেখান");
+    setTxt("admBtnAddRockVideo", "Publish Rock Song Video", "রক সং ভিডিও পাবলিশ করুন");
+    setTxt("admLblPhotoSongSource", "Photo Song Source (YouTube or Facebook)", "ছবির গানের সোর্স (YouTube বা Facebook)");
+    setTxt("admLblPhotoFb", "Facebook Song Embed Code (<iframe ...>)", "Facebook গানের Embed কোড (<iframe ...>)");
+    setTxt("admWpBtnText", "Wallpaper", "ওয়ালপেপার");
+    setTxt("admShortBtnText", "Add Reels", "রিলস যোগ");
+    setTxt("admFullEpBtnText", "Add Episode", "পর্ব যোগ");
+   setTxt("admBhShortBtnText", "Short Video", "শর্ট ভিডিও");
+    setTxt("admBhFullBtnText", "Full Episode", "সম্পূর্ণ পর্ব");
+    setTxt("admGlobalTitlesBtnText", "Titles & Labels", "টাইটেল ও লেবেল");
+    setTxt("admWelTitlesBtnText", "Titles & Labels", "টাইটেল ও লেবেল");
+    setTxt("admRockTitlesBtnText", "Titles & Labels", "টাইটেল ও লেবেল");
+    setTxt("admLblTitleBhHeadingEn", "Baahubali Page Heading (EN)", "বাহুবলী পেজ হেডিং (EN)");
+    setTxt("admLblTitleBhHeadingBn", "Baahubali Page Heading (BN)", "বাহুবলী পেজ হেডিং (BN)");
+    setTxt("admLblTitleBhLabelEn", "Baahubali Pill Label (EN)", "বাহুবলী পিল লেবেল (EN)");
+    setTxt("admLblTitleBhLabelBn", "Baahubali Pill Label (BN)", "বাহুবলী পিল লেবেল (BN)");
+    setTxt("admLblTitleRockHeadingEn", "Rock Song Page Heading (EN)", "রক সং পেজ হেডিং (EN)");
+    setTxt("admLblTitleRockHeadingBn", "Rock Song Page Heading (BN)", "রক সং পেজ হেডিং (BN)");
+    setTxt("admLblTitleRockLabelEn", "Rock Song Pill Label (EN)", "রক সং পিল লেবেল (EN)");
+    setTxt("admLblTitleRockLabelBn", "Rock Song Pill Label (BN)", "রক সং পিল লেবেল (BN)");
+    setTxt("admLblTitleWelHeadingEn", "Full Episode Videos Title (EN)", "সম্পূর্ণ পর্বের ভিডিও টাইটেল (EN)");
+    setTxt("admLblTitleWelHeadingBn", "Full Episode Videos Title (BN)", "সম্পূর্ণ পর্বের ভিডিও টাইটেল (BN)");
+    setTxt("admBtnSaveCustomTitles", "Save Titles & Labels", "টাইটেল ও লেবেল সেভ করুন");
+    setTxt("admBtnSaveWelTitles", "Save Titles & Labels", "টাইটেল ও লেবেল সেভ করুন");
+    setTxt("admBtnSaveRockTitles", "Save Titles & Labels", "টাইটেল ও লেবেল সেভ করুন");
+    setTxt("admTitleRock", "🎸 Rock Song Manager", "🎸 রক সং ম্যানেজার");
+    setTxt("admRockDrawerBtnText", "Manage Rock Song", "রক সং ম্যানেজ");
+    setTxt("admLblRockEmbed", "Rock Song Facebook Embed Code (<iframe ...>)", "রক সং Facebook Embed কোড (<iframe ...>)");
+    setTxt("admLblRockThumb", "Rock Song Thumbnail URL", "রক সং থাম্বনেইল লিংক (URL)");
+    setTxt("admLblRockFs", "Allow Fullscreen", "ফুলস্ক্রিন অনুমতি দিন");
+    setTxt("admLblRockPopup", "Allow Popup", "পপআপ অনুমতি দিন");
+setTxt("admBtnSaveRock", "Save Rock Song", "রক সং সেভ করুন");
+    setTip("admRockAddBtn", isBN ? "নতুন রক সং ভিডিও যোগ করুন" : "Add a new Rock Song video");
+    setTip("admRockDrawerBtn", isBN ? "মূল রক সং এডিট করুন" : "Edit main Rock Song");
+    setTip("admRockTitlesDrawerBtn", isBN ? "রক সং টাইটেল ও লেবেল এডিট করুন" : "Edit Rock Song Titles & Labels");
+    setTip("admBtnAddRockVideo", isBN ? "নতুন রক সং ভিডিও পাবলিশ করুন" : "Publish Rock Song Video");
+    setTip("admBtnSaveRockTitles", isBN ? "রক সং টাইটেল ও লেবেল সেভ করুন" : "Save Titles & Labels");
+    setTip("admBtnSaveRock", isBN ? "রক সং সেভ করুন" : "Save Rock Song");
+    setTxt("admLblBhFullFs", "Allow Fullscreen", "ফুলস্ক্রিন অনুমতি দিন");
+    setTxt("admLblBhFullPopup", "Allow Popup", "পপআপ অনুমতি দিন");
+    setTxt("admLblPhotoContentBtn", "Content Button on Photo (Optional)", "ছবিতে কনটেন্ট বাটন (ঐচ্ছিক)");
+    const gStep2Sel = document.getElementById("admPhotoContentBtn");
+    if (gStep2Sel && gStep2Sel.options && gStep2Sel.options.length >= 5) {
+        gStep2Sel.options[0].textContent = isBN ? "অটো (ডিফল্ট)" : "Auto (Default)";
+        gStep2Sel.options[1].textContent = isBN ? "কোনো বাটন নয় (লুকান)" : "None (Hide Button)";
+        gStep2Sel.options[2].textContent = isBN ? "সম্পূর্ণ পর্ব দেখুন" : "Watch Full Episode";
+        gStep2Sel.options[3].textContent = isBN ? "বাহুবলী 2D" : "Baahubali 2D";
+        gStep2Sel.options[4].textContent = isBN ? "রক সং" : "Rock Song";
     }
-    const lc = (typeof normalizeHeLogoCrop === "function") ? normalizeHeLogoCrop(cfg.logoCrop) : { zoom: 1.5, x: 50, y: 50 };
-    document.querySelectorAll(".custom-logo-placeholder img").forEach(img => {
-        img.style.objectPosition = `${lc.x}% ${lc.y}%`;
-        img.style.transformOrigin = `${lc.x}% ${lc.y}%`;
-        img.style.transform = `scale(${lc.zoom})`;
-    });
-    // ট্যাবের ছোট লোগো: দেখানো লোগো আর একই নির্বাচিত অংশ (logoCrop) অনুযায়ী
-    const shownLogoImg = document.querySelector(".header-wrapper:not(.he-modal-brand-header) .custom-logo-placeholder img");
-    updateHeTabIcon(cfg.logoUrl || (shownLogoImg ? shownLogoImg.src : ""), lc);
-    if (cfg.siteNameLine1 || cfg.siteNameLine2) {
-        const l1 = cfg.siteNameLine1 || "HONEY";
-        const l2 = cfg.siteNameLine2 || "ENTERTAINMENT";
-        document.querySelectorAll(".header-wrapper h1").forEach(h => { h.innerHTML = `${l1}<br>${l2}`; });
-    }
-   applyHeActiveWallpaper();
-if (typeof originalFeedData !== "undefined") {
-        const delShorts = new Set(cfg.deletedShorts || []);
-        const edShorts = (cfg.editedShorts && typeof cfg.editedShorts === "object") ? cfg.editedShorts : {};
-        const rebuiltShorts = HE_BASE_SHORTS.filter(s => !delShorts.has(getHeShortKey(s))).map(s => {
-            const k = getHeShortKey(s);
-            const obj = Object.assign({}, s, { _baseKey: k });
-          const sk = toHeSafeKey(k); if (edShorts[sk]) Object.assign(obj, edShorts[sk]); else if (edShorts[k]) Object.assign(obj, edShorts[k]);
-            return obj;
-        });
-        if (Array.isArray(cfg.addedShorts)) {
-            cfg.addedShorts.forEach((s, aIdx) => {
-                if (!delShorts.has(getHeShortKey(s)) && !rebuiltShorts.some(x => getHeShortKey(x) === getHeShortKey(s))) {
-                    const pos = Math.max(0, Math.min(rebuiltShorts.length, Number(s.pos) || 0));
-                    rebuiltShorts.splice(pos, 0, { thumb: s.thumb, title: s.title, fbEmbed: s.fbEmbed || "", ytId: s.ytId || "", isNew: !!s.isNew, keywords: s.keywords || "", _addedIdx: aIdx });
-                }
-            });
-        }
-        originalFeedData.length = 0;
-        originalFeedData.push(...heApplySavedOrder(rebuiltShorts, cfg.shortsOrder, heShortOrderKey));
-        if (typeof videoFeedData !== "undefined") {
-            videoFeedData.length = 0;
-            videoFeedData.push(...originalFeedData, ...originalFeedData, ...originalFeedData);
-        }
-        if (typeof renderVideoFeed === "function") renderVideoFeed();
-    }
-
-    if (typeof welcomeVideoData !== "undefined") {
-        const delFull = new Set(cfg.deletedFullEpisodes || []);
-        const edFull = (cfg.editedFullEpisodes && typeof cfg.editedFullEpisodes === "object") ? cfg.editedFullEpisodes : {};
-        const rebuiltFull = HE_BASE_FULL_EPS.filter(v => !delFull.has(v.id)).map(v => {
-            const obj = Object.assign({}, v);
-            if (edFull[v.id]) Object.assign(obj, edFull[v.id]);
-            return obj;
-        });
-        if (Array.isArray(cfg.addedFullEpisodes)) {
-            for (let i = cfg.addedFullEpisodes.length - 1; i >= 0; i--) {
-                const ep = cfg.addedFullEpisodes[i];
-                if (!delFull.has(ep.id) && !rebuiltFull.some(x => x.id === ep.id)) {
-                    rebuiltFull.unshift({
-                        type: ep.fbEmbed ? "facebook" : (ep.type || "youtube"),
-                        id: ep.id,
-                        fbEmbed: ep.fbEmbed || "",
-                        thumb: ep.thumb || "",
-                        title: ep.title || "",
-                        keywords: ep.keywords || "",
-                        isNew: !!ep.isNew,
-                        _addedIdx: i
-                    });
-                }
-            }
-        }
-        if (cfg.fullEpNewOverrides) {
-            rebuiltFull.forEach(v => {
-                if (Object.prototype.hasOwnProperty.call(cfg.fullEpNewOverrides, v.id)) {
-                    v.isNew = !!cfg.fullEpNewOverrides[v.id];
-                }
-            });
-        }
-        welcomeVideoData.length = 0;
-        welcomeVideoData.push(...heApplySavedOrder(rebuiltFull, cfg.fullEpOrder, heFullEpOrderKey));
-        if (typeof renderWelcomeVideoGrid === "function") renderWelcomeVideoGrid();
-    }
-
-    if (typeof baahubaliFbShortsList !== "undefined") {
-        const delBh = new Set(cfg.deletedBaahubaliShorts || []);
-        const edBh = (cfg.editedBaahubaliShorts && typeof cfg.editedBaahubaliShorts === "object") ? cfg.editedBaahubaliShorts : {};
-        const rebuiltBh = HE_BASE_BH_SHORTS.filter(b => !delBh.has(getHeBhKey(b))).map(b => {
-            const k = getHeBhKey(b);
-            const obj = Object.assign({}, b, { _baseKey: k });
-         const sk = toHeSafeKey(k); if (edBh[sk]) Object.assign(obj, edBh[sk]); else if (edBh[k]) Object.assign(obj, edBh[k]);
-            return obj;
-        });
-        if (Array.isArray(cfg.addedBaahubaliShorts)) {
-            cfg.addedBaahubaliShorts.forEach((b, aIdx) => {
-                if (!delBh.has(getHeBhKey(b)) && !rebuiltBh.some(x => getHeBhKey(x) === getHeBhKey(b))) {
-                    rebuiltBh.push({ embedCode: b.embedCode, thumb: b.thumb, caption: b.caption, keywords: b.keywords || "", _addedIdx: aIdx });
-                }
-            });
-        }
-        baahubaliFbShortsList.length = 0;
-        baahubaliFbShortsList.push(...heApplySavedOrder(rebuiltBh, cfg.baahubaliOrder, heBhOrderKey));
-        if (typeof renderDynamicBaahubaliShortsStack === "function") renderDynamicBaahubaliShortsStack();
-    }
-    if (typeof cfg.baahubaliFullThumb === "string") {
-        BAAHUBALI_FULL_EPISODE_THUMB = cfg.baahubaliFullThumb;
-        const bhThumbEl = document.getElementById("admBhFullThumb");
-        if (bhThumbEl) bhThumbEl.value = cfg.baahubaliFullThumb;
-    }
-    if (typeof cfg.baahubaliFullEmbed === "string") {
-        BAAHUBALI_FULL_EPISODE_EMBED_CODE = cfg.baahubaliFullEmbed;
-        const bhEmbEl = document.getElementById("admBhFullEmbed");
-        if (bhEmbEl) bhEmbEl.value = cfg.baahubaliFullEmbed;
-    }
-    const bhFsEl = document.getElementById("admBhFullFsToggle");
-    if (bhFsEl) bhFsEl.checked = cfg.bhFullFullscreenEnabled !== false;
-    const bhPopEl = document.getElementById("admBhFullPopupToggle");
-    if (bhPopEl) bhPopEl.checked = cfg.bhFullPopupEnabled !== false;
-    const ct = (cfg.customTitles && typeof cfg.customTitles === "object") ? cfg.customTitles : {};
-    const setCtVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ""; };
-    setCtVal("admTitleBhHeadingEn", ct.bhHeadingEn); setCtVal("admTitleBhHeadingBn", ct.bhHeadingBn);
-    setCtVal("admTitleBhLabelEn", ct.bhLabelEn); setCtVal("admTitleBhLabelBn", ct.bhLabelBn);
-    setCtVal("admTitleRockHeadingEn", ct.rockHeadingEn); setCtVal("admTitleRockHeadingBn", ct.rockHeadingBn);
-    setCtVal("admTitleRockLabelEn", ct.rockLabelEn); setCtVal("admTitleRockLabelBn", ct.rockLabelBn);
-    setCtVal("admTitleWelHeadingEn", ct.welHeadingEn); setCtVal("admTitleWelHeadingBn", ct.welHeadingBn);
-    if (typeof updateBaahubaliLanguageUI === "function") updateBaahubaliLanguageUI();
-    if (typeof renderBaahubaliFullEpisodeSection === "function") renderBaahubaliFullEpisodeSection();
-    if (typeof cfg.rockSongThumb === "string") {
-        ROCK_SONG_THUMB = cfg.rockSongThumb;
-        const rkThumbEl = document.getElementById("admRockThumb");
-        if (rkThumbEl) rkThumbEl.value = cfg.rockSongThumb;
-    }
-  if (typeof cfg.rockSongEmbed === "string") {
-        ROCK_SONG_EMBED_CODE = cfg.rockSongEmbed;
-        const rkEmbEl = document.getElementById("admRockEmbed");
-        if (rkEmbEl) rkEmbEl.value = cfg.rockSongEmbed;
-    }
-    if (Array.isArray(cfg.rockVideos) && cfg.rockVideos.length) {
-        if (!ROCK_SONG_EMBED_CODE && cfg.rockVideos[0].embed) {
-            ROCK_SONG_EMBED_CODE = cfg.rockVideos[0].embed;
-            const rkEmbEl = document.getElementById("admRockEmbed");
-            if (rkEmbEl) rkEmbEl.value = ROCK_SONG_EMBED_CODE;
-        }
-        if (!ROCK_SONG_THUMB && cfg.rockVideos[0].thumb) {
-            ROCK_SONG_THUMB = cfg.rockVideos[0].thumb;
-            const rkThumbEl = document.getElementById("admRockThumb");
-            if (rkThumbEl) rkThumbEl.value = ROCK_SONG_THUMB;
-        }
-    }
-    const rkFsEl = document.getElementById("admRockFsToggle");
-    if (rkFsEl) rkFsEl.checked = Boolean(cfg.rockFullscreenEnabled);
-    const rkPopEl = document.getElementById("admRockPopupToggle");
-    if (rkPopEl) rkPopEl.checked = Boolean(cfg.rockPopupEnabled);
-    const rkNewEl = document.getElementById("admRockIsNewToggle");
-    if (rkNewEl) rkNewEl.checked = Boolean(cfg.rockIsNew);
-    if (typeof renderRockSongSection === "function") renderRockSongSection();
-    /* v3.17 loading: admin-only previews render when the dashboard is
-       open, not on every visitor's page load (they render on open). */
-    const heAdmOpen317 = document.body.classList.contains("admin-panel-open");
-    if (heAdmOpen317 && typeof renderHeRockAdminLivePreview === "function") renderHeRockAdminLivePreview();
-    if (heAdmOpen317 && typeof renderHeSingleVideoAdminPreviews === "function") renderHeSingleVideoAdminPreviews();
-    if (window.galleryItems) {
-        const delPhotos = new Set(cfg.deletedPhotos || []);
-        const edPhotos = (cfg.editedPhotos && typeof cfg.editedPhotos === "object") ? cfg.editedPhotos : {};
-        const rebuiltPhotos = HE_BASE_GALLERY.filter(p => !delPhotos.has(getHePhotoKey(p))).map(p => {
-            const k = getHePhotoKey(p);
-            const obj = Object.assign({}, p, { _baseKey: k });
-          const sk = toHeSafeKey(k); if (edPhotos[sk]) Object.assign(obj, edPhotos[sk]); else if (edPhotos[k]) Object.assign(obj, edPhotos[k]);
-            return obj;
-        });
-        if (Array.isArray(cfg.addedPhotos)) {
-            for (let i = cfg.addedPhotos.length - 1; i >= 0; i--) {
-                const p = cfg.addedPhotos[i];
-                /* v3.22: scheduled photo stays hidden until its publish time */
-                if (p && Number(p.publishAt) > Date.now()) continue;
-                if (!delPhotos.has(getHePhotoKey(p)) && !rebuiltPhotos.some(x => getHePhotoKey(x) === getHePhotoKey(p))) {
-                    rebuiltPhotos.unshift(Object.assign({}, p, { _addedIdx: i }));
-                }
-            }
-        }
-      if (Array.isArray(cfg.galleryOrder) && cfg.galleryOrder.length) {
-            const orderMap = new Map();
-            cfg.galleryOrder.forEach((k, i) => {
-                if (typeof k === "string" && !orderMap.has(k)) orderMap.set(k, i);
-            });
-            rebuiltPhotos.sort((a, b) => {
-                const ka = toHeSafeKey(a._baseKey || getHePhotoKey(a));
-                const kb = toHeSafeKey(b._baseKey || getHePhotoKey(b));
-                const ia = orderMap.has(ka) ? orderMap.get(ka) : -1;
-                const ib = orderMap.has(kb) ? orderMap.get(kb) : -1;
-                if (ia === -1 && ib === -1) return 0;
-                if (ia === -1) return -1;
-                if (ib === -1) return 1;
-                return ia - ib;
-            });
-        }
-        window.galleryItems.length = 0;
-        window.galleryItems.push(...rebuiltPhotos);
-        rerenderMainGalleryDom();
-        if (typeof window.heSchedArmTimer322 === "function") window.heSchedArmTimer322();
-        if (typeof window.heRenderSchedPhotos322 === "function") window.heRenderSchedPhotos322();
-    }
-    const actLogo = document.getElementById("heActDelBrandLogo");
-    if (actLogo && cfg.logoUrl) actLogo.src = cfg.logoUrl;
-    const actName = document.getElementById("heActDelBrandName");
-    if (actName && (cfg.siteNameLine1 || cfg.siteNameLine2)) {
-        actName.innerHTML = `${cfg.siteNameLine1 || "HONEY"}<br>${cfg.siteNameLine2 || "ENTERTAINMENT"}`;
-    }
-    /* v3.17 loading: activity log / recycle bin render on their tab,
-       not at boot (switchHeAdminTab already renders them). */
-    if (heAdmOpen317) {
-        try { if (typeof renderHeActivityLog === "function") renderHeActivityLog(); } catch (e) { try { console.error("renderHeActivityLog failed", e); } catch (e2) {} }
-        try { if (typeof renderHeRecycleBin === "function") renderHeRecycleBin(); } catch (e) { try { console.error("renderHeRecycleBin failed", e); } catch (e2) {} }
-    }
-    applyHeFontsToSite();
-    if (typeof applyHeDynamicFilterBar === "function") applyHeDynamicFilterBar();
-    if (typeof applyHeDualButtonStyle === "function") applyHeDualButtonStyle();
-    if (typeof applyHeUiStylesToSite === "function") applyHeUiStylesToSite();
-    if (typeof applyHeUiStylesToSite === "function") applyHeUiStylesToSite();
-    /* v3.17 loading: admin style panels render on their tab / on open. */
-    if (heAdmOpen317) {
+    if (typeof heFetchGlobalAnalytics === "function") heFetchGlobalAnalytics();;
+    setTxt("admTagOptDate", "(Optional)", "(ঐচ্ছিক)");
+    setTxt("admTagOptTime", "(Optional)", "(ঐচ্ছিক)");
+    setTxt("admLblPhotoKeywords", "Hidden Search Keywords (Optional — hidden from site)", "হিডেন সার্চ কিওয়ার্ড (ঐচ্ছিক — সাইটে দেখাবে না)");
+    setTxt("heGStep2Title", "🖼️ Step 2: Select Filters & Keywords", "🖼️ ধাপ ২: ফিল্টার ও কিওয়ার্ড বাছুন");
+    setTxt("heGStep2LblFilters", "Which Filter(s) should this photo appear in?", "এই ছবিটি কোন কোন ফিল্টারে দেখাবে?");
+    setTxt("heGStep2BackBtn", "← Back", "← পিছনে");
+    setTxt("heGStep2PublishBtn", "Add New Photo ✓", "নতুন ছবি যোগ করুন ✓");
+    setTxt("heFilterLivePreviewTitle", "👁️ Live Preview on Website", "👁️ এখন সাইটে যেমন দেখাচ্ছে (Live Preview)");
+    setTxt("admTitleFilterBar", "🎛️ Filter Bar, Caption & Date-Time Glass Shapes (40 Templates)", "🎛️ ফিল্টার বার, ক্যাপশন ও ডেট-টাইম গ্লাস শেপ (৪০টি)");
+    setTxt("heBtnResetFilterStyle", "Reset Default", "ডিফল্ট রিসেট");
+    setTxt("heSubTabFilterBtn", "🔘 Filter Button Shape", "🔘 ফিল্টার বাটন শেপ");
+    setTxt("heSubTabCaptionDate", "📝 Caption & Date-Time Shape", "📝 ক্যাপশন ও ডেট-টাইম শেপ");
+    setTxt("admTitleFilterOrder", "↕️ Filter Order & Labels", "↕️ ফিল্টার পজিশন ও নাম");
+    setTxt("admTitleAssignFilterMeta", "🖼️ Assign Filters & Hidden Keywords to Existing Photo", "🖼️ ছবিতে ফিল্টার ও হিডেন কিওয়ার্ড সেট করুন");
+    setTxt("heLblAssignSelectPhoto", "Select Photo", "ছবি সিলেক্ট করুন");
+    setTxt("heLblAssignWhichFilters", "Which Filter(s) should this photo appear in?", "এই ছবিটি কোন কোন ফিল্টারে দেখাবে?");
+    setTxt("heLblAssignHiddenKw", "Hidden Search Keywords (Used only for search & filter)", "হিডেন সার্চ কিওয়ার্ড (শুধু সার্চ ও ফিল্টারে কাজ করবে)");
+    setTxt("heBtnSavePhotoMeta", "Save Photo Meta", "সেভ করুন");
+    setTxt("heWizLbl1", "1. Enter Filter Name (English & Bangla):", "১. ফিল্টারের নাম লিখুন (ইংরেজি ও বাংলা):");
+    setTxt("heWizBtnNext1", "Next: Select Photos →", "পরবর্তী: ছবি বাছুন →");
+    setTxt("heWizLbl2", "2. Select photos for this filter:", "২. এই ফিল্টারের জন্য ছবি সিলেক্ট করুন:");
+    setTxt("heWizSelectedTxt", "selected", "টি সিলেক্টেড");
+    setTxt("heWizBtnNext2", "Next: Keywords →", "পরবর্তী: কিওয়ার্ড →");
+    setTxt("heWizLbl3", "3. Search Keywords (Optional)", "৩. সার্চ কিওয়ার্ড (ঐচ্ছিক)");
+    setTxt("heWizLbl4", "4. Choose Filter Position:", "৪. ফিল্টার কোথায় বসবে বাছুন:");
+    setTxt("heWizPublishBtn", "Publish & Done ✓", "পাবলিশ করুন ✓");
+    setTxt("heDualLiveTitle", "👁️ Live Preview: Watch Full Episode & Baahubali 2D", "👁️ Watch Full Episode & Baahubali 2D প্রিভিউ");
+    setTxt("admTitleDualBtn", "🔘 24 Dual Button Glass & Shape Templates", "🔘 ২৪টি ডুয়াল বাটন গ্লাস ও শেপ টেমপ্লেট");
+    setTxt("heBtnResetDual", "Reset Default", "ডিফল্ট রিসেট");
+    setTxt("admTitleDualText", "✏️ Edit Button Labels (Optional)", "✏️ বাটনের লেখা পরিবর্তন (ঐচ্ছিক)");
+    setTxt("heBtnSaveDualText", "Save Button Text (OK)", "বাটনের লেখা সেভ করুন (OK)");
+    setTxt("admTitleUiStyles", "✨ Search Bar, Back-to-Top (50), Top Menu & Thank You Bar", "✨ সার্চ বার, ব্যাক-টু-টপ (৫০), টপ মেনু ও থ্যাংক ইউ বার");
+    setTxt("heBtnResetAllUi", "Reset All", "সব রিসেট");
+    setTxt("heBtnResetThisUi", "Reset This", "এটি রিসেট");
+    setTxt("heUiTabSearch", "🔍 Search Bar (30)", "🔍 সার্চ বার (৩০)");
+    setTxt("heUiTabBtt", "⬆️ Back-to-Top (50)", "⬆️ ব্যাক-টু-টপ (৫০)");
+   setTxt("heUiTabMenu", "☰ Top Menu Bar (50)", "☰ টপ মেনু বার (৫০)");
+    setTxt("heUiTabThank", "💖 Thank You Bar (24)", "💖 থ্যাংক ইউ বার (২৪)");
+    setTxt("heUiLivePreviewTitle", "👁️ Live Preview on Website", "👁️ এখন সাইটে যেমন দেখাচ্ছে (Live Preview)");
+    setTxt("heUiTplCountLabel", "Templates (Select one, then press OK):", "টেমপ্লেট লিস্ট (সিলেক্ট করে OK চাপুন):");
+ setTxt("heSearchTextAnimTitle", "✨ Search Placeholder Text Animation (30 Templates)", "✨ সার্চ প্লেসহোল্ডার টেক্সট অ্যানিমেশন (৩০টি)");
+    setTxt("heBtnResetSearchTextAnim", "Reset Default", "ডিফল্ট রিসেট");
+    /* v3.17 loading: admin panels render when the dashboard is open,
+       not on every visitor's page load (open/tab-switch renders them) */
+    if (document.body.classList.contains("admin-panel-open")) {
         if (typeof renderHeFilterStylePanel === "function") renderHeFilterStylePanel();
+        if (typeof renderHeFiltersManager === "function") renderHeFiltersManager();
         if (typeof renderHeDualBtnPanel === "function") renderHeDualBtnPanel();
         if (typeof renderHeUiStylesPanel === "function") renderHeUiStylesPanel();
-        refreshOpenHePreviews();
     }
-    if (typeof window._heObservePerfCards === "function") window._heObservePerfCards();
 }
-function normalizeHeConfig(raw) {
+
+document.addEventListener("DOMContentLoaded", () => {
+    if (typeof window.applyHeAdminLanguageUI === "function") {
+        const _origAdmLang = window.applyHeAdminLanguageUI;
+        window.applyHeAdminLanguageUI = function() {
+            const res = _origAdmLang.apply(this, arguments);
+            applyHeNewTabsLangUI();
+            return res;
+        };
+    }
+    if (typeof window.toggleLang === "function") {
+        const _origToggleLang = window.toggleLang;
+        window.toggleLang = function() {
+            const res = _origToggleLang.apply(this, arguments);
+            applyHeDynamicFilterBar();
+            applyHeDualButtonStyle();
+            applyHeSearchBarEnhancements();
+          applyHeNewTabsLangUI();
+            if (typeof applyHeAdminLanguageUI === "function") applyHeAdminLanguageUI();
+            const _nbTxt = (typeof currentLang !== "undefined" && currentLang === "BN") ? "নতুন" : "NEW";
+            document.querySelectorAll(".new-badge").forEach(el => { el.textContent = _nbTxt; });
+            if (typeof renderRockSongSection === "function") renderRockSongSection();
+            if (typeof renderHeRockAdminLivePreview === "function") renderHeRockAdminLivePreview();
+            if (typeof renderHeUiLivePreview === "function") renderHeUiLivePreview();
+            return res;
+        };
+    }
+    applyHeDynamicFilterBar();
+    applyHeDualButtonStyle();
+    applyHeUiStylesToSite();
+    applyHeNewTabsLangUI();
+initHeLogoSpotlight();
+});
+const HE_LOGO_TEMPLATES = [
+    { id: "cinematic-beam", en: "Cinematic Beam", bn: "সিনেমাটিক বিম", from: "translate3d({DX}px,{DY}px,0) scale(1)", ease: "cubic-bezier(0.22,1,0.36,1)", dur: 760, loop: "" },
+    { id: "velvet-glide", en: "Velvet Glide", bn: "ভেলভেট গ্লাইড", from: "translate3d({DX}px,{DY}px,0) scale(0.9)", ease: "cubic-bezier(0.16,1,0.3,1)", dur: 820, loop: "" },
+    { id: "elastic-pop", en: "Elastic Pop", bn: "ইলাস্টিক পপ", from: "translate3d({DX}px,{DY}px,0) scale(0.65)", ease: "cubic-bezier(0.34,1.56,0.64,1)", dur: 780, loop: "" },
+    { id: "spring-bounce", en: "Spring Bounce", bn: "স্প্রিং বাউন্স", from: "translate3d({DX}px,{DY}px,0) scale(0.45)", ease: "cubic-bezier(0.175,0.885,0.32,1.45)", dur: 850, loop: "" },
+    { id: "crystal-zoom", en: "Crystal Zoom", bn: "ক্রিস্টাল জুম", from: "translate3d(0,0,0) scale(0.2)", ease: "cubic-bezier(0.22,1,0.36,1)", dur: 680, loop: "" },
+    { id: "comet-rush", en: "Comet Rush", bn: "ধূমকেতু ছুট", from: "translate3d({DX}px,{DY}px,0) scale(0.75) rotate(-18deg)", ease: "cubic-bezier(0.19,1,0.22,1)", dur: 700, loop: "" },
+    { id: "prism-unfold", en: "Prism Unfold", bn: "প্রিজম আনফোল্ড", from: "translate3d({DX}px,{DY}px,0) scale(0.5) rotate(16deg)", ease: "cubic-bezier(0.25,1,0.5,1)", dur: 760, loop: "" },
+    { id: "spiral-in", en: "Spiral Spin", bn: "স্পাইরাল স্পিন", from: "translate3d({DX}px,{DY}px,0) scale(0.35) rotate(-180deg)", ease: "cubic-bezier(0.22,1,0.36,1)", dur: 860, loop: "" },
+    { id: "reverse-spiral", en: "Reverse Spiral", bn: "রিভার্স স্পাইরাল", from: "translate3d({DX}px,{DY}px,0) scale(0.35) rotate(180deg)", ease: "cubic-bezier(0.22,1,0.36,1)", dur: 860, loop: "" },
+    { id: "flip-3d-y", en: "3D Flip Horizontal", bn: "৩ডি ফ্লিপ অনুভূমিক", from: "translate3d({DX}px,{DY}px,0) perspective(900px) rotateY(90deg) scale(1)", ease: "cubic-bezier(0.22,1,0.36,1)", dur: 820, loop: "" },
+    { id: "flip-3d-x", en: "3D Flip Vertical", bn: "৩ডি ফ্লিপ উল্লম্ব", from: "translate3d({DX}px,{DY}px,0) perspective(900px) rotateX(90deg) scale(1)", ease: "cubic-bezier(0.22,1,0.36,1)", dur: 820, loop: "" },
+    { id: "card-swing", en: "Card Swing", bn: "কার্ড সুইং", from: "translate3d({DX}px,{DY}px,0) perspective(800px) rotateY(-45deg) rotateZ(-10deg) scale(0.8)", ease: "cubic-bezier(0.34,1.35,0.64,1)", dur: 820, loop: "" },
+    { id: "tilt-rise", en: "Tilt Rise", bn: "টিল্ট রাইজ", from: "translate3d(0,80px,0) scale(0.75) rotate(-8deg)", ease: "cubic-bezier(0.22,1,0.36,1)", dur: 720, loop: "" },
+    { id: "royal-curtain", en: "Royal Curtain", bn: "রয়্যাল কার্টেন", from: "translate3d(0,-70px,0) scale(0.85)", ease: "cubic-bezier(0.16,1,0.3,1)", dur: 800, loop: "" },
+    { id: "silk-float", en: "Silk Float", bn: "সিল্ক ফ্লোট", from: "translate3d({DX}px,{DY}px,0) scale(0.95)", ease: "cubic-bezier(0.25,0.8,0.25,1)", dur: 880, loop: "he-spot-loop-float" },
+    { id: "levitate-glow", en: "Levitate Glow", bn: "লেভিটেট গ্লো", from: "translate3d(0,45px,0) scale(0.9)", ease: "cubic-bezier(0.22,1,0.36,1)", dur: 780, loop: "he-spot-loop-float" },
+    { id: "meteor-drop", en: "Meteor Drop", bn: "উল্কা পতন", from: "translate3d(-120px,-160px,0) scale(0.6) rotate(-25deg)", ease: "cubic-bezier(0.19,1,0.22,1)", dur: 740, loop: "" },
+    { id: "zenith-lift", en: "Zenith Lift", bn: "জেনিথ লিফট", from: "translate3d(0,140px,0) scale(0.6)", ease: "cubic-bezier(0.22,1,0.36,1)", dur: 760, loop: "" },
+    { id: "nebula-bloom", en: "Nebula Bloom", bn: "নেবুলা ব্লুম", from: "translate3d({DX}px,{DY}px,0) scale(0.3)", ease: "cubic-bezier(0.16,1,0.3,1)", dur: 900, loop: "he-spot-loop-pulse" },
+    { id: "aurora-sweep", en: "Aurora Sweep", bn: "অরোরা সুইপ", from: "translate3d(-160px,{DY}px,0) scale(0.8) skewX(10deg)", ease: "cubic-bezier(0.22,1,0.36,1)", dur: 780, loop: "" },
+    { id: "starlight-burst", en: "Starlight Burst", bn: "স্টারলাইট বার্স্ট", from: "translate3d(0,0,0) scale(0.1) rotate(45deg)", ease: "cubic-bezier(0.34,1.4,0.64,1)", dur: 720, loop: "he-spot-loop-pulse" },
+    { id: "prism-twist", en: "Prism Twist", bn: "প্রিজম টুইস্ট", from: "translate3d({DX}px,{DY}px,0) scale(0.7) rotate(90deg)", ease: "cubic-bezier(0.22,1,0.36,1)", dur: 790, loop: "" },
+    { id: "rubber-snap", en: "Rubber Snap", bn: "রাবার স্ন্যাপ", from: "translate3d({DX}px,{DY}px,0) scaleX(1.35) scaleY(0.65)", ease: "cubic-bezier(0.34,1.56,0.64,1)", dur: 760, loop: "" },
+    { id: "silk-pendulum", en: "Silk Pendulum", bn: "সিল্ক পেন্ডুলাম", from: "translate3d({DX}px,{DY}px,0) scale(0.85) rotate(-32deg)", ease: "cubic-bezier(0.34,1.4,0.64,1)", dur: 840, loop: "" },
+    { id: "horizon-slide", en: "Horizon Slide", bn: "দিগন্ত স্লাইড", from: "translate3d(180px,0,0) scale(0.85)", ease: "cubic-bezier(0.22,1,0.36,1)", dur: 720, loop: "" },
+    { id: "diagonal-dash", en: "Diagonal Dash", bn: "কোণাকুণি ড্যাশ", from: "translate3d({DX}px,{DY}px,0) scale(0.82)", ease: "cubic-bezier(0.12,0.9,0.24,1)", dur: 640, loop: "" },
+    { id: "quantum-fade", en: "Quantum Fade", bn: "কোয়ান্টাম ফেড", from: "translate3d(0,0,0) scale(1.25)", ease: "cubic-bezier(0.22,1,0.36,1)", dur: 660, loop: "" },
+    { id: "mirror-flip", en: "Mirror Flip", bn: "মিরর ফ্লিপ", from: "translate3d({DX}px,{DY}px,0) perspective(900px) rotateY(-180deg) scale(0.85)", ease: "cubic-bezier(0.22,1,0.36,1)", dur: 880, loop: "" },
+    { id: "halo-expand", en: "Halo Expand", bn: "হ্যালো এক্সপ্যান্ড", from: "translate3d({DX}px,{DY}px,0) scale(0.55)", ease: "cubic-bezier(0.16,1,0.3,1)", dur: 820, loop: "he-spot-loop-pulse" },
+    { id: "prism-orbit", en: "Prism Orbit", bn: "প্রিজম অরবিট", from: "translate3d({DX}px,{DY}px,0) scale(0.6) rotate(-120deg)", ease: "cubic-bezier(0.22,1,0.36,1)", dur: 840, loop: "" },
+    { id: "velvet-drop", en: "Velvet Drop", bn: "ভেলভেট ড্রপ", from: "translate3d(0,-130px,0) scale(1.1)", ease: "cubic-bezier(0.22,1,0.36,1)", dur: 760, loop: "" },
+    { id: "feather-land", en: "Feather Land", bn: "পালকের মতো নামা", from: "translate3d(40px,-90px,0) scale(1.05) rotate(8deg)", ease: "cubic-bezier(0.16,1,0.3,1)", dur: 900, loop: "he-spot-loop-float" },
+    { id: "turbo-zoom", en: "Turbo Zoom", bn: "টার্বো জুম", from: "translate3d({DX}px,{DY}px,0) scale(0.4)", ease: "cubic-bezier(0.19,1,0.22,1)", dur: 540, loop: "" },
+    { id: "slow-cinema", en: "Slow Cinema", bn: "স্লো সিনেমা", from: "translate3d({DX}px,{DY}px,0) scale(0.92)", ease: "cubic-bezier(0.25,0.8,0.25,1)", dur: 1050, loop: "" },
+    { id: "royal-seal", en: "Royal Seal", bn: "রাজকীয় সীল", from: "translate3d(0,0,0) scale(3.8)", ease: "cubic-bezier(0.22,1,0.36,1)", dur: 700, loop: "" },
+    { id: "pulse-bloom", en: "Pulse Bloom", bn: "পালস ব্লুম", from: "translate3d({DX}px,{DY}px,0) scale(0.72)", ease: "cubic-bezier(0.34,1.45,0.64,1)", dur: 780, loop: "he-spot-loop-pulse" },
+    { id: "diamond-tilt", en: "Diamond Tilt", bn: "ডায়মন্ড টিল্ট", from: "translate3d({DX}px,{DY}px,0) scale(0.75) rotate(45deg)", ease: "cubic-bezier(0.22,1,0.36,1)", dur: 760, loop: "" },
+    { id: "wave-glide", en: "Wave Glide", bn: "ওয়েভ গ্লাইড", from: "translate3d(-120px,60px,0) scale(0.8) rotate(-12deg)", ease: "cubic-bezier(0.22,1,0.36,1)", dur: 800, loop: "he-spot-loop-float" },
+    { id: "orbit-snap", en: "Orbit Snap", bn: "অরবিট স্ন্যাপ", from: "translate3d(120px,-100px,0) scale(0.55) rotate(60deg)", ease: "cubic-bezier(0.34,1.3,0.64,1)", dur: 780, loop: "" },
+    { id: "sunbeam-rise", en: "Sunbeam Rise", bn: "সূর্যরশ্মি উদয়", from: "translate3d(0,110px,0) scale(0.85)", ease: "cubic-bezier(0.16,1,0.3,1)", dur: 820, loop: "he-spot-loop-pulse" },
+    { id: "moonbeam-drift", en: "Moonbeam Drift", bn: "চন্দ্ররশ্মি ভাসা", from: "translate3d(-70px,-50px,0) scale(0.95)", ease: "cubic-bezier(0.25,0.8,0.25,1)", dur: 880, loop: "he-spot-loop-float" },
+    { id: "cyber-snap", en: "Cyber Snap", bn: "সাইবার স্ন্যাপ", from: "translate3d({DX}px,{DY}px,0) scale(0.8) skewY(-8deg)", ease: "cubic-bezier(0.19,1,0.22,1)", dur: 600, loop: "" },
+    { id: "neon-surge", en: "Neon Surge", bn: "নিয়ন সার্জ", from: "translate3d({DX}px,{DY}px,0) scale(0.65)", ease: "cubic-bezier(0.22,1,0.36,1)", dur: 690, loop: "he-spot-loop-pulse" },
+    { id: "glass-reveal", en: "Glass Reveal", bn: "গ্লাস রিভিল", from: "translate3d(0,28px,0) scale(1.15)", ease: "cubic-bezier(0.22,1,0.36,1)", dur: 760, loop: "" },
+    { id: "aero-swoop", en: "Aero Swoop", bn: "অ্যারো সুইপ", from: "translate3d({DX}px,-80px,0) scale(0.75) rotate(-15deg)", ease: "cubic-bezier(0.22,1,0.36,1)", dur: 760, loop: "" },
+    { id: "gentle-breathe", en: "Gentle Breathe", bn: "মৃদু শ্বাস", from: "translate3d({DX}px,{DY}px,0) scale(0.96)", ease: "cubic-bezier(0.25,0.8,0.25,1)", dur: 840, loop: "he-spot-loop-pulse" },
+    { id: "crown-emerge", en: "Crown Emerge", bn: "মুকুট উদয়", from: "translate3d(0,-50px,0) perspective(800px) rotateX(-35deg) scale(0.8)", ease: "cubic-bezier(0.22,1,0.36,1)", dur: 820, loop: "" },
+    { id: "spark-flash", en: "Spark Flash", bn: "স্পার্ক ফ্ল্যাশ", from: "translate3d({DX}px,{DY}px,0) scale(0.35)", ease: "cubic-bezier(0.19,1,0.22,1)", dur: 580, loop: "he-spot-loop-pulse" },
+    { id: "vortex-pull", en: "Vortex Pull", bn: "ঘূর্ণি টান", from: "translate3d({DX}px,{DY}px,0) scale(0.25) rotate(240deg)", ease: "cubic-bezier(0.22,1,0.36,1)", dur: 880, loop: "" },
+    { id: "boomerang-arc", en: "Boomerang Arc", bn: "বুমেরাং আর্ক", from: "translate3d(140px,{DY}px,0) scale(0.7) rotate(35deg)", ease: "cubic-bezier(0.34,1.35,0.64,1)", dur: 820, loop: "" },
+    { id: "silk-curtsy", en: "Silk Curtsy", bn: "সিল্ক বাঁক", from: "translate3d({DX}px,{DY}px,0) perspective(800px) rotateX(40deg) scale(0.88)", ease: "cubic-bezier(0.22,1,0.36,1)", dur: 800, loop: "" },
+    { id: "prism-rise", en: "Prism Rise", bn: "প্রিজম রাইজ", from: "translate3d(0,95px,0) perspective(800px) rotateY(35deg) scale(0.75)", ease: "cubic-bezier(0.22,1,0.36,1)", dur: 800, loop: "" },
+    { id: "star-twirl", en: "Star Twirl", bn: "তারা ঘূর্ণন", from: "translate3d(0,0,0) scale(0.3) rotate(-360deg)", ease: "cubic-bezier(0.22,1,0.36,1)", dur: 900, loop: "" },
+    { id: "velvet-pulse", en: "Velvet Pulse", bn: "ভেলভেট পালস", from: "translate3d({DX}px,{DY}px,0) scale(0.84)", ease: "cubic-bezier(0.34,1.4,0.64,1)", dur: 780, loop: "he-spot-loop-pulse" },
+    { id: "grand-finale", en: "Grand Finale", bn: "গ্র্যান্ড ফিনালে", from: "translate3d({DX}px,{DY}px,0) perspective(900px) rotateY(45deg) scale(0.55)", ease: "cubic-bezier(0.34,1.45,0.64,1)", dur: 880, loop: "he-spot-loop-float" }
+];
+function normalizeHeLogoCrop(raw) {
     const r = (raw && typeof raw === "object") ? raw : {};
-    const toArr = v => Array.isArray(v) ? v : (v && typeof v === "object" ? Object.values(v) : []);
+    const z = Number(r.zoom);
+    const x = Number(r.x);
+    const y = Number(r.y);
     return {
-        pinV: hePinNorm(r),
-        logoUrl: r.logoUrl || "",
-        siteNameLine1: r.siteNameLine1 || "",
-        siteNameLine2: r.siteNameLine2 || "",
-        coverUrl: r.coverUrl || "",
-        coverFsEnabled: r.coverFsEnabled !== false,
-        wallpapers: normalizeHeWallpapers(r.wallpapers, r.coverUrl || ""),
-        addedShorts: toArr(r.addedShorts),
-        deletedShorts: toArr(r.deletedShorts),
-        editedShorts: sanitizeHeKeyMap(r.editedShorts),
-        addedFullEpisodes: toArr(r.addedFullEpisodes),
-        deletedFullEpisodes: toArr(r.deletedFullEpisodes),
-        editedFullEpisodes: sanitizeHeKeyMap(r.editedFullEpisodes),
-        fullEpNewOverrides: sanitizeHeKeyMap(r.fullEpNewOverrides),
-        addedBaahubaliShorts: toArr(r.addedBaahubaliShorts),
-        deletedBaahubaliShorts: toArr(r.deletedBaahubaliShorts),
-        editedBaahubaliShorts: sanitizeHeKeyMap(r.editedBaahubaliShorts),
-      baahubaliFullEmbed: typeof r.baahubaliFullEmbed === "string" ? r.baahubaliFullEmbed : "",
-        baahubaliFullThumb: typeof r.baahubaliFullThumb === "string" ? r.baahubaliFullThumb : "",
-        rockSongEmbed: typeof r.rockSongEmbed === "string" ? r.rockSongEmbed : "",
-        rockSongThumb: typeof r.rockSongThumb === "string" ? r.rockSongThumb : "",
-        rockVideos: toArr(r.rockVideos),
-        bhFullFullscreenEnabled: r.bhFullFullscreenEnabled !== false,
-        bhFullPopupEnabled: r.bhFullPopupEnabled !== false,
-        rockFullscreenEnabled: Boolean(r.rockFullscreenEnabled),
-        rockPopupEnabled: Boolean(r.rockPopupEnabled),
-        rockIsNew: Boolean(r.rockIsNew),
-        customTitles: (r.customTitles && typeof r.customTitles === "object") ? r.customTitles : {},
-        addedPhotos: toArr(r.addedPhotos),
-        deletedPhotos: toArr(r.deletedPhotos),
-        editedPhotos: sanitizeHeKeyMap(r.editedPhotos),
-       photoMeta: sanitizeHeKeyMap(r.photoMeta),
-        galleryOrder: toArr(r.galleryOrder),
-        shortsOrder: toArr(r.shortsOrder),
-        fullEpOrder: toArr(r.fullEpOrder),
-        baahubaliOrder: toArr(r.baahubaliOrder),
-        searchPlaceholderEn: typeof r.searchPlaceholderEn === "string" ? r.searchPlaceholderEn : "",
-        searchPlaceholderBn: typeof r.searchPlaceholderBn === "string" ? r.searchPlaceholderBn : "",
-        filterBar: toArr(r.filterBar),
-        dualBtnStyle: (r.dualBtnStyle && typeof r.dualBtnStyle === "object") ? r.dualBtnStyle : {},
-        uiStyles: (r.uiStyles && typeof r.uiStyles === "object") ? r.uiStyles : {},
-        activityLog: toArr(r.activityLog),
-        recycleBin: toArr(r.recycleBin),
-        binMoveCounts: sanitizeHeKeyMap(r.binMoveCounts),
-        fonts: {
-            EN: (r.fonts && r.fonts.EN && typeof r.fonts.EN === "object") ? r.fonts.EN : {},
-            BN: (r.fonts && r.fonts.BN && typeof r.fonts.BN === "object") ? r.fonts.BN : {}
-        },
-        logoCrop: (typeof normalizeHeLogoCrop === "function")
-            ? normalizeHeLogoCrop(r.logoCrop)
-            : { zoom: 1.5, x: 50, y: 50 },
-        logoSpotlight: (typeof normalizeHeLogoSpotlightConfig === "function")
-            ? normalizeHeLogoSpotlightConfig(r.logoSpotlight)
-            : (r.logoSpotlight && typeof r.logoSpotlight === "object" ? r.logoSpotlight : {}),
-            seasonalModes: {
-            winter: Boolean(r.seasonalModes && r.seasonalModes.winter),
-            newYear: Boolean(r.seasonalModes && r.seasonalModes.newYear),
-            newYearTarget: (r.seasonalModes && parseInt(r.seasonalModes.newYearTarget, 10)) || (new Date().getFullYear() + 1),
-            newYearAnims: (r.seasonalModes && Array.isArray(r.seasonalModes.newYearAnims))
-                ? r.seasonalModes.newYearAnims
-                : ((r.seasonalModes && r.seasonalModes.newYearAnims && typeof r.seasonalModes.newYearAnims === "object")
-                    ? Object.values(r.seasonalModes.newYearAnims)
-                    : ["fw_gold", "sf_gold", "gl_amber"]),
-            newYearMsgEn: (r.seasonalModes && typeof r.seasonalModes.newYearMsgEn === "string")
-                ? r.seasonalModes.newYearMsgEn
-                : ("Welcome to " + ((r.seasonalModes && parseInt(r.seasonalModes.newYearTarget, 10)) || (new Date().getFullYear() + 1))),
-            newYearMsgBn: (r.seasonalModes && typeof r.seasonalModes.newYearMsgBn === "string")
-                ? r.seasonalModes.newYearMsgBn
-                : ("নতুন বছরকে স্বাগতম " + ((r.seasonalModes && parseInt(r.seasonalModes.newYearTarget, 10)) || (new Date().getFullYear() + 1))),
-            snowAmount: heSnowNum(r.seasonalModes && r.seasonalModes.snowAmount, 1, 10, 5),
-            snowSpeed: heSnowSpeedPct(r.seasonalModes && r.seasonalModes.snowSpeed),
-            snowMaxHeight: heSnowNum(r.seasonalModes && r.seasonalModes.snowMaxHeight, 6, 40, 16),
-            snowPlay: !(r.seasonalModes && r.seasonalModes.snowPlay === false),
-            ...(r.seasonalModes && typeof r.seasonalModes.nyBarEnabled === "boolean" ? { nyBarEnabled: r.seasonalModes.nyBarEnabled } : {}),
-            ...heNyExtraNormalize(r.seasonalModes)
+        zoom: Number.isFinite(z) ? Math.round(Math.min(3.5, Math.max(1, z)) * 100) / 100 : 1.5,
+        x: Number.isFinite(x) ? Math.round(Math.min(100, Math.max(0, x)) * 10) / 10 : 50,
+        y: Number.isFinite(y) ? Math.round(Math.min(100, Math.max(0, y)) * 10) / 10 : 50
+    };
+}
+
+let heLogoDraftCrop = { zoom: 1.5, x: 50, y: 50 };
+
+function refreshHeLogoCropPreview() {
+    const img = document.getElementById("heLogoCropPreviewImg");
+    const zoomInput = document.getElementById("heLogoCropZoom");
+    const zoomVal = document.getElementById("heLogoCropZoomVal");
+    const coords = document.getElementById("heLogoCropCoords");
+    const urlInput = document.getElementById("admLogoUrl");
+    const liveLogo = document.querySelector(".header-wrapper:not(.he-modal-brand-header) .custom-logo-placeholder img");
+    const srcUrl = (urlInput && urlInput.value.trim()) || (typeof heLiveConfig !== "undefined" && heLiveConfig && heLiveConfig.logoUrl) || (liveLogo ? liveLogo.src : "") || "";
+    const c = normalizeHeLogoCrop(heLogoDraftCrop);
+    heLogoDraftCrop = c;
+    if (img && srcUrl && img.src !== srcUrl) img.src = srcUrl;
+    if (img) {
+        img.style.objectPosition = `${c.x}% ${c.y}%`;
+        img.style.transformOrigin = `${c.x}% ${c.y}%`;
+        img.style.transform = `scale(${c.zoom})`;
+    }
+    if (zoomInput) zoomInput.value = String(c.zoom);
+    if (zoomVal) zoomVal.textContent = c.zoom.toFixed(2) + "×";
+    if (coords) {
+        const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+        coords.textContent = `${isBN ? "অবস্থান" : "Position"}: ${c.x}% × ${c.y}%`;
+    }
+    const pvOrig = document.getElementById("heLogoPvOriginImg");
+    const pvBig = document.getElementById("heLogoPvBigImg");
+    [pvOrig, pvBig].forEach(el => {
+        if (!el) return;
+        if (srcUrl) el.src = srcUrl;
+        el.style.objectPosition = `${c.x}% ${c.y}%`;
+        el.style.transformOrigin = `${c.x}% ${c.y}%`;
+        el.style.transform = `scale(${c.zoom})`;
+    });
+}
+
+function onHeLogoCropZoomInput(val) {
+    heLogoDraftCrop = normalizeHeLogoCrop(Object.assign({}, heLogoDraftCrop, { zoom: parseFloat(val) || 1.5 }));
+    refreshHeLogoCropPreview();
+}
+
+function resetHeLogoCropDraft() {
+    heLogoDraftCrop = { zoom: 1.5, x: 50, y: 50 };
+    refreshHeLogoCropPreview();
+}
+
+(function bindHeLogoCropDrag() {
+    const stage = document.getElementById("heLogoCropStage");
+    if (!stage || stage.dataset.heCropBound === "1") return;
+    stage.dataset.heCropBound = "1";
+    let dragging = false;
+    let startX = 0, startY = 0, origX = 50, origY = 50;
+    stage.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        origX = heLogoDraftCrop.x;
+        origY = heLogoDraftCrop.y;
+        stage.classList.add("is-dragging");
+        try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+        e.preventDefault();
+    });
+    stage.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        const sens = Math.max(0.35, 0.9 / Math.max(1, heLogoDraftCrop.zoom * 0.65));
+        heLogoDraftCrop.x = Math.round(Math.min(100, Math.max(0, origX - dx * sens)) * 10) / 10;
+        heLogoDraftCrop.y = Math.round(Math.min(100, Math.max(0, origY - dy * sens)) * 10) / 10;
+        refreshHeLogoCropPreview();
+    });
+    const endDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+        stage.classList.remove("is-dragging");
+    };
+    stage.addEventListener("pointerup", endDrag);
+    stage.addEventListener("pointercancel", endDrag);
+})();
+
+function getHeColorDisplayName(hex, isBN) {
+    let h = String(hex || "").replace("#", "").trim().toLowerCase();
+    if (h.length === 3) h = h.split("").map(x => x + x).join("");
+    if (h.length !== 6) return hex || "";
+    const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+    const palette = [
+        { rgb: [255, 105, 180], en: "Hot Pink", bn: "হট পিঙ্ক" },
+        { rgb: [255, 77, 166], en: "Neon Pink", bn: "নিয়ন পিঙ্ক" },
+        { rgb: [236, 72, 153], en: "Rose Pink", bn: "রোজ পিঙ্ক" },
+        { rgb: [251, 113, 133], en: "Coral Pink", bn: "কোরাল পিঙ্ক" },
+        { rgb: [255, 209, 102], en: "Honey Gold", bn: "হানি গোল্ড" },
+        { rgb: [245, 158, 11], en: "Amber Gold", bn: "অ্যাম্বার গোল্ড" },
+        { rgb: [251, 146, 60], en: "Sunset Orange", bn: "সানসেট অরেঞ্জ" },
+        { rgb: [239, 68, 68], en: "Crimson Red", bn: "ক্রিমসন রেড" },
+        { rgb: [56, 189, 248], en: "Sky Blue", bn: "স্কাই ব্লু" },
+        { rgb: [59, 130, 246], en: "Royal Blue", bn: "রয়েল ব্লু" },
+        { rgb: [34, 211, 238], en: "Electric Cyan", bn: "ইলেকট্রিক সায়ান" },
+        { rgb: [168, 85, 247], en: "Vivid Purple", bn: "ভিভিড পার্পল" },
+        { rgb: [34, 197, 94], en: "Emerald Green", bn: "এমারেল্ড গ্রিন" },
+        { rgb: [255, 255, 255], en: "Pure White", bn: "পিওর হোয়াইট" },
+        { rgb: [15, 23, 42], en: "Midnight Dark", bn: "মিডনাইট ডার্ক" }
+    ];
+    let best = palette[0], minDist = Infinity;
+    for (let i = 0; i < palette.length; i++) {
+        const p = palette[i].rgb;
+        const d = (r - p[0]) ** 2 + (g - p[1]) ** 2 + (b - p[2]) ** 2;
+        if (d < minDist) { minDist = d; best = palette[i]; }
+    }
+    return isBN ? best.bn : best.en;
+}
+
+function getDefaultHeLogoSpotlightConfig() {
+    return {
+        lightEnabled: true,
+        density: 80,
+        templateId: "cinematic-beam",
+        cycleEnabled: false,
+        cycleSec: 2.5,
+        song: { ytId: "", start: 0, end: 0 },
+        modes: {
+            honey: { color: "#ff69b4", cycleColors: ["#ff69b4", "#ffd166", "#ff4da6"] },
+            dark: { color: "#38bdf8", cycleColors: ["#38bdf8", "#a855f7", "#22d3ee"] },
+            light: { color: "#f59e0b", cycleColors: ["#f59e0b", "#ec4899", "#fb7185"] }
         }
     };
 }
-function getHeFirebaseEndpoints(pathSuffix) {
-    const base = (HONEY_FIREBASE_DB_URL || "").replace(/\/$/, "");
-    if (!base) return [];
-    const list = [base + pathSuffix];
-    const alt = base.replace(/\.[a-z0-9-]+\.firebasedatabase\.app$/i, ".firebaseio.com");
-    if (alt !== base) list.push(alt + pathSuffix);
-    return list;
-}
 
-async function saveHeLiveConfig() {
-    const t = getHeAdminLang();
-    if (hePinNeedsMigration()) { window._heSaveInFlight = true; await hePinMigrateBeforeSave(); }
-    heLiveConfig = normalizeHeConfig(heLiveConfig);
-    try { localStorage.setItem(HONEY_ADMIN_STORAGE_KEY, JSON.stringify(heLiveConfig)); } catch (e) {}
-    const pill = document.getElementById("heSyncStatusPill");
-    if (HONEY_FIREBASE_DB_URL && HONEY_FIREBASE_DB_URL.startsWith("http")) {
-        const endpoints = getHeFirebaseEndpoints("/honey_entertainment_config.json");
-        let lastStatus = 0;
-        let lastReason = "";
-        const isBNSave = (typeof currentLang !== "undefined" && currentLang === "BN");
-        const payload = JSON.stringify(heLiveConfig);
-        window._heSaveInFlight = true;
-        for (let i = 0; i < endpoints.length; i++) {
-            const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
-            const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 25000) : null;
-            try {
-                const res = await fetch(endpoints[i], {
-                    method: "PUT",
-                    headers: { "Content-Type": "application/json" },
-                    body: payload,
-                    signal: ctrl ? ctrl.signal : undefined
-                });
-                if (res.ok) {
-                    if (pill) pill.textContent = t.syncCloud;
-                    window._heSaveInFlight = false;
-                    window._heLocalUnsynced = false;
-                    window._heLastSyncFailReason = "";
-                    return true;
-                }
-                lastStatus = res.status;
-                lastReason = "";
-                try { const errBody = await res.json(); if (errBody && errBody.error) lastReason = String(errBody.error); } catch (e) {}
-                if (res.status !== 404) break;
-            } catch (e) {
-                lastReason = (e && e.name === "AbortError")
-                    ? (isBNSave ? "ইন্টারনেট খুব ধীর, সময় শেষ হয়ে গেছে" : "Connection too slow, request timed out")
-                    : (isBNSave ? "ইন্টারনেট সংযোগ নেই বা সার্ভারে পৌঁছানো যায়নি" : "No internet or server unreachable");
-                if (e && e.name === "AbortError") break;
-            } finally {
-                if (timer) clearTimeout(timer);
-            }
+function normalizeHeLogoSpotlightConfig(raw) {
+    const def = getDefaultHeLogoSpotlightConfig();
+    const r = (raw && typeof raw === "object") ? raw : {};
+    const normMode = (mKey) => {
+        const src = (r.modes && r.modes[mKey] && typeof r.modes[mKey] === "object") ? r.modes[mKey] : {};
+        const d = def.modes[mKey];
+        let arr = Array.isArray(src.cycleColors) ? src.cycleColors : (src.cycleColors && typeof src.cycleColors === "object" ? Object.values(src.cycleColors) : d.cycleColors);
+        arr = arr.map(c => String(c || "").trim()).filter(c => /^#[0-9a-fA-F]{3,8}$/.test(c));
+        if (!arr.length) arr = d.cycleColors.slice();
+        const col = /^#[0-9a-fA-F]{3,8}$/.test(String(src.color || "").trim()) ? String(src.color).trim() : d.color;
+        return { color: col, cycleColors: arr };
+    };
+    const dens = Number(r.density);
+    const cyc = Number(r.cycleSec);
+    const rawSong = (r.song && typeof r.song === "object") ? r.song : {};
+    const rawYt = String(rawSong.ytId || "").trim();
+    const cleanYt = (typeof extractYtIdSmart === "function" && rawYt) ? (extractYtIdSmart(rawYt) || rawYt) : rawYt;
+    const rawFb = String(rawSong.fbEmbed || "").trim();
+    const sSource = (rawSong.source === "fb" || (!rawSong.source && rawFb && !cleanYt)) ? "fb" : "yt";
+    const sStart = Math.max(0, parseInt(rawSong.start, 10) || 0);
+    const sEnd = Math.max(0, parseInt(rawSong.end, 10) || 0);
+    return {
+        lightEnabled: r.lightEnabled !== false,
+        density: Number.isFinite(dens) ? Math.min(100, Math.max(10, dens)) : def.density,
+        templateId: HE_LOGO_TEMPLATES.some(t => t.id === r.templateId) ? r.templateId : def.templateId,
+        cycleEnabled: Boolean(r.cycleEnabled),
+        cycleSec: Number.isFinite(cyc) ? Math.min(30, Math.max(0.5, cyc)) : def.cycleSec,
+        song: { source: sSource, ytId: cleanYt, fbEmbed: rawFb, start: sStart, end: sEnd },
+        modes: {
+            honey: normMode("honey"),
+            dark: normMode("dark"),
+            light: normMode("light")
         }
-        if (lastStatus === 401 || lastStatus === 403) {
-            lastReason = isBNSave
-                ? `Firebase লেখার অনুমতি দেয়নি (${lastStatus} Permission denied) — Firebase Console-এ Realtime Database Rules দেখুন`
-                : `Firebase denied the write (${lastStatus} Permission denied) — check Realtime Database Rules in Firebase Console`;
-        } else if (lastStatus) {
-            lastReason = `HTTP ${lastStatus}${lastReason ? " — " + lastReason : ""}`;
-        }
-        window._heSaveInFlight = false;
-        window._heLocalUnsynced = true;
-        window._heLastSyncFailReason = (isBNSave ? "এই পরিবর্তন অন্য ডিভাইসে যায়নি। কারণ: " : "This change did NOT reach other devices. Reason: ") + (lastReason || (isBNSave ? "অজানা" : "unknown"));
-        if (pill) pill.textContent = lastStatus ? `${t.syncFail} (${lastStatus})` : t.syncFail;
-        return false;
-    } else {
-        if (pill) pill.textContent = t.syncLocal;
-        return true;
-    }
+    };
 }
-async function loadHeLiveConfigOnBoot() {
-    const t = getHeAdminLang();
-    const pill = document.getElementById("heSyncStatusPill");
-    let appliedLocalJson = "";
-    try {
-        const local = localStorage.getItem(HONEY_ADMIN_STORAGE_KEY);
-        if (local) {
-            heLiveConfig = normalizeHeConfig(JSON.parse(local));
-            appliedLocalJson = JSON.stringify(heLiveConfig);
-            applyHeLiveConfigToSite(heLiveConfig);
-            applyHeAdminLanguageUI();
-            document.documentElement.classList.remove("he-booting");
-        }
-    } catch (e) {}
-
-    if (HONEY_FIREBASE_DB_URL && HONEY_FIREBASE_DB_URL.startsWith("http")) {
-        try {
-            let remote = null;
-            if (window._heBootConfigPromise) {
-                remote = await window._heBootConfigPromise;
-                window._heBootConfigPromise = null;
-            }
-            if (!remote) {
-                const endpoints = getHeFirebaseEndpoints("/honey_entertainment_config.json?t=" + Date.now());
-                let lastStatus = 0;
-                for (let i = 0; i < endpoints.length; i++) {
-                    const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
-                    const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 5000) : null;
-                    try {
-                        const res = await fetch(endpoints[i], {
-                            cache: "no-store",
-                            signal: ctrl ? ctrl.signal : undefined
-                        });
-                        if (res.ok) {
-                            remote = await res.json();
-                            break;
-                        }
-                        lastStatus = res.status;
-                        if (res.status !== 404) break;
-                    } finally {
-                        if (timer) clearTimeout(timer);
-                    }
-                }
-                if (!remote && lastStatus && pill) {
-                    pill.textContent = `${t.syncFail} (${lastStatus})`;
-                }
-            }
-            if (remote && typeof remote === "object") {
-                const normalizedRemote = normalizeHeConfig(remote);
-                const remoteJson = JSON.stringify(normalizedRemote);
-                heLiveConfig = normalizedRemote;
-                if (pill) pill.textContent = t.syncCloud;
-                if (remoteJson !== appliedLocalJson) {
-                    try { localStorage.setItem(HONEY_ADMIN_STORAGE_KEY, remoteJson); } catch (e) {}
-                    applyHeLiveConfigToSite(heLiveConfig);
-                    applyHeAdminLanguageUI();
-                }
-                document.documentElement.classList.remove("he-booting");
-                return;
-            }
-        } catch (e) {
-            if (pill) pill.textContent = t.syncFail;
-        }
-    }
-    try {
-        if (!appliedLocalJson) {
-            applyHeLiveConfigToSite(heLiveConfig);
-            applyHeAdminLanguageUI();
-        }
-    } finally {
-        document.documentElement.classList.remove("he-booting");
-        if (typeof heFetchGlobalAnalytics === "function") heFetchGlobalAnalytics();
-        if (typeof fitHeTripleSwitchText === "function") setTimeout(fitHeTripleSwitchText, 80);
-    }
-}
-// ===== LIVE CONFIG SYNC (FIX): অ্যাডমিন এক ডিভাইসে আপডেট দিলে খোলা থাকা অন্য সব ডিভাইসে রিফ্রেশ ছাড়াই পৌঁছাবে =====
-// শুধু পড়ে (GET), কখনো লেখে না। অ্যাডমিন প্যানেল খোলা থাকলে বা ভিডিও/পপআপ চললে অপেক্ষা করে, যাতে চলমান কাজ নষ্ট না হয়।
-let heLiveSyncBusy = false;
-let heLiveSyncLastFullAt = Date.now();
-let heLiveSyncPending = false;
-function heLiveSyncCanApplyNow() {
-    if (window._heSaveInFlight || window._heLocalUnsynced) return false;
-    if (document.querySelector(".he-sec-backdrop.active")) return false;
-    if (document.fullscreenElement || document.webkitFullscreenElement) return false;
-    try {
-        if (typeof bhFullPopupActive !== "undefined" && bhFullPopupActive) return false;
-        if (typeof rockPopupActive !== "undefined" && rockPopupActive) return false;
-        if (typeof isBhReelsOverlayOpen !== "undefined" && isBhReelsOverlayOpen) return false;
-        if (typeof isWelcomePopupMode !== "undefined" && isWelcomePopupMode) return false;
-        if (typeof welcomeProIsPlaying !== "undefined" && welcomeProIsPlaying) return false;
-        if (typeof isYtPlaying !== "undefined" && isYtPlaying) return false;
-        if (typeof isZoomingActive !== "undefined" && isZoomingActive) return false;
-    } catch (e) {}
-    return true;
-}
-async function heLiveSyncFetchJson(pathSuffix) {
-    const endpoints = getHeFirebaseEndpoints(pathSuffix + "?t=" + Date.now());
-    for (let i = 0; i < endpoints.length; i++) {
-        const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
-        const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 12000) : null;
-        try {
-            const res = await fetch(endpoints[i], { cache: "no-store", signal: ctrl ? ctrl.signal : undefined });
-            if (res.ok) return { ok: true, data: await res.json() };
-            if (res.status !== 404) break;
-        } catch (e) {} finally {
-            if (timer) clearTimeout(timer);
-        }
-    }
-    return { ok: false, data: null };
-}
-async function heLiveSyncTick(forceFull) {
-    if (heLiveSyncBusy) return;
-    if (!(HONEY_FIREBASE_DB_URL && HONEY_FIREBASE_DB_URL.startsWith("http"))) return;
-    if (document.hidden || (typeof navigator !== "undefined" && navigator.onLine === false)) return;
-    if (window._heSaveInFlight || window._heLocalUnsynced) return;
-    heLiveSyncBusy = true;
-    try {
-        let needFull = Boolean(forceFull) || heLiveSyncPending || (Date.now() - heLiveSyncLastFullAt > 300000);
-        if (!needFull) {
-            // হালকা চেক: সর্বশেষ অ্যাক্টিভিটির আইডি বদলেছে কি না (মাত্র কয়েক বাইট)
-            const probe = await heLiveSyncFetchJson("/honey_entertainment_config/activityLog/0/id.json");
-            if (!probe.ok) return;
-            const localTop = (heLiveConfig && Array.isArray(heLiveConfig.activityLog) && heLiveConfig.activityLog[0] && heLiveConfig.activityLog[0].id) || "";
-            if (String(probe.data || "") !== String(localTop || "")) needFull = true;
-        }
-        if (!needFull) return;
-        if (!heLiveSyncCanApplyNow()) { heLiveSyncPending = true; return; }
-        const full = await heLiveSyncFetchJson("/honey_entertainment_config.json");
-        if (!full.ok || !full.data || typeof full.data !== "object") return;
-        heLiveSyncLastFullAt = Date.now();
-        const normalizedRemote = normalizeHeConfig(full.data);
-        const remoteJson = JSON.stringify(normalizedRemote);
-        if (remoteJson === JSON.stringify(normalizeHeConfig(heLiveConfig))) { heLiveSyncPending = false; return; }
-        if (!heLiveSyncCanApplyNow()) { heLiveSyncPending = true; return; }
-        heLiveSyncPending = false;
-        heLiveConfig = normalizedRemote;
-        try { localStorage.setItem(HONEY_ADMIN_STORAGE_KEY, remoteJson); } catch (e) {}
-        applyHeLiveConfigToSite(heLiveConfig);
-        applyHeAdminLanguageUI();
-        const pill = document.getElementById("heSyncStatusPill");
-        if (pill) pill.textContent = getHeAdminLang().syncCloud;
-    } catch (e) {
-        try { console.error("heLiveSyncTick failed", e); } catch (e2) {}
-    } finally {
-        heLiveSyncBusy = false;
-    }
-}
-setInterval(() => { heLiveSyncTick(false); }, 20000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(() => heLiveSyncTick(false), 800); });
-window.addEventListener("online", () => { setTimeout(() => heLiveSyncTick(true), 1500); });
-// অ্যাডমিন প্যানেলের কোনো বাটনে অপ্রত্যাশিত এরর হলে আর চুপচাপ থেমে থাকবে না, মেসেজ দেখাবে
-window.addEventListener("unhandledrejection", (ev) => {
-    try {
-        if (!document.querySelector(".he-sec-backdrop.active")) return;
-        const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-        const why = (ev && ev.reason && (ev.reason.message || String(ev.reason))) || "";
-        showHeAdminFeedback((isBN ? "❌ কাজটি সম্পন্ন হয়নি, একটি এরর হয়েছে: " : "❌ Action failed with an error: ") + why, false);
-    } catch (e) {}
-});
-// ===== ADMIN ACTION HANDLERS =====
-async function admSaveLogo() {
-    const t = getHeAdminLang();
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const liveImg = document.querySelector(".header-wrapper:not(.he-modal-brand-header) .custom-logo-placeholder img");
-    const oldUrl = heLiveConfig.logoUrl || (liveImg ? liveImg.src : "") || "";
-    const enteredUrl = (document.getElementById("admLogoUrl")?.value || "").trim();
-    const url = enteredUrl || oldUrl;
-    if (!url) return showHeAdminFeedback(t.errLogo, false);
-
-    const prevCrop = (typeof normalizeHeLogoCrop === "function") ? normalizeHeLogoCrop(heLiveConfig.logoCrop) : { zoom: 1.5, x: 50, y: 50 };
-    const newCrop = (typeof normalizeHeLogoCrop === "function") ? normalizeHeLogoCrop(typeof heLogoDraftCrop !== "undefined" ? heLogoDraftCrop : prevCrop) : prevCrop;
-
-    heLiveConfig.logoUrl = url;
-    heLiveConfig.logoCrop = newCrop;
-
-    const urlChanged = url !== oldUrl;
-    const cropChanged = (prevCrop.zoom !== newCrop.zoom || prevCrop.x !== newCrop.x || prevCrop.y !== newCrop.y);
-    const editDiffs = [];
-    if (urlChanged) {
-        editDiffs.push({ label: isBN ? "লোগো ছবি" : "Logo Image", before: oldUrl ? "Previous Logo" : "Default Logo", after: "New Logo" });
-    }
-    if (cropChanged) {
-        editDiffs.push({
-            label: isBN ? "জুম ও পজিশন" : "Zoom & Position",
-            before: `${prevCrop.zoom.toFixed(2)}× (${prevCrop.x}%, ${prevCrop.y}%)`,
-            after: `${newCrop.zoom.toFixed(2)}× (${newCrop.x}%, ${newCrop.y}%)`
-        });
-    }
-
-    if (typeof logHeActivity === "function") {
-        logHeActivity(
-            "Logo Change",
-            "Logo",
-            urlChanged ? "Website Logo & Crop Updated" : "Logo Zoom & Position Updated",
-            cropChanged ? `Zoom: ${prevCrop.zoom.toFixed(2)}× → ${newCrop.zoom.toFixed(2)}× | Pos: (${prevCrop.x}%,${prevCrop.y}%) → (${newCrop.x}%,${newCrop.y}%)` : "Updated website logo image",
-            {
-                previewImg: url,
-                beforeImg: oldUrl,
-                afterImg: url,
-                editDiffs: editDiffs,
-                logoCropDiff: { before: prevCrop, after: newCrop, beforeImg: oldUrl, afterImg: url }
-            }
-        );
-    }
-    applyHeLiveConfigToSite(heLiveConfig);
-    const ok = await saveHeLiveConfig();
-    showHeAdminFeedback(ok ? t.okLogo : t.syncFail, ok);
-}
-async function admSaveSiteName() {
-    const t = getHeAdminLang();
-    const l1 = document.getElementById("admSiteNameLine1").value.trim();
-    const l2 = document.getElementById("admSiteNameLine2").value.trim();
-    if (!l1 && !l2) return showHeAdminFeedback(t.errName, false);
-    const oldName = `${heLiveConfig.siteNameLine1 || "HONEY"} ${heLiveConfig.siteNameLine2 || "ENTERTAINMENT"}`;
-    heLiveConfig.siteNameLine1 = l1 || "HONEY";
-    heLiveConfig.siteNameLine2 = l2 || "ENTERTAINMENT";
-    const newName = `${heLiveConfig.siteNameLine1} ${heLiveConfig.siteNameLine2}`;
-    if (typeof logHeActivity === "function") {
-        logHeActivity("Site Name Change", "Branding", newName, `${oldName} → ${newName}`);
-    }
-    applyHeLiveConfigToSite(heLiveConfig);
-    const ok = await saveHeLiveConfig();
-    showHeAdminFeedback(ok ? t.okName : t.syncFail, ok);
-}
-const HE_DEFAULT_COVER_URL = "https://scontent.fjsr8-2.fna.fbcdn.net/v/t39.30808-6/858407943_122187448292959514_1999231556524008583_n.jpg?stp=dst-jpg_tt6&cstp=mx1536x1024&ctp=s960x960&_nc_cat=105&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=cc71e4&_nc_ohc=7Qd2WxRM8XYQ7kNvwHIooqK&_nc_oc=AdoyyQkcRq_jWRp_qHjiKjAnLm6yv87lz-OrLHdmCaZHOXprq56TCVNhGLQC_sYT3VY&_nc_zt=23&_nc_ht=scontent.fjsr8-2.fna&_nc_gid=tKMzj5co8DWcf_Y4phRw0A&_nc_ss=7b2a8&oh=00_AQTKD3PIJA6R7b6rh0ogkh0f4Slvp4l2LQwCeb_Gcbe2EA&oe=6B0326D4";
-window._heWpAdminMode = "honey";
-window._heWallpaperTimer = null;
-window._heWallpaperSlideIdx = 0;
-
-function normalizeHeWallpapers(rawWp, legacyCoverUrl) {
-    const modes = ["honey", "dark", "light"];
-    const src = (rawWp && typeof rawWp === "object") ? rawWp : {};
-    const out = {};
-    modes.forEach(m => {
-        const item = (src[m] && typeof src[m] === "object") ? src[m] : {};
-        const arr = Array.isArray(item.slides) ? item.slides : (item.slides && typeof item.slides === "object" ? Object.values(item.slides) : []);
-        let single = String(item.single || "").trim();
-        if (m === "honey" && !single && legacyCoverUrl) single = String(legacyCoverUrl).trim();
-        out[m] = {
-            single,
-            customEnabled: Boolean(item.customEnabled),
-            slides: [0, 1, 2].map(i => String(arr[i] || "").trim()),
-            intervalSec: Math.max(1, Math.min(120, Number(item.intervalSec) || 5))
-        };
-    });
-    return out;
-}
-
-function getHeActiveSiteMode() {
-    if (document.body.classList.contains("dark-mode")) return "dark";
-    if (document.body.classList.contains("light-mode")) return "light";
+function getActiveHeThemeModeKey() {
+    const b = document.body;
+    if (b && b.classList.contains("dark-mode")) return "dark";
+    if (b && b.classList.contains("light-mode")) return "light";
     return "honey";
 }
 
-function setHeCoverImageSrc(url) {
-    const imgA = document.getElementById("heCoverImgA");
-    const imgB = document.getElementById("heCoverImgB");
-    const targetUrl = url || HE_DEFAULT_COVER_URL;
-    if (!imgA || !imgB) {
-        const cov = document.querySelector(".bottom-cover-photo-wrap img");
-        if (cov && cov.src !== targetUrl) cov.src = targetUrl;
-        syncHeAdminWallpaperBg();
-        return;
-    }
-    const active = imgA.classList.contains("he-slide-active") ? imgA : imgB;
-    const inactive = (active === imgA) ? imgB : imgA;
-    if (active.getAttribute("src") === targetUrl && active.src) {
-        syncHeAdminWallpaperBg();
-        return;
-    }
-    const swap = () => {
-        inactive.classList.remove("he-slide-hidden");
-        inactive.classList.add("he-slide-active");
-        active.classList.remove("he-slide-active");
-        active.classList.add("he-slide-hidden");
-        syncHeAdminWallpaperBg();
-    };
-    inactive.onload = swap;
-    inactive.onerror = () => {
-        if (targetUrl !== HE_DEFAULT_COVER_URL) inactive.src = HE_DEFAULT_COVER_URL;
-        swap();
-    };
-    inactive.src = targetUrl;
-    if (inactive.complete && inactive.naturalWidth > 0) swap();
+function heHexToRgba(hex, alpha) {
+    let h = String(hex || "#ff69b4").replace("#", "").trim();
+    if (h.length === 3) h = h.split("").map(x => x + x).join("");
+    if (h.length !== 6) h = "ff69b4";
+    const r = parseInt(h.slice(0, 2), 16) || 255;
+    const g = parseInt(h.slice(2, 4), 16) || 105;
+    const b = parseInt(h.slice(4, 6), 16) || 180;
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-function applyHeActiveWallpaper() {
-    if (window._heWallpaperTimer) {
-        clearInterval(window._heWallpaperTimer);
-        window._heWallpaperTimer = null;
+let heLogoAdminMode = "honey";
+let heLogoDraftFx = null;
+let heLogoPvCycleTimer = null;
+let heLogoPvCycleIdx = 0;
+
+function ensureHeLogoDraftFx() {
+    if (!heLogoDraftFx) {
+        heLogoDraftFx = normalizeHeLogoSpotlightConfig((typeof heLiveConfig !== "undefined" && heLiveConfig) ? heLiveConfig.logoSpotlight : {});
     }
-    const mode = getHeActiveSiteMode();
-    const wps = normalizeHeWallpapers(heLiveConfig.wallpapers, heLiveConfig.coverUrl);
-    const cfg = wps[mode] || wps.honey;
-    const activeSlides = cfg.customEnabled ? cfg.slides.filter(u => u && u.trim()) : [];
-    if (activeSlides.length > 1) {
-        window._heWallpaperSlideIdx = 0;
-        setHeCoverImageSrc(activeSlides[0]);
-        const ms = Math.max(1, Number(cfg.intervalSec) || 5) * 1000;
-        window._heWallpaperTimer = setInterval(() => {
-            window._heWallpaperSlideIdx = (window._heWallpaperSlideIdx + 1) % activeSlides.length;
-            setHeCoverImageSrc(activeSlides[window._heWallpaperSlideIdx]);
-        }, ms);
-    } else if (activeSlides.length === 1) {
-        setHeCoverImageSrc(activeSlides[0]);
-    } else {
-        const fallback = cfg.single || (mode === "honey" ? heLiveConfig.coverUrl : "") || HE_DEFAULT_COVER_URL;
-        setHeCoverImageSrc(fallback);
-    }
+    return heLogoDraftFx;
 }
 
-function toggleHeWpCustomBox() {
-    const chk = document.getElementById("admWpCustomEnable");
-    const box = document.getElementById("admWpCustomBox");
-    if (box) box.classList.toggle("open", !!(chk && chk.checked));
-}
-
-function selectHeWpAdminMode(mode) {
-    const valid = (mode === "dark" || mode === "light") ? mode : "honey";
-    window._heWpAdminMode = valid;
-    ["honey", "dark", "light"].forEach(m => {
-        const btn = document.getElementById("admWpModeBtn" + m.charAt(0).toUpperCase() + m.slice(1));
-        if (btn) btn.classList.toggle("active", m === valid);
+function selectHeLogoAdminMode(modeKey) {
+    heLogoAdminMode = (modeKey === "dark" || modeKey === "light") ? modeKey : "honey";
+    ["Honey", "Dark", "Light"].forEach(n => {
+        const b = document.getElementById("heLogoModeBtn" + n);
+        if (b) b.classList.toggle("active", n.toLowerCase() === heLogoAdminMode);
     });
-    const wps = normalizeHeWallpapers(heLiveConfig.wallpapers, heLiveConfig.coverUrl);
-    const cfg = wps[valid];
-    const singleInp = document.getElementById("admCoverUrl");
-    const customChk = document.getElementById("admWpCustomEnable");
-    const s1 = document.getElementById("admWpSlide1");
-    const s2 = document.getElementById("admWpSlide2");
-    const s3 = document.getElementById("admWpSlide3");
-    const iv = document.getElementById("admWpInterval");
-    if (singleInp) singleInp.value = cfg.single || "";
-    if (customChk) customChk.checked = !!cfg.customEnabled;
-    if (s1) s1.value = cfg.slides[0] || "";
-    if (s2) s2.value = cfg.slides[1] || "";
-    if (s3) s3.value = cfg.slides[2] || "";
-    if (iv) iv.value = cfg.intervalSec || 5;
-    toggleHeWpCustomBox();
+    renderHeLogoAdminPanel();
+    replayHeLogoAdminPreview(false);
 }
-async function admSaveCoverPhoto() {
-    const t = getHeAdminLang();
-    const mode = window._heWpAdminMode || "honey";
-    const single = document.getElementById("admCoverUrl").value.trim();
-    const customEnabled = !!(document.getElementById("admWpCustomEnable")?.checked);
-    const slides = [
-        (document.getElementById("admWpSlide1")?.value || "").trim(),
-        (document.getElementById("admWpSlide2")?.value || "").trim(),
-        (document.getElementById("admWpSlide3")?.value || "").trim()
-    ];
-    const intervalSec = Number(document.getElementById("admWpInterval")?.value) || 5;
-    if (customEnabled && intervalSec < 1) return showHeAdminFeedback(t.errWpInterval, false);
-    const hasSlide = slides.some(Boolean);
-    if (!single && (!customEnabled || !hasSlide)) return showHeAdminFeedback(t.errWpEmpty, false);
 
-    const safeSec = Math.max(1, Math.min(120, intervalSec));
-    heLiveConfig.wallpapers = normalizeHeWallpapers(heLiveConfig.wallpapers, heLiveConfig.coverUrl);
-    heLiveConfig.wallpapers[mode] = {
-        single,
-        customEnabled,
-        slides,
-        intervalSec: safeSec
+function onHeLogoModeColorInput(val) {
+    const fx = ensureHeLogoDraftFx();
+    const clean = String(val || "").trim();
+    if (/^#[0-9a-fA-F]{6}$/.test(clean)) {
+        fx.modes[heLogoAdminMode].color = clean;
+        const p = document.getElementById("heLogoModeColorPicker");
+        const t = document.getElementById("heLogoModeColorHex");
+        if (p) p.value = clean;
+        if (t) t.value = clean;
+        applyHeLogoPreviewColors(clean);
+    }
+}
+
+function onHeLogoFxControlChange() {
+    const fx = ensureHeLogoDraftFx();
+    const lt = document.getElementById("heLogoFxLightToggle");
+    const dn = document.getElementById("heLogoFxDensity");
+    const cy = document.getElementById("heLogoFxCycleToggle");
+    const cs = document.getElementById("heLogoFxCycleSec");
+    if (lt) fx.lightEnabled = lt.checked;
+    if (dn) {
+        fx.density = Math.min(100, Math.max(10, parseInt(dn.value, 10) || 80));
+        const dv = document.getElementById("heLogoFxDensityVal");
+        if (dv) dv.textContent = fx.density + "%";
+    }
+    if (cy) fx.cycleEnabled = cy.checked;
+    if (cs) fx.cycleSec = Math.min(30, Math.max(0.5, parseFloat(cs.value) || 2.5));
+    replayHeLogoAdminPreview(false);
+}
+
+function addHeLogoCycleColor() {
+    const fx = ensureHeLogoDraftFx();
+    const picker = document.getElementById("heLogoCycleAddPicker");
+    const col = picker ? picker.value : "#ffd166";
+    const list = fx.modes[heLogoAdminMode].cycleColors;
+    if (list.length < 10) list.push(col);
+    renderHeLogoCycleChips();
+    replayHeLogoAdminPreview(false);
+}
+
+function removeHeLogoCycleColor(idx) {
+    const fx = ensureHeLogoDraftFx();
+    const list = fx.modes[heLogoAdminMode].cycleColors;
+    if (list.length > 1) {
+        list.splice(idx, 1);
+        renderHeLogoCycleChips();
+        replayHeLogoAdminPreview(false);
+    }
+}
+
+function renderHeLogoCycleChips() {
+    const fx = ensureHeLogoDraftFx();
+    const wrap = document.getElementById("heLogoCycleChips");
+    if (!wrap) return;
+    const list = fx.modes[heLogoAdminMode].cycleColors || [];
+    wrap.innerHTML = list.map((c, idx) => `
+        <span class="he-logo-color-chip">
+            <span class="he-logo-color-dot" style="background:${escHeHtml(c)};"></span>
+            <span>${escHeHtml(c)}</span>
+            ${list.length > 1 ? `<button type="button" onclick="removeHeLogoCycleColor(${idx})" style="background:none;border:none;color:inherit;cursor:pointer;font-weight:800;padding:0 2px;" title="Remove color">×</button>` : ""}
+        </span>
+    `).join("");
+}
+
+function applyHeLogoPreviewColors(hex) {
+    const fx = ensureHeLogoDraftFx();
+    const dFactor = fx.lightEnabled ? (fx.density / 100) : 0;
+    const s0 = document.getElementById("heLogoPvStop0");
+    const s1 = document.getElementById("heLogoPvStop1");
+    const s2 = document.getElementById("heLogoPvStop2");
+    const poly = document.getElementById("heLogoPvPoly");
+    if (s0) s0.setAttribute("stop-opacity", (0.92 * dFactor).toFixed(2));
+    if (s1) {
+        s1.setAttribute("stop-color", hex);
+        s1.setAttribute("stop-opacity", (0.62 * dFactor).toFixed(2));
+    }
+    if (s2) {
+        s2.setAttribute("stop-color", hex);
+        s2.setAttribute("stop-opacity", (0.08 * dFactor).toFixed(2));
+    }
+    if (poly) poly.style.opacity = fx.lightEnabled ? "1" : "0";
+    const big = document.getElementById("heLogoPvBigCard");
+    if (big) {
+        big.style.boxShadow = fx.lightEnabled
+            ? `0 10px 28px rgba(0,0,0,0.45), 0 0 ${Math.round(36 * dFactor)}px ${heHexToRgba(hex, 0.72 * dFactor)}`
+            : "0 10px 28px rgba(0,0,0,0.45)";
+    }
+}
+
+function stopHeLogoAdminPreviewTimer() {
+    if (heLogoPvCycleTimer) {
+        clearInterval(heLogoPvCycleTimer);
+        heLogoPvCycleTimer = null;
+    }
+}
+
+function replayHeLogoAdminPreview(animateCard) {
+    const fx = ensureHeLogoDraftFx();
+    const stage = document.getElementById("heLogoFxPreviewStage");
+    const origImg = document.getElementById("heLogoPvOriginImg");
+    const bigImg = document.getElementById("heLogoPvBigImg");
+    const bigCard = document.getElementById("heLogoPvBigCard");
+    const badge = document.getElementById("heLogoPvBadge");
+    if (!stage || !bigCard) return;
+
+    const liveLogo = document.querySelector(".header-wrapper:not(.he-modal-brand-header) .custom-logo-placeholder img");
+    const logoSrc = (typeof heLiveConfig !== "undefined" && heLiveConfig.logoUrl) || (liveLogo && liveLogo.src) || "";
+    if (origImg && logoSrc) origImg.src = logoSrc;
+    if (bigImg && logoSrc) bigImg.src = logoSrc;
+
+    stage.className = "he-logo-preview-stage mode-" + heLogoAdminMode;
+    const modeCfg = fx.modes[heLogoAdminMode];
+    const tpl = HE_LOGO_TEMPLATES.find(t => t.id === fx.templateId) || HE_LOGO_TEMPLATES[0];
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    if (badge) badge.textContent = isBN ? tpl.bn : tpl.en;
+
+    stopHeLogoAdminPreviewTimer();
+    heLogoPvCycleIdx = 0;
+    applyHeLogoPreviewColors(modeCfg.color);
+
+    if (fx.lightEnabled && fx.cycleEnabled && modeCfg.cycleColors.length > 1) {
+        heLogoPvCycleTimer = setInterval(() => {
+            const tabPane = document.getElementById("hePaneLogo");
+            if (!tabPane || !tabPane.classList.contains("active")) {
+                stopHeLogoAdminPreviewTimer();
+                return;
+            }
+            heLogoPvCycleIdx = (heLogoPvCycleIdx + 1) % modeCfg.cycleColors.length;
+            applyHeLogoPreviewColors(modeCfg.cycleColors[heLogoPvCycleIdx]);
+        }, Math.max(500, fx.cycleSec * 1000));
+    }
+
+    if (animateCard) {
+        const fromTf = tpl.from.replace(/\{DX\}/g, "-142").replace(/\{DY\}/g, "-82");
+        bigCard.style.transition = "none";
+        bigCard.style.transform = fromTf;
+        bigCard.style.opacity = "0.2";
+        void bigCard.offsetWidth;
+        bigCard.style.transition = `transform ${tpl.dur}ms ${tpl.ease}, opacity 0.35s ease, box-shadow 0.4s ease`;
+        bigCard.style.transform = "translate3d(0,0,0) scale(1)";
+        bigCard.style.opacity = "1";
+    }
+}function updateHeLogoSongSourceUI(src) {
+    const activeSrc = (src === "fb") ? "fb" : "yt";
+    const ytBtn = document.getElementById("heLogoSongSrcYtBtn");
+    const fbBtn = document.getElementById("heLogoSongSrcFbBtn");
+    const ytWrap = document.getElementById("heLogoSongYtWrap");
+    const fbWrap = document.getElementById("heLogoSongFbWrap");
+    if (ytBtn) ytBtn.classList.toggle("active", activeSrc === "yt");
+    if (fbBtn) fbBtn.classList.toggle("active", activeSrc === "fb");
+    if (ytWrap) ytWrap.style.display = (activeSrc === "yt") ? "block" : "none";
+    if (fbWrap) fbWrap.style.display = (activeSrc === "fb") ? "block" : "none";
+}
+
+function selectHeLogoSongSource(src) {
+    const fx = ensureHeLogoDraftFx();
+    const activeSrc = (src === "fb") ? "fb" : "yt";
+    if (!fx.song || typeof fx.song !== "object") fx.song = { source: activeSrc, ytId: "", fbEmbed: "", start: 0, end: 0 };
+    fx.song.source = activeSrc;
+    updateHeLogoSongSourceUI(activeSrc);
+    onHeLogoSongInputChange();
+}
+
+function onHeLogoSongInputChange() {
+    const fx = ensureHeLogoDraftFx();
+    const curSource = (fx.song && fx.song.source === "fb") ? "fb" : "yt";
+    const urlVal = (document.getElementById("heLogoSongUrl")?.value || "").trim();
+    const ytId = (typeof extractYtIdSmart === "function" && urlVal) ? (extractYtIdSmart(urlVal) || urlVal) : urlVal;
+    const fbEmbed = (document.getElementById("heLogoSongFbEmbed")?.value || "").trim();
+    const startVal = Math.max(0, parseInt(document.getElementById("heLogoSongStart")?.value, 10) || 0);
+    const endVal = Math.max(0, parseInt(document.getElementById("heLogoSongEnd")?.value, 10) || 0);
+    fx.song = { source: curSource, ytId, fbEmbed, start: startVal, end: endVal };
+}
+
+function clearHeLogoSongInputs() {
+    const fx = ensureHeLogoDraftFx();
+    const curSource = (fx.song && fx.song.source === "fb") ? "fb" : "yt";
+    fx.song = { source: curSource, ytId: "", fbEmbed: "", start: 0, end: 0 };
+    const u = document.getElementById("heLogoSongUrl");
+    const fb = document.getElementById("heLogoSongFbEmbed");
+    const s = document.getElementById("heLogoSongStart");
+    const e = document.getElementById("heLogoSongEnd");
+    if (u) u.value = "";
+    if (fb) fb.value = "";
+    if (s) s.value = "0";
+    if (e) e.value = "0";
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    if (typeof showHeAdminFeedback === "function") {
+        showHeAdminFeedback(isBN ? "🗑️ গান মুছে ফেলা হয়েছে (সেভ করতে 'Save Logo Effects' চাপুন)" : "🗑️ Song cleared (click Save Logo Effects to apply)", true);
+    }
+}
+function renderHeLogoAdminPanel() {
+    const fx = ensureHeLogoDraftFx();
+    const lt = document.getElementById("heLogoFxLightToggle");
+    const dn = document.getElementById("heLogoFxDensity");
+    const dv = document.getElementById("heLogoFxDensityVal");
+    const cy = document.getElementById("heLogoFxCycleToggle");
+    const cs = document.getElementById("heLogoFxCycleSec");
+    const mc = fx.modes[heLogoAdminMode];
+    const cp = document.getElementById("heLogoModeColorPicker");
+    const ch = document.getElementById("heLogoModeColorHex");
+    if (lt) lt.checked = fx.lightEnabled;
+    if (dn) dn.value = fx.density;
+    if (dv) dv.textContent = fx.density + "%";
+    if (cy) cy.checked = fx.cycleEnabled;
+    if (cs) cs.value = fx.cycleSec;
+    if (cp) cp.value = mc.color;
+    if (ch) ch.value = mc.color;
+const sSrc = (fx.song && fx.song.source === "fb") ? "fb" : "yt";
+    updateHeLogoSongSourceUI(sSrc);
+    const su = document.getElementById("heLogoSongUrl");
+    const sfb = document.getElementById("heLogoSongFbEmbed");
+    const ss = document.getElementById("heLogoSongStart");
+    const se = document.getElementById("heLogoSongEnd");
+    if (su) su.value = (fx.song && fx.song.ytId) ? fx.song.ytId : "";
+    if (sfb) sfb.value = (fx.song && fx.song.fbEmbed) ? fx.song.fbEmbed : "";
+    if (ss) ss.value = String((fx.song && fx.song.start) || 0);
+    if (se) se.value = String((fx.song && fx.song.end) || 0);
+    renderHeLogoCycleChips();
+    refreshHeLogoCropPreview();
+
+    const grid = document.getElementById("heLogoTplGrid");
+    if (grid) {
+        const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+        grid.innerHTML = HE_LOGO_TEMPLATES.map((tpl, idx) => `
+            <button type="button" class="he-logo-tpl-btn ${fx.templateId === tpl.id ? "active" : ""}" onclick="selectHeLogoTemplate('${tpl.id}')" title="${escHeHtml(isBN ? tpl.bn : tpl.en)}">
+                ${idx + 1}. ${escHeHtml(isBN ? tpl.bn : tpl.en)}
+            </button>
+        `).join("");
+    }
+}
+
+function selectHeLogoTemplate(tplId) {
+    const fx = ensureHeLogoDraftFx();
+    fx.templateId = tplId;
+    renderHeLogoAdminPanel();
+    replayHeLogoAdminPreview(true);
+}
+
+function buildHeLogoSnapshotForLog(fx) {
+    const tpl = HE_LOGO_TEMPLATES.find(t => t.id === fx.templateId) || HE_LOGO_TEMPLATES[0];
+    const activeMode = getActiveHeThemeModeKey();
+    return {
+        lightEnabled: fx.lightEnabled,
+        density: fx.density,
+        templateId: tpl.id,
+        templateNameEn: tpl.en,
+        templateNameBn: tpl.bn,
+        cycleEnabled: fx.cycleEnabled,
+        cycleSec: fx.cycleSec,
+        activeColor: fx.modes[activeMode].color,
+        modes: JSON.parse(JSON.stringify(fx.modes)),
+       song: fx.song ? { source: fx.song.source === "fb" ? "fb" : "yt", ytId: fx.song.ytId || "", fbEmbed: fx.song.fbEmbed || "", start: fx.song.start || 0, end: fx.song.end || 0 } : { source: "yt", ytId: "", fbEmbed: "", start: 0, end: 0 }
     };
-    if (mode === "honey") heLiveConfig.coverUrl = single;
+}
 
-    const modeNames = { honey: "Default", dark: "🌙 Dark Mode", light: "☀️ Light Mode" };
-    const modeLabel = modeNames[mode] || mode;
-    const validSlides = slides.filter(Boolean);
-    const previewList = customEnabled && validSlides.length ? validSlides : (single ? [single] : []);
-    const wpDetails = (customEnabled && validSlides.length)
-        ? `3-Wallpaper Slideshow (${validSlides.length} image(s), ${safeSec}s per slide)`
-        : `Single Wallpaper (${safeSec}s setting)`;
+async function admSaveLogoSpotlight() {
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    onHeLogoSongInputChange();
+    const prevFx = normalizeHeLogoSpotlightConfig(heLiveConfig.logoSpotlight);
+    const fx = normalizeHeLogoSpotlightConfig(ensureHeLogoDraftFx());
+    heLiveConfig.logoSpotlight = fx;
+
+    const beforeSnap = buildHeLogoSnapshotForLog(prevFx);
+    const afterSnap = buildHeLogoSnapshotForLog(fx);
+    const tpl = HE_LOGO_TEMPLATES.find(t => t.id === fx.templateId) || HE_LOGO_TEMPLATES[0];
+
+    const editDiffs = [];
+    if (beforeSnap.templateId !== afterSnap.templateId) {
+        editDiffs.push({ label: isBN ? "অ্যানিমেশন" : "Animation", before: isBN ? beforeSnap.templateNameBn : beforeSnap.templateNameEn, after: isBN ? afterSnap.templateNameBn : afterSnap.templateNameEn });
+    }
+    if (beforeSnap.lightEnabled !== afterSnap.lightEnabled) {
+        editDiffs.push({ label: isBN ? "আলোর রশ্মি" : "Spotlight Beam", before: beforeSnap.lightEnabled ? "ON" : "OFF", after: afterSnap.lightEnabled ? "ON" : "OFF" });
+    }
+    if (beforeSnap.density !== afterSnap.density) {
+        editDiffs.push({ label: isBN ? "আলোর ঘনত্ব" : "Density", before: beforeSnap.density + "%", after: afterSnap.density + "%" });
+    }
+    if (beforeSnap.cycleEnabled !== afterSnap.cycleEnabled || beforeSnap.cycleSec !== afterSnap.cycleSec) {
+        editDiffs.push({
+            label: isBN ? "অটো রঙ পরিবর্তন" : "Color Cycle",
+            before: beforeSnap.cycleEnabled ? `ON (${beforeSnap.cycleSec}s)` : "OFF",
+            after: afterSnap.cycleEnabled ? `ON (${afterSnap.cycleSec}s)` : "OFF"
+        });
+    }
+    ["honey", "dark", "light"].forEach(m => {
+        const bCol = beforeSnap.modes[m].color, aCol = afterSnap.modes[m].color;
+        if (bCol !== aCol) {
+            editDiffs.push({
+                label: m.toUpperCase() + (isBN ? " রঙ" : " Color"),
+                before: `${getHeColorDisplayName(bCol, isBN)} (${bCol})`,
+                after: `${getHeColorDisplayName(aCol, isBN)} (${aCol})`
+            });
+        }
+    });
+    const fmtLogoSongLog = (s) => {
+        if (!s) return isBN ? "গান নেই" : "No Song";
+        if (s.source === "fb" && s.fbEmbed) return `FB Embed (${s.start}s-${s.end || "Full"}s)`;
+        if (s.source !== "fb" && s.ytId) return `YT: ${s.ytId} (${s.start}s-${s.end || "Full"}s)`;
+        return isBN ? "গান নেই" : "No Song";
+    };
+    const bSong = fmtLogoSongLog(beforeSnap.song);
+    const aSong = fmtLogoSongLog(afterSnap.song);
+    if (bSong !== aSong) {
+        editDiffs.push({ label: isBN ? "লোগো গান" : "Spotlight Song", before: bSong, after: aSong });
+    }
+
+    const liveImg = document.querySelector(".header-wrapper:not(.he-modal-brand-header) .custom-logo-placeholder img");
+    const logoImgUrl = heLiveConfig.logoUrl || (liveImg ? liveImg.src : "") || "";
 
     if (typeof logHeActivity === "function") {
         logHeActivity(
-            "Wallpaper Change",
-            `Wallpaper (${modeLabel})`,
-            customEnabled ? `${modeLabel} Slideshow` : `${modeLabel} Single Wallpaper`,
-            wpDetails,
-            { previewImg: previewList[0] || "", previewImgs: previewList }
+            "Logo Light Update",
+            "Logo",
+            `${beforeSnap.templateNameEn} → ${afterSnap.templateNameEn} • ${fx.lightEnabled ? "Light ON" : "Light OFF"} (${fx.density}%)`,
+            `Cycle: ${fx.cycleEnabled ? `ON (${fx.cycleSec}s)` : "OFF"} | ${editDiffs.length} change(s)`,
+            {
+                previewImg: logoImgUrl,
+                editDiffs: editDiffs,
+                logoFxSnapshot: afterSnap,
+                logoFxDiff: { before: beforeSnap, after: afterSnap, logoImg: logoImgUrl, logoCrop: normalizeHeLogoCrop(heLiveConfig.logoCrop) }
+            }
         );
     }
-
     applyHeLiveConfigToSite(heLiveConfig);
     const ok = await saveHeLiveConfig();
-    showHeAdminFeedback(ok ? t.okWpSaved : t.syncFail, ok);
+    if (typeof showHeAdminFeedback === "function") {
+        showHeAdminFeedback(ok ? (isBN ? "✅ লোগো লাইট, অ্যানিমেশন ও গান সেভ হয়েছে!" : "✅ Logo Effects & Song Saved!") : (isBN ? "❌ সিঙ্ক ব্যর্থ হয়েছে" : "❌ Sync Failed"), ok);
+    }
 }
 
-async function admResetModeWallpaper() {
-    const t = getHeAdminLang();
-    const mode = window._heWpAdminMode || "honey";
-    heLiveConfig.wallpapers = normalizeHeWallpapers(heLiveConfig.wallpapers, heLiveConfig.coverUrl);
-    heLiveConfig.wallpapers[mode] = { single: "", customEnabled: false, slides: ["", "", ""], intervalSec: 5 };
-    if (mode === "honey") heLiveConfig.coverUrl = "";
+async function admResetLogoSpotlight() {
+    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
+    const prevFx = normalizeHeLogoSpotlightConfig(heLiveConfig.logoSpotlight);
+    heLogoDraftFx = getDefaultHeLogoSpotlightConfig();
+    const fx = normalizeHeLogoSpotlightConfig(heLogoDraftFx);
+    heLiveConfig.logoSpotlight = fx;
+    renderHeLogoAdminPanel();
+    replayHeLogoAdminPreview(true);
 
-    const modeNames = { honey: "Default", dark: "🌙 Dark Mode", light: "☀️ Light Mode" };
-    const modeLabel = modeNames[mode] || mode;
+    const beforeSnap = buildHeLogoSnapshotForLog(prevFx);
+    const afterSnap = buildHeLogoSnapshotForLog(fx);
+    const liveImg = document.querySelector(".header-wrapper:not(.he-modal-brand-header) .custom-logo-placeholder img");
+    const logoImgUrl = heLiveConfig.logoUrl || (liveImg ? liveImg.src : "") || "";
+
     if (typeof logHeActivity === "function") {
-        logHeActivity("Wallpaper Reset", `Wallpaper (${modeLabel})`, `${modeLabel} Reset`, "Reset wallpaper to default");
-    }
-
-    selectHeWpAdminMode(mode);
-    applyHeLiveConfigToSite(heLiveConfig);
-    const ok = await saveHeLiveConfig();
-    showHeAdminFeedback(ok ? t.okWpReset : t.syncFail, ok);
-}
-async function admAddShortVideo() {
-    const t = getHeAdminLang();
-    const fbEmbed = document.getElementById("admShortYt").value.trim();
-    const fbHref = (typeof extractFbVideoHref === "function") ? extractFbVideoHref(fbEmbed) : "";
-    const thumb = document.getElementById("admShortThumb").value.trim();
-    const title = document.getElementById("admShortTitle").value.trim();
-    const pos = Number(document.getElementById("admShortPos").value) || 0;
-    const isNew = document.getElementById("admShortIsNew").checked;
-    if (!fbHref || !thumb || !title) return showHeAdminFeedback(t.errShort, false);
-
-   const keywords318 = (typeof heReadKeywords318 === "function") ? heReadKeywords318("admShortKeywords") : "";
-   heLiveConfig.addedShorts.push({ fbEmbed, thumb, title, pos, isNew, keywords: keywords318 });
-logHeActivity("Add", "Reels Video", title, "Added new Reels video" + (keywords318 ? " | Keywords: " + keywords318 : ""), { previewImg: thumb, videoEmbed: fbEmbed, videoType: "facebook", keywords: keywords318 });
-    applyHeLiveConfigToSite(heLiveConfig);
-    const ok = await saveHeLiveConfig();
-    populateAdminControls();
-    showHeAdminFeedback(ok ? t.okShort : t.syncFail, ok);
-}
-
-async function admAddFullEpisode() {
-    const t = getHeAdminLang();
-    const fbEmbed = document.getElementById("admFullEpYt").value.trim();
-    const fbHref = (typeof extractFbVideoHref === "function") ? extractFbVideoHref(fbEmbed) : "";
-    const thumb = document.getElementById("admFullEpThumb").value.trim();
-    const title = (document.getElementById("admFullEpTitle")?.value || "").trim();
-    const isNew = document.getElementById("admFullEpIsNew").checked;
-    if (!fbHref) return showHeAdminFeedback(t.errFullEp, false);
-
-    const id = "fb_" + btoa(unescape(encodeURIComponent(fbHref))).replace(/[^a-zA-Z0-9]/g, "").slice(-16);
-  const keywords318 = (typeof heReadKeywords318 === "function") ? heReadKeywords318("admFullEpKeywords") : "";
-  heLiveConfig.addedFullEpisodes.unshift({ id, type: "facebook", fbEmbed, thumb, title, isNew, keywords: keywords318 });
-logHeActivity("Add", "Full Episodes", title || id, "Added new Full Episode" + (keywords318 ? " | Keywords: " + keywords318 : ""), { previewImg: thumb, videoEmbed: fbEmbed, videoType: "facebook", keywords: keywords318 });
-    applyHeLiveConfigToSite(heLiveConfig);
-    const ok = await saveHeLiveConfig();
-    populateAdminControls();
-    showHeAdminFeedback(ok ? t.okFullEp : t.syncFail, ok);
-}
-async function admToggleExistingFullEpNew(videoId, checked) {
-    const t = getHeAdminLang();
-    heLiveConfig.fullEpNewOverrides[videoId] = !!checked;
-    if (typeof logHeActivity === "function") {
-        logHeActivity("Edit", "Full Episodes", videoId, checked ? "NEW badge turned ON" : "NEW badge turned OFF");
-    }
-    applyHeLiveConfigToSite(heLiveConfig);
-    const ok = await saveHeLiveConfig();
-    showHeAdminFeedback(ok ? t.okToggleNew : t.syncFail, ok);
-}
-async function admAddBaahubaliShort() {
-    const t = getHeAdminLang();
-    const thumb = document.getElementById("admBhThumb").value.trim();
-    const caption = document.getElementById("admBhTitle").value.trim();
-    const embedCode = document.getElementById("admBhEmbed").value.trim();
-    if (!thumb || !embedCode) return showHeAdminFeedback(t.errBhShort, false);
-
-    const keywords318 = (typeof heReadKeywords318 === "function") ? heReadKeywords318("admBhKeywords") : "";
-    heLiveConfig.addedBaahubaliShorts.push({ thumb, caption: caption || "Baahubali Short", embedCode, keywords: keywords318 });
-logHeActivity("Add", "Baahubali 2D", caption || "Baahubali Short", "Added Baahubali 2D video" + (keywords318 ? " | Keywords: " + keywords318 : ""), { previewImg: thumb, videoEmbed: embedCode, videoType: "facebook", keywords: keywords318 });
-    applyHeLiveConfigToSite(heLiveConfig);
-    const ok = await saveHeLiveConfig();
-    showHeAdminFeedback(ok ? t.okBhShort : t.syncFail, ok);
-}
-function renderHeAdminAnalyticsBoxes() {
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const draw = (boxId, key) => {
-        const box = document.getElementById(boxId);
-        if (!box) return;
-        const st = heGlobalAnalytics[key] || { views: 0, totalWatchSec: 0 };
-        const avg = st.views > 0 ? (st.totalWatchSec / st.views) : 0;
-        box.innerHTML = `
-            <span class="he-analytics-pill">👁️ ${isBN ? "ভিউ" : "Views"}: <strong>${st.views}</strong></span>
-            <span class="he-analytics-pill">⏱️ ${isBN ? "গড় দেখার সময়" : "Avg Watch"}: <strong>${formatHeWatchTime(avg)}</strong></span>
-        `;
-    };
-    draw("admBhFullAnalyticsBox", "bhFull");
-}
-window._heAdmInlineControllers = window._heAdmInlineControllers || {};
-window._heAdmInlinePlaying = window._heAdmInlinePlaying || {};
-window._heAdmInlineBound = false;
-window._heActiveAdmInlineKey = "";
-window._heAdmInlineHideTimers = window._heAdmInlineHideTimers || {};
-window._heAdmInlineScrubbing = window._heAdmInlineScrubbing || {};
-function heWakeAdmInlineBar(k) {
-    const bar = document.getElementById('heAdmInlineBottomBar_' + k);
-    if (bar) bar.classList.remove('hidden-ctrl');
-    if (window._heAdmInlineHideTimers[k]) { clearTimeout(window._heAdmInlineHideTimers[k]); window._heAdmInlineHideTimers[k] = null; }
-    if (!window._heAdmInlineScrubbing[k]) {
-        window._heAdmInlineHideTimers[k] = setTimeout(() => {
-            if (!window._heAdmInlineScrubbing[k]) {
-                const b = document.getElementById('heAdmInlineBottomBar_' + k);
-                if (b) b.classList.add('hidden-ctrl');
-            }
-        }, 5000);
-    }
-}
-function heEnsureAdmInlineFbBound() {
-    if (window._heAdmInlineBound || !window.FB || !window.FB.Event) return;
-    window._heAdmInlineBound = true;
-    window.FB.Event.subscribe('xfbml.ready', function(msg) {
-        if (!msg || msg.type !== 'video' || !msg.id) return;
-        ["bhFull", "rockSong"].forEach(k => {
-            if (msg.id === 'heAdmInlineFb_' + k) {
-                window._heAdmInlineControllers[k] = msg.instance;
-                try { msg.instance.unmute(); msg.instance.setVolume(1); msg.instance.play(); } catch(e) {}
-                try {
-                    msg.instance.subscribe('startedPlaying', () => { try { msg.instance.unmute(); msg.instance.setVolume(1); } catch(e) {} window._heAdmInlinePlaying[k] = true; heWakeAdmInlineBar(k); });
-                    msg.instance.subscribe('paused', () => { window._heAdmInlinePlaying[k] = false; heWakeAdmInlineBar(k); });
-                } catch(e) {}
-            }
-        });
-    });
-}
-function heAdmInlineTogglePlay(k) {
-    window._heActiveAdmInlineKey = k;
-    const c = window._heAdmInlineControllers[k];
-    if (!c) return;
-    try {
-        if (c.isMuted && c.isMuted()) { c.unmute(); c.setVolume(1); }
-        if (window._heAdmInlinePlaying[k]) { c.pause(); window._heAdmInlinePlaying[k] = false; }
-        else { c.play(); window._heAdmInlinePlaying[k] = true; }
-    } catch(e) {}
-}
-function heAdmInlineSeek(k, delta) {
-    window._heActiveAdmInlineKey = k;
-    const c = window._heAdmInlineControllers[k];
-    if (!c) return;
-    try {
-        const cur = Number(c.getCurrentPosition() || 0);
-        c.seek(Math.max(0, cur + delta));
-    } catch(e) {}
-}
-function heMountAdmInlinePlayer(key, embed) {
-    const stage = document.getElementById('heAdmInlineStage_' + key);
-    if (!stage || !embed) return;
-    window._heActiveAdmInlineKey = key;
-    window._heAdmInlineControllers[key] = null;
-    const href = (typeof extractFbVideoHref === 'function') ? extractFbVideoHref(embed) : '';
-    stage.innerHTML = `
-        <div id="heAdmInlineSlot_${key}" style="width:100%;height:100%;"></div>
-        <div class="bh-full-top-blocker" onclick="event.stopPropagation()"></div>
-        <div class="bh-full-tap-shield" id="heAdmInlineShield_${key}" title="Tap to Play/Pause, double-tap left/right to skip"></div>
-        <div class="he-pro-bottom-bar" id="heAdmInlineBottomBar_${key}" onclick="event.stopPropagation()">
-            <button type="button" class="he-pro-mini-play" id="heAdmInlinePlayBtn_${key}" onclick="heAdmInlineTogglePlay('${key}'); heWakeAdmInlineBar('${key}');">❚❚</button>
-            <div class="he-pro-scrub-track" id="heAdmInlineScrub_${key}">
-                <div class="he-pro-scrub-fill" id="heAdmInlineFill_${key}"><div class="he-pro-scrub-thumb"></div></div>
-            </div>
-            <span class="he-pro-time-text" id="heAdmInlineTime_${key}">0:00 / 0:00</span>
-        </div>
-    `;
-    stage.addEventListener('mousemove', () => heWakeAdmInlineBar(key));
-    stage.addEventListener('pointerdown', () => heWakeAdmInlineBar(key));
-    let lastTap = 0, lastSide = '', tapTimer = null;
-    const shield = document.getElementById('heAdmInlineShield_' + key);
-    if (shield) {
-        shield.addEventListener('pointerup', (e) => {
-            heWakeAdmInlineBar(key);
-            const r = shield.getBoundingClientRect();
-            const cx = (e.changedTouches && e.changedTouches.length) ? e.changedTouches[0].clientX : e.clientX;
-            const side = (cx - r.left) < (r.width / 2) ? 'left' : 'right';
-            const now = Date.now();
-            if (now - lastTap < 360 && side === lastSide) {
-                if (tapTimer) { clearTimeout(tapTimer); tapTimer = null; }
-                lastTap = now;
-                heAdmInlineSeek(key, side === 'right' ? 5 : -5);
-                return;
-            }
-            lastTap = now; lastSide = side;
-            if (tapTimer) clearTimeout(tapTimer);
-            tapTimer = setTimeout(() => { tapTimer = null; heAdmInlineTogglePlay(key); }, 230);
+        logHeActivity("Logo Light Reset", "Logo", "Logo Light & Animation Reset to Default", "Restored default Cinematic Beam and mode colors", {
+            previewImg: logoImgUrl,
+            logoFxSnapshot: afterSnap,
+            logoFxDiff: { before: beforeSnap, after: afterSnap, logoImg: logoImgUrl, logoCrop: normalizeHeLogoCrop(heLiveConfig.logoCrop) }
         });
     }
-    window._heAdmInlineScrubbing[key] = false;
-    heBindProScrubber('heAdmInlineScrub_' + key, () => {
-        const c = window._heAdmInlineControllers[key];
-        try { return c ? Number(c.getDuration() || 0) : 0; } catch(e) { return 0; }
-    }, (sec) => {
-        const c = window._heAdmInlineControllers[key];
-        if (c) { try { c.seek(sec); } catch(e) {} }
-    }, (isScrub) => {
-        window._heAdmInlineScrubbing[key] = isScrub;
-        heWakeAdmInlineBar(key);
-    });
-    heWakeAdmInlineBar(key);
-    if (window['_heAdmInt_' + key]) clearInterval(window['_heAdmInt_' + key]);
-    window['_heAdmInt_' + key] = setInterval(() => {
-        const c = window._heAdmInlineControllers[key];
-        if (!c) return;
-        let cur = 0, dur = 0;
-        try { cur = Number(c.getCurrentPosition() || 0); dur = Number(c.getDuration() || 0); } catch(e) {}
-        const fill = document.getElementById('heAdmInlineFill_' + key);
-        const timeEl = document.getElementById('heAdmInlineTime_' + key);
-        const pBtn = document.getElementById('heAdmInlinePlayBtn_' + key);
-        if (fill && dur > 0) fill.style.width = Math.min(100, Math.max(0, (cur / dur) * 100)) + '%';
-        if (timeEl) timeEl.textContent = `${heProFmtTime(cur)} / ${heProFmtTime(dur)}`;
-        if (pBtn) pBtn.textContent = window._heAdmInlinePlaying[key] ? '❚❚' : '▶';
-    }, 500);
-    const slot = document.getElementById('heAdmInlineSlot_' + key);
-    if (slot && window.FB && window.FB.XFBML && href) {
-        heEnsureAdmInlineFbBound();
-        slot.innerHTML = `<div class="fb-video" id="heAdmInlineFb_${key}" data-href="${href}" data-width="${stage.clientWidth || 360}" data-autoplay="true" data-allowfullscreen="false" data-show-text="false" data-lazy="false"></div>`;
-        try { window.FB.XFBML.parse(slot); } catch(e) { slot.innerHTML = prepareFacebookEmbedHtml(embed, 0); }
-    } else if (slot) {
-        slot.innerHTML = prepareFacebookEmbedHtml(embed, 0);
-    }
-}
-
-function renderHeSingleVideoAdminPreviews() {
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const renderOne = (key, boxId, embed, thumb, title, delFn) => {
-        const box = document.getElementById(boxId);
-        if (!box) return;
-        if (!embed || !embed.trim()) { box.innerHTML = ""; return; }
-        const href = (typeof extractFbVideoHref === "function") ? extractFbVideoHref(embed) : "";
-        const safeThumb = (thumb || "").trim();
-        box.innerHTML = `
-            <div class="he-single-vid-preview-card">
-                <div class="he-single-vid-preview-top">
-                    <span style="font-size:12px;font-weight:800;opacity:0.9;">🎬 ${title}</span>
-                    <div class="he-single-vid-actions">
-                        <button type="button" class="he-mini-btn" onclick="openHeEditModal('${key}', 0)" title="${isBN ? 'এডিট করুন' : 'Edit'}">✏️</button>
-                        <button type="button" class="he-mini-btn danger" onclick="${delFn}" title="${isBN ? 'রিসাইকেল বিনে সরান' : 'Move to Recycle Bin'}">♻️</button>
-                    </div>
-                </div>
-                <div class="he-adm-inline-stage" id="heAdmInlineStage_${key}">
-                    ${safeThumb ? `<img src="${safeThumb.replace(/"/g, '&quot;')}" alt="Thumbnail" style="width:100%;height:100%;object-fit:cover;display:block;">` : `<div style="width:100%;height:100%;background:#111;"></div>`}
-                    <button type="button" class="bh-full-center-btn" style="width:48px;height:48px;font-size:18px;" onclick="event.stopPropagation(); heMountAdmInlinePlayer('${key}', ${key === 'bhFull' ? 'BAAHUBALI_FULL_EPISODE_EMBED_CODE' : 'ROCK_SONG_EMBED_CODE'})" title="${isBN ? 'এখানেই প্লে করুন' : 'Play Inline'}">▶</button>
-                </div>
-            </div>
-        `;
-    };
-    renderOne("bhFull", "admBhFullSavedPreview", BAAHUBALI_FULL_EPISODE_EMBED_CODE, BAAHUBALI_FULL_EPISODE_THUMB, isBN ? "বাহুবলী 2D ফুল এপিসোড" : "Baahubali 2D Full Episode", "admDeleteBaahubaliFullEp()");
-    renderOne("rockSong", "admRockSavedPreview", ROCK_SONG_EMBED_CODE, ROCK_SONG_THUMB, isBN ? "কমিক রক সং" : "Comic Rock Song", "admDeleteRockSong()");
-    renderHeAdminAnalyticsBoxes();
-}
-function openHeAdminRockPreview() {
-    if (!ROCK_SONG_EMBED_CODE) return;
-    const modal = document.getElementById("welcomeVideoModal");
-    const content = document.getElementById("welcomeVideoModalContent");
-    const holder = document.getElementById("welcomeIframeHolder");
-    if (!modal || !content || !holder) return;
-    if (modal.parentElement !== document.body) document.body.appendChild(modal);
-    isWelcomePopupMode = false;
-    modal.classList.remove("popup-mode");
-    modal.classList.add("he-preview-on-top", "active");
-    content.classList.remove("fullscreen-mode");
-    if (typeof resetWelcomePopupInlineStyles === "function") resetWelcomePopupInlineStyles(content);
-    holder.innerHTML = prepareFacebookEmbedHtml(ROCK_SONG_EMBED_CODE, 0);
-    if (typeof showHePreviewBanner === "function") showHePreviewBanner(true);
-}
-
-async function admSaveBaahubaliFullEp() {
-    const t = getHeAdminLang();
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const embed = document.getElementById("admBhFullEmbed").value.trim();
-    const thumb = (document.getElementById("admBhFullThumb")?.value || "").trim();
-    if (!embed) return showHeAdminFeedback(t.errBhFull, false);
-    if (typeof window.hasHePendingImgbbFile === "function" && window.hasHePendingImgbbFile("admBhFullThumb")) {
-        return showHeAdminFeedback(isBN ? "⚠️ আগে থাম্বনেইল ছবির পাশের ✓ (সবুজ টিক) বাটনে চাপ দিয়ে আপলোড কনফার্ম করুন!" : "⚠️ Please click the ✓ button next to the Thumbnail first to confirm upload!", false);
-    }
-    if (!thumb) {
-        return showHeAdminFeedback(isBN ? "⚠️ দয়া করে আগে একটি থাম্বনেইল ছবি আপলোড বা লিংক দিন!" : "⚠️ Please upload or enter a Thumbnail URL before saving!", false);
-    }
-    heLiveConfig.baahubaliFullEmbed = embed;
-    heLiveConfig.baahubaliFullThumb = thumb;
-    heLiveConfig.bhFullFullscreenEnabled = Boolean(document.getElementById("admBhFullFsToggle")?.checked);
-    heLiveConfig.bhFullPopupEnabled = Boolean(document.getElementById("admBhFullPopupToggle")?.checked);
-    if (typeof logHeActivity === "function") {
-        logHeActivity("Save", "Baahubali Full Episode", "Baahubali Full Episode Embed", "Updated Baahubali Full Episode embed & settings", { videoEmbed: embed, videoType: "facebook", previewImg: thumb });
-    }
     applyHeLiveConfigToSite(heLiveConfig);
     const ok = await saveHeLiveConfig();
-    showHeAdminFeedback(ok ? t.okBhFull : t.syncFail, ok);
-}
-async function admSaveCustomTitles() {
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const gv = id => (document.getElementById(id)?.value || "").trim();
-    const rockLabelEn = gv("admTitleRockLabelEn");
-    const rockLabelBn = gv("admTitleRockLabelBn");
-    heLiveConfig.customTitles = {
-        bhHeadingEn: gv("admTitleBhHeadingEn"),
-        bhHeadingBn: gv("admTitleBhHeadingBn"),
-        bhLabelEn: gv("admTitleBhLabelEn"),
-        bhLabelBn: gv("admTitleBhLabelBn"),
-        rockHeadingEn: gv("admTitleRockHeadingEn"),
-        rockHeadingBn: gv("admTitleRockHeadingBn"),
-        rockLabelEn: rockLabelEn,
-        rockLabelBn: rockLabelBn,
-        welHeadingEn: gv("admTitleWelHeadingEn"),
-        welHeadingBn: gv("admTitleWelHeadingBn")
-    };
-    if (Array.isArray(heLiveConfig.rockVideos) && heLiveConfig.rockVideos.length > 0 && (rockLabelEn || rockLabelBn)) {
-        heLiveConfig.rockVideos = heLiveConfig.rockVideos.map((v, i) => {
-            if (i !== 0) return v;
-            return Object.assign({}, v, {
-                labelEn: rockLabelEn || v.labelEn || "Rock Song",
-                labelBn: rockLabelBn || v.labelBn || "রক সং"
-            });
-        });
-    }
-    if (typeof rockPlayerMounted !== "undefined" && rockPlayerMounted && typeof rockPopupActive !== "undefined" && !rockPopupActive) {
-        rockPlayerMounted = false;
-    }
-    const rockDrawer = document.getElementById("heRockTitlesDrawer");
-    if (rockDrawer) rockDrawer.classList.remove("open");
-    if (typeof logHeActivity === "function") {
-        logHeActivity("Save", "Titles & Labels", "Global Page Titles", "Updated custom page titles & pill labels");
-    }
-    applyHeLiveConfigToSite(heLiveConfig);
-    const ok = await saveHeLiveConfig();
-    showHeAdminFeedback(ok ? (isBN ? "✅ সব টাইটেল ও লেবেল গ্লোবালি সেভ হয়েছে!" : "✅ All titles & labels saved globally!") : getHeAdminLang().syncFail, ok);
-}
-async function admSaveRockSong() {
-    const t = getHeAdminLang();
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const embed = (document.getElementById("admRockEmbed")?.value || "").trim();
-    const thumb = (document.getElementById("admRockThumb")?.value || "").trim();
-    const allowFs = Boolean(document.getElementById("admRockFsToggle")?.checked);
-    const allowPop = Boolean(document.getElementById("admRockPopupToggle")?.checked);
-    const isNew = Boolean(document.getElementById("admRockIsNewToggle")?.checked);
-    if (!embed) return showHeAdminFeedback(isBN ? "⚠️ রক সং ভিডিওর Facebook Embed কোড দিন!" : "⚠️ Please paste the Rock Song Facebook Embed code!", false);
-    if (typeof window.hasHePendingImgbbFile === "function" && window.hasHePendingImgbbFile("admRockThumb")) {
-        return showHeAdminFeedback(isBN ? "⚠️ আগে রক সং থাম্বনেইলের ✓ বাটনে চাপ দিয়ে আপলোড কনফার্ম করুন!" : "⚠️ Please click the ✓ button next to the Rock Song Thumbnail first!", false);
-    }
-    if (!thumb) return showHeAdminFeedback(isBN ? "⚠️ দয়া করে রক সং থাম্বনেইল ছবি আপলোড বা লিংক দিন!" : "⚠️ Please upload or enter a Rock Song Thumbnail URL!", false);
-
-    heLiveConfig.rockSongEmbed = embed;
-    heLiveConfig.rockSongThumb = thumb;
-    heLiveConfig.rockFullscreenEnabled = allowFs;
-    heLiveConfig.rockPopupEnabled = allowPop;
-    heLiveConfig.rockIsNew = isNew;
-    const vList = getHeRockVideosList().map(x => Object.assign({}, x));
-    const ct = heLiveConfig.customTitles || {};
-    if (vList.length) {
-        vList[0] = Object.assign({}, vList[0], { embed, thumb, allowFs, allowPopup, isNew });
-    } else {
-        vList.push({ id: "rock_0", embed, thumb, labelEn: ct.rockLabelEn || "Rock Song", labelBn: ct.rockLabelBn || "রক সং", allowFs, allowPopup, isNew });
-    }
-    heLiveConfig.rockVideos = vList;
-    if (typeof logHeActivity === "function") {
-        logHeActivity("Save", "Rock Song", "Comic Rock Song", "Updated Rock Song video & settings", { videoEmbed: embed, videoType: "facebook", previewImg: thumb });
-    }
-    applyHeLiveConfigToSite(heLiveConfig);
-    const ok = await saveHeLiveConfig();
-    showHeAdminFeedback(ok ? (isBN ? "✅ রক সং সেভ ও পাবলিশ হয়েছে!" : "✅ Rock Song saved & published!") : t.syncFail, ok);
-}
-async function admAddNewRockVideo() {
-    const t = getHeAdminLang();
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const labelEn = (document.getElementById("admRockNewLabelEn")?.value || "").trim() || "Rock Song";
-    const labelBn = (document.getElementById("admRockNewLabelBn")?.value || "").trim() || "রক সং";
-    const embed = (document.getElementById("admRockNewEmbed")?.value || "").trim();
-    if (!embed) return showHeAdminFeedback(isBN ? "⚠️ নতুন ভিডিওর Facebook Embed কোড দিন!" : "⚠️ Please paste the Facebook Embed code!", false);
-    if (typeof window.hasHePendingImgbbFile === "function" && window.hasHePendingImgbbFile("admRockNewThumb") && typeof window.uploadHePendingImgbbFile === "function") {
-        const uploadedUrl = await window.uploadHePendingImgbbFile("admRockNewThumb");
-        if (!uploadedUrl) return showHeAdminFeedback(isBN ? "⚠️ থাম্বনেইল আপলোড ব্যর্থ হয়েছে, আবার চেষ্টা করুন!" : "⚠️ Thumbnail upload failed, please try again!", false);
-    }
-    const thumb = (document.getElementById("admRockNewThumb")?.value || "").trim();
-    const allowFs = Boolean(document.getElementById("admRockNewFsToggle")?.checked);
-    const allowPop = Boolean(document.getElementById("admRockNewPopupToggle")?.checked);
-    const isNew = Boolean(document.getElementById("admRockNewBadgeToggle")?.checked);
-    const vList = getHeRockVideosList().map(x => Object.assign({}, x));
-    const keywords318 = (typeof heReadKeywords318 === "function") ? heReadKeywords318("admRockNewKeywords") : "";
-    vList.unshift({ id: "rock_" + Date.now(), embed, thumb, labelEn, labelBn, allowFs, allowPopup: allowPop, isNew, keywords: keywords318 });
-    heLiveConfig.rockVideos = vList;
-    heLiveConfig.rockSongEmbed = embed;
-    heLiveConfig.rockSongThumb = thumb;
-    heLiveConfig.rockFullscreenEnabled = allowFs;
-    heLiveConfig.rockPopupEnabled = allowPop;
-    heLiveConfig.rockIsNew = isNew;
-    ROCK_SONG_EMBED_CODE = embed;
-    ROCK_SONG_THUMB = thumb;
-    if (typeof rockPlayerMounted !== "undefined" && rockPlayerMounted) {
-        if (typeof rockFbController !== "undefined" && rockFbController) { try { rockFbController.pause(); } catch(e){} rockFbController = null; }
-        rockPlayerMounted = false;
-        rockSavedTime = 0;
-        rockActiveIdx = 0;
-    }
-    ["admRockNewLabelEn", "admRockNewLabelBn", "admRockNewEmbed", "admRockNewThumb"].forEach(id => {
-        const el = document.getElementById(id); if (el) el.value = "";
-    });
-    if (typeof window.clearHeImgbbPreview === "function") window.clearHeImgbbPreview("admRockNewThumb");
-    const drawer = document.getElementById("heRockAddVideoDrawer");
-    if (drawer) drawer.classList.remove("open");
-    if (typeof logHeActivity === "function") {
-        logHeActivity("Add", "Rock Song", labelEn, "Added new Rock Song video" + (keywords318 ? " | Keywords: " + keywords318 : ""), { videoEmbed: embed, videoType: "facebook", previewImg: thumb, keywords: keywords318 });
-    }
-    applyHeLiveConfigToSite(heLiveConfig);
-    const ok = await saveHeLiveConfig();
-    showHeAdminFeedback(ok ? (isBN ? "✅ নতুন রক সং ভিডিও উপরে যোগ ও পাবলিশ হয়েছে!" : "✅ New Rock Song video published at the top!") : t.syncFail, ok);
-}
-function admDeleteRockVideoAt(idx) {
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const vList = getHeRockVideosList().map(x => Object.assign({}, x));
-    if (idx < 0 || idx >= vList.length) return;
-    requestHeDeleteWithConfirm(async () => {
-        const removed = vList.splice(idx, 1)[0];
-        heLiveConfig.rockVideos = vList;
-        if (vList.length) {
-            heLiveConfig.rockSongEmbed = vList[0].embed || "";
-            heLiveConfig.rockSongThumb = vList[0].thumb || "";
-            heLiveConfig.rockFullscreenEnabled = Boolean(vList[0].allowFs);
-            heLiveConfig.rockPopupEnabled = Boolean(vList[0].allowPopup);
-            heLiveConfig.rockIsNew = Boolean(vList[0].isNew);
-        } else {
-            heLiveConfig.rockSongEmbed = "";
-            heLiveConfig.rockSongThumb = "";
-        }
-        ROCK_SONG_EMBED_CODE = heLiveConfig.rockSongEmbed;
-        ROCK_SONG_THUMB = heLiveConfig.rockSongThumb;
-        if (typeof logHeActivity === "function") {
-            logHeActivity("Delete", "Rock Song", (removed && removed.labelEn) || "Rock Song", "Removed Rock Song video", { previewImg: removed && removed.thumb });
-        }
-        applyHeLiveConfigToSite(heLiveConfig);
-        const ok = await saveHeLiveConfig();
-        showHeAdminFeedback(ok ? (isBN ? "✅ রক সং ভিডিও মুছে ফেলা হয়েছে!" : "✅ Rock Song video removed!") : getHeAdminLang().syncFail, ok);
-    });
-}
-
-function renderHeRockAdminLivePreview() {
-    const box = document.getElementById("heRockAdminLivePreview");
-    if (!box) return;
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const ct = (typeof heLiveConfig !== "undefined" && heLiveConfig.customTitles) ? heLiveConfig.customTitles : {};
-    const liveH = isBN
-        ? ((document.getElementById("admTitleRockHeadingBn")?.value || "").trim() || ct.rockHeadingBn || ct.rockHeadingEn || "কমিক রক সং")
-        : ((document.getElementById("admTitleRockHeadingEn")?.value || "").trim() || ct.rockHeadingEn || ct.rockHeadingBn || "COMIC ROCK SONG");
-    const vList = getHeRockVideosList();
-    const livePillEn = (document.getElementById("admTitleRockLabelEn")?.value || "").trim();
-    const livePillBn = (document.getElementById("admTitleRockLabelBn")?.value || "").trim();
-    const cardsHtml = vList.length ? vList.map((item, i) => {
-        const pill = isBN
-            ? ((i === 0 && livePillBn) ? livePillBn : (item.labelBn || item.labelEn || ct.rockLabelBn || "রক সং"))
-            : ((i === 0 && livePillEn) ? livePillEn : (item.labelEn || item.labelBn || ct.rockLabelEn || "Rock Song"));
-        const safeThumb = (item.thumb || "").replace(/"/g, "&quot;");
-        const newBadge = item.isNew ? `<div class="rock-song-new-badge" style="transform:scale(0.85);transform-origin:top right;"><span class="rock-song-new-star">✦</span><span>${isBN ? "নতুন" : "NEW"}</span></div>` : "";
-        return `
-            <div class="he-rock-admin-card" data-rock-idx="${i}">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
-                    <div style="display:flex;align-items:center;gap:8px;">
-                       <div class="bh-full-ep-label" style="margin:0;display:inline-flex;">${String(pill).replace(/</g, "&lt;")}</div>
-                        <button type="button" class="he-icon-action-btn" onclick="openHeEditModal('rockSong', ${i})" title="${isBN ? "এই ভিডিও এডিট করুন" : "Edit this video"}">✏️</button>
-                        ${vList.length > 1 ? `<button type="button" class="he-drag-handle" style="position:relative;top:auto;left:auto;flex:0 0 auto;" onclick="event.stopPropagation();" title="${isBN ? "টেনে ধরে স্থান পরিবর্তন করুন" : "Drag to reorder"}" aria-label="${isBN ? "টেনে ধরে স্থান পরিবর্তন করুন" : "Drag to reorder"}">⠿</button>` : ""}
-                    </div>
-                    <button type="button" class="he-mini-btn danger" onclick="admDeleteRockVideoAt(${i})" title="${isBN ? "মুছে ফেলুন" : "Delete"}">🗑️</button>
-                </div>
-                <div style="position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#050505;">
-                    ${safeThumb ? `<img src="${safeThumb}" style="width:100%;height:100%;object-fit:cover;display:block;">` : ""}
-                    ${newBadge}
-                    <div class="bh-full-center-btn" style="width:46px;height:46px;font-size:18px;pointer-events:none;">▶</div>
-                </div>
-            </div>
-        `;
-    }).join("") : `<div style="text-align:center;padding:18px;opacity:0.75;font-size:13px;">${isBN ? "এখনো কোনো রক সং ভিডিও যোগ করা হয়নি" : "No Rock Song videos added yet"}</div>`;
-
-    box.innerHTML = `
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-            <span style="font-size:11px;font-weight:800;opacity:0.8;text-transform:uppercase;letter-spacing:0.8px;">👁️ ${isBN ? "ওয়েবসাইট লাইভ প্রিভিউ (টেনে ক্রম সাজান)" : "Website Live Preview (Drag to Reorder)"}</span>
-        </div>
-        <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px;">
-            <div class="rock-comic-title" style="font-size:20px;margin:0;width:auto;">${String(liveH).replace(/</g, "&lt;")}</div>
-            <button type="button" class="he-icon-action-btn" onclick="document.getElementById('heRockTitlesDrawer').classList.add('open');document.getElementById('${isBN ? "admTitleRockHeadingBn" : "admTitleRockHeadingEn"}')?.focus();" title="${isBN ? "হেডিং এডিট করুন" : "Edit heading"}">✏️</button>
-        </div>
-        <div id="heRockPreviewList">${cardsHtml}</div>
-    `;
-    bindHeRockMoveDrag();
-}
-
-function bindHeRockDragDrop() {
-    const listEl = document.getElementById("heRockPreviewList");
-    if (!listEl || listEl.dataset.heRockDragBound === "1") return;
-    listEl.dataset.heRockDragBound = "1";
-    let dragState = null;
-
-    const cleanup = () => {
-        if (!dragState) return;
-        if (dragState.src) dragState.src.classList.remove("is-dragging");
-        if (dragState.over) dragState.over.classList.remove("drag-over");
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", onUp);
-        window.removeEventListener("pointercancel", onUp);
-        dragState = null;
-    };
-    const onMove = (e) => {
-        if (!dragState || e.pointerId !== dragState.pid) return;
-        const el = document.elementFromPoint(e.clientX, e.clientY);
-        const card = el ? el.closest(".he-rock-admin-card") : null;
-        if (dragState.over && dragState.over !== card) dragState.over.classList.remove("drag-over");
-        if (card && card !== dragState.src) {
-            dragState.over = card;
-            card.classList.add("drag-over");
-        } else {
-            dragState.over = null;
-        }
-    };
-    const onUp = async () => {
-        if (!dragState) return;
-        const fromIdx = Number(dragState.src?.dataset?.rockIdx);
-        const toIdx = dragState.over ? Number(dragState.over.dataset.rockIdx) : -1;
-        cleanup();
-        if (!isNaN(fromIdx) && !isNaN(toIdx) && toIdx >= 0 && fromIdx !== toIdx) {
-            const vList = getHeRockVideosList().map(x => Object.assign({}, x));
-            const [moved] = vList.splice(fromIdx, 1);
-            vList.splice(toIdx, 0, moved);
-            heLiveConfig.rockVideos = vList;
-            if (vList[0]) {
-                heLiveConfig.rockSongEmbed = vList[0].embed || "";
-                heLiveConfig.rockSongThumb = vList[0].thumb || "";
-                heLiveConfig.rockFullscreenEnabled = Boolean(vList[0].allowFs);
-                heLiveConfig.rockPopupEnabled = Boolean(vList[0].allowPopup);
-                heLiveConfig.rockIsNew = Boolean(vList[0].isNew);
-                ROCK_SONG_EMBED_CODE = heLiveConfig.rockSongEmbed;
-                ROCK_SONG_THUMB = heLiveConfig.rockSongThumb;
-            }
-            applyHeLiveConfigToSite(heLiveConfig);
-            await saveHeLiveConfig();
-        }
-    };
-    listEl.addEventListener("pointerdown", (e) => {
-        const handle = e.target.closest(".he-rock-drag-handle");
-        if (!handle) return;
-        const card = handle.closest(".he-rock-admin-card");
-        if (!card) return;
-        e.preventDefault();
-        dragState = { pid: e.pointerId, src: card, over: null };
-        card.classList.add("is-dragging");
-        window.addEventListener("pointermove", onMove, { passive: false });
-        window.addEventListener("pointerup", onUp);
-        window.addEventListener("pointercancel", onUp);
-    });
-}
-function admDeleteRockSong() {
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const currentEmbed = (heLiveConfig && heLiveConfig.rockSongEmbed) ? heLiveConfig.rockSongEmbed.trim() : ROCK_SONG_EMBED_CODE.trim();
-    if (!currentEmbed) return showHeAdminFeedback(isBN ? "ℹ️ রিসাইকেল বিনে সরানোর মতো কোনো রক সং নেই।" : "ℹ️ No Rock Song is set.", false);
-    requestHeDeleteWithConfirm(async () => {
-        const currentThumb = (heLiveConfig && heLiveConfig.rockSongThumb) ? heLiveConfig.rockSongThumb.trim() : ROCK_SONG_THUMB.trim();
-        moveItemToHeRecycleBin("rockSong", { title: "Comic Rock Song", embedCode: currentEmbed, thumb: currentThumb });
-        heLiveConfig.rockSongEmbed = "";
-        heLiveConfig.rockSongThumb = "";
-        const ta = document.getElementById("admRockEmbed"); if (ta) ta.value = "";
-        const th = document.getElementById("admRockThumb"); if (th) th.value = "";
-        if (typeof logHeActivity === "function") {
-            logHeActivity("Moved to Recycle Bin", "Rock Song", "Comic Rock Song", "Moved to Recycle Bin", { videoEmbed: currentEmbed, videoType: "facebook" });
-        }
-        applyHeLiveConfigToSite(heLiveConfig);
-        const ok = await saveHeLiveConfig();
-        showHeAdminFeedback(ok ? (isBN ? "✅ রক সং রিসাইকেল বিনে পাঠানো হয়েছে!" : "✅ Rock Song moved to Recycle Bin!") : getHeAdminLang().syncFail, ok);
-    });
-}
-function updateHeGalleryLiveCardPreview() {
-    const box = document.getElementById("heGalleryLiveCardPreview");
-    if (!box) return;
-    const inp = document.getElementById("admPhotoImg");
-    const img = ((inp?.value || "").trim()) || ((inp?.dataset?.heStagedUrl || "").trim());
-    const cap = (document.getElementById("admPhotoCap")?.value || "").trim();
-    const date = (document.getElementById("admPhotoDate")?.value || "").trim();
-    const time = (document.getElementById("admPhotoTime")?.value || "").trim();
-    if (!img && !cap && !date && !time) {
-        box.style.display = "none";
-        box.innerHTML = "";
-        return;
-    }
-    box.style.display = "block";
-    const safeImg = img ? `<div class="collection-card" onclick="openHeDraftFullscreen('photo')" title="Click to preview fullscreen &amp; test music" style="width:100%;max-width:260px;height:auto;margin:0 auto 10px auto;cursor:pointer;"><div class="inner-img" style="height:auto;"><img src="${img.replace(/"/g, "&quot;")}" alt="Preview" style="width:100%;height:auto;max-height:260px;object-fit:contain;display:block;" onerror="this.closest('.collection-card').style.display='none'"></div></div>` : "";
-    const safeCap = cap ? `<div class="post-caption" style="display:block;width:100%;max-width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;word-break:break-word;margin-bottom:6px;text-align:left;cursor:default;">${cap.replace(/</g, "&lt;")}</div>` : "";
-    const safeDate = date ? `<span class="post-date">${date.replace(/</g, "&lt;")}</span>` : "";
-    const safeTime = time ? `<span class="post-time">${time.replace(/</g, "&lt;")}</span>` : "";
-    const safeDt = (safeDate || safeTime) ? `<div class="post-datetime" style="text-align:left;max-width:100%;overflow-wrap:anywhere;">${safeDate}${safeTime}</div>` : "";
-    box.innerHTML = `<div style="width:100%;max-width:340px;margin:0 auto;text-align:left;">${safeImg}${safeCap}${safeDt}</div>`;
-}
-function openHeGalleryStep2() {
-    const t = getHeAdminLang();
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const img = (document.getElementById("admPhotoImg")?.value || "").trim();
-    const cap = (document.getElementById("admPhotoCap")?.value || "").trim();
-    if (!img || !cap) return showHeAdminFeedback(t.errPhoto, false);
-    const box = document.getElementById("heGalleryStep2Filters");
-    if (box && typeof getHeFilterBarConfig === "function") {
-        const filters = getHeFilterBarConfig().filter(f => f.id !== "all");
-        box.innerHTML = filters.map(f => `
-            <label class="he-check-row" style="margin:0;padding:6px 12px;border-radius:999px;background:rgba(128,128,128,0.14);border:1px solid rgba(255,255,255,0.22);cursor:pointer;">
-                <input type="checkbox" class="he-gstep2-filt-cb" value="${String(f.id).replace(/"/g, "&quot;")}">
-                <span>${isBN ? (f.labelBn || f.labelEn || f.id) : (f.labelEn || f.labelBn || f.id)}</span>
-            </label>
-        `).join("");
-    }
-    const modal = document.getElementById("heGalleryStep2Modal");
-    if (modal) modal.classList.add("active");
-}
-
-function closeHeGalleryStep2() {
-    const modal = document.getElementById("heGalleryStep2Modal");
-    if (modal) modal.classList.remove("active");
-}
-
-let heGallerySongSource = "yt";
-function selectHeGallerySongSource(src) {
-    heGallerySongSource = (src === "fb") ? "fb" : "yt";
-    const ytBtn = document.getElementById("heGallerySongSrcYtBtn");
-    const fbBtn = document.getElementById("heGallerySongSrcFbBtn");
-    const ytWrap = document.getElementById("heGallerySongYtWrap");
-    const fbWrap = document.getElementById("heGallerySongFbWrap");
-    if (ytBtn) ytBtn.classList.toggle("active", heGallerySongSource === "yt");
-    if (fbBtn) fbBtn.classList.toggle("active", heGallerySongSource === "fb");
-    if (ytWrap) ytWrap.style.display = (heGallerySongSource === "yt") ? "block" : "none";
-    if (fbWrap) fbWrap.style.display = (heGallerySongSource === "fb") ? "block" : "none";
-}
-
-let heEditGallerySongSource = "yt";
-function selectHeEditGallerySongSource(src) {
-    heEditGallerySongSource = (src === "fb") ? "fb" : "yt";
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const ytBtn = document.getElementById("heEditGalSrcYtBtn");
-    const fbBtn = document.getElementById("heEditGalSrcFbBtn");
-    const codeLbl = document.getElementById("heEditCodeLabel");
-    const codeInp = document.getElementById("heEditCodeInput");
-    if (ytBtn) ytBtn.classList.toggle("active", heEditGallerySongSource === "yt");
-    if (fbBtn) fbBtn.classList.toggle("active", heEditGallerySongSource === "fb");
-    if (codeLbl) {
-        codeLbl.textContent = (heEditGallerySongSource === "fb")
-            ? (isBN ? "Facebook গানের Embed কোড (<iframe ...>)" : "Facebook Song Embed Code (<iframe ...>)")
-            : (isBN ? "গানের YouTube ID / লিংক" : "Song YouTube ID or Link");
-    }
-    if (codeInp) {
-        codeInp.placeholder = (heEditGallerySongSource === "fb")
-            ? "Paste Facebook <iframe ...></iframe> code"
-            : "e.g. ebZj_nrmH-c";
+    if (typeof showHeAdminFeedback === "function") {
+        showHeAdminFeedback(ok ? (isBN ? "↺ ডিফল্ট সেটিংস রিসেট হয়েছে!" : "↺ Reset to Default!") : (isBN ? "❌ সিঙ্ক ব্যর্থ হয়েছে" : "❌ Sync Failed"), ok);
     }
 }
 
-async function admAddNewPhoto() {
-    const t = getHeAdminLang();
-    const img = document.getElementById("admPhotoImg").value.trim();
-    const cap = document.getElementById("admPhotoCap").value.trim();
-    let date = document.getElementById("admPhotoDate").value.trim();
-    let time = document.getElementById("admPhotoTime").value.trim();
-    const keywords = (typeof heNormalizeKeywords318 === "function") ? heNormalizeKeywords318(document.getElementById("admPhotoKeywords")?.value || "") : (document.getElementById("admPhotoKeywords")?.value || "").trim();
-    const contentBtn = (document.getElementById("admPhotoContentBtn")?.value || "").trim();
-    const publishAt = (typeof window.heSchedParseDhaka322 === "function") ? window.heSchedParseDhaka322(document.getElementById("admPhotoPublishAt")?.value || "") : 0;
-    const assignedFilters = Array.from(document.querySelectorAll(".he-gstep2-filt-cb:checked")).map(cb => cb.value);
-    const isFbSong = (heGallerySongSource === "fb");
-    const ytId = !isFbSong ? extractYtIdSmart(document.getElementById("admPhotoYt").value) : "";
-    const fbEmbed = isFbSong ? (document.getElementById("admPhotoFbEmbed")?.value || "").trim() : "";
-    const start = Number(document.getElementById("admPhotoStart").value) || 0;
-    const end = Number(document.getElementById("admPhotoEnd").value) || 30;
-    if (!img || !cap) return showHeAdminFeedback(t.errPhoto, false);
-    const now = new Date();
-    if (!date) {
-        const y = now.getFullYear();
-        const m = String(now.getMonth() + 1).padStart(2, "0");
-        const d = String(now.getDate()).padStart(2, "0");
-        date = `${y}-${m}-${d}`;
-    }
-    if (!time) {
-        let h = now.getHours();
-        const min = String(now.getMinutes()).padStart(2, "0");
-        const ampm = h >= 12 ? "PM" : "AM";
-        h = h % 12 || 12;
-        time = `${h}:${min} ${ampm}`;
-    }
-    const newPhoto322 = { img, cap, date, time, songSource: isFbSong ? "fb" : "yt", ytId, fbEmbed, start, end, keywords, contentBtn, assignedFilters };
-    if (publishAt > 0 && publishAt <= Date.now()) {
-        /* v3.25: a set schedule in the past must NEVER silently publish now */
-        return showHeAdminFeedback((typeof currentLang !== "undefined" && currentLang === "BN")
-            ? "⚠️ শিডিউলের সময় পেরিয়ে গেছে — ভবিষ্যতের সময় বেছে নিন। ছবি প্রকাশ হয়নি।"
-            : "⚠️ Schedule time is in the past — pick a future time. Photo was NOT published.", false);
-    }
-    if (publishAt > Date.now()) newPhoto322.publishAt = publishAt;
-    heLiveConfig.addedPhotos.unshift(newPhoto322);
-    closeHeGalleryStep2();
-  if (newPhoto322.publishAt) {
-        logHeActivity("Schedule", "Gallery", cap, `Scheduled photo — publishes ${window.heSchedFmtDhaka322(newPhoto322.publishAt)} (Dhaka) | Display date: ${date} ${time} | Filters: [${assignedFilters.join(", ") || "All"}]`, { previewImg: img, keywords: keywords });
-    } else {
-        logHeActivity("Add", "Gallery", cap, `Added photo (${date} ${time}) | Filters: [${assignedFilters.join(", ") || "All"}]`, { previewImg: img, keywords: keywords });
-    }
-    applyHeLiveConfigToSite(heLiveConfig);
-    const ok = await saveHeLiveConfig();
-    const isBN322 = (typeof currentLang !== "undefined" && currentLang === "BN");
-    showHeAdminFeedback(ok ? (newPhoto322.publishAt
-        ? (isBN322 ? `🕒 ছবি শিডিউল হয়েছে — ${window.heSchedFmtDhaka322(newPhoto322.publishAt)}-এ প্রকাশ হবে (ঢাকার সময়)।` : `🕒 Photo scheduled — publishes ${window.heSchedFmtDhaka322(newPhoto322.publishAt)} (Dhaka time).`)
-        : t.okPhoto) : t.syncFail, ok);
-    if (ok && newPhoto322.publishAt) { const sEl = document.getElementById("admPhotoPublishAt"); if (sEl) sEl.value = ""; }
-}
-async function admChangePin() {
-    const t = getHeAdminLang();
-    const oldPin = document.getElementById("admOldPin").value;
-    const master = document.getElementById("admMasterKey").value;
-    const newPin = document.getElementById("admNewPin").value;
-    const msg = document.getElementById("admPinChangeMsg");
-    if (!(await hePinMatches(oldPin, false))) {
-        msg.style.color = "#ef4444";
-        msg.textContent = t.errOldPin;
-        return showHeAdminFeedback(t.errOldPin, false);
-    }
-    if (!(await heVerifierCheck(HONEY_MASTER_V, master, false))) {
-        msg.style.color = "#ef4444";
-        msg.textContent = t.errMaster;
-        return showHeAdminFeedback(t.errMaster, false);
-    }
-    if (!newPin || newPin.length > 20) {
-        msg.style.color = "#ef4444";
-        msg.textContent = t.errNewPin;
-        return showHeAdminFeedback(t.errNewPin, false);
-    }
-    heLiveConfig.pinV = await heVerifierMake(newPin);
-    if (typeof logHeActivity === "function") {
-        logHeActivity("PIN Change", "Security", "Admin PIN Updated", "Security PIN was changed (PIN hidden for security)");
-    }
-    const ok = await saveHeLiveConfig();
-    msg.style.color = ok ? "#22c55e" : "#ef4444";
-    msg.textContent = ok ? t.okPinChanged : t.syncFail;
-    showHeAdminFeedback(ok ? t.okPinChanged : t.syncFail, ok);
-    if (ok) {
-        document.getElementById("admOldPin").value = "";
-        document.getElementById("admMasterKey").value = "";
-        document.getElementById("admNewPin").value = "";
-    }
-}
-/* ===== ADMIN FULL-PAGE WALLPAPER + DRAFT PREVIEW SYSTEM ===== */
-function syncHeAdminWallpaperBg() {
-    const bgImg = document.getElementById("heAdminBgWallpaper");
-    const mainCover = document.querySelector(".bottom-cover-photo-wrap img.he-slide-active") || document.querySelector(".bottom-cover-photo-wrap img");
-    if (bgImg && mainCover && mainCover.src) {
-        bgImg.src = mainCover.src;
-    }
-}
-function showHePreviewBanner(isVideo) {
-    const banner = document.getElementById("hePreviewModeBanner");
-    const txt = document.getElementById("hePreviewModeBannerText");
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    if (txt) {
-        txt.textContent = isVideo
-            ? (isBN ? "প্রিভিউ ভিডিও" : "Preview Video")
-            : (isBN ? "প্রিভিউ" : "Preview");
-    }
-    if (banner) banner.classList.add("active");
-    document.body.classList.add("he-preview-active");
+function renderHeActSwatchPillHtml(hex, isBN) {
+    if (!hex) return "";
+    const name = getHeColorDisplayName(hex, isBN);
+    return `<span class="he-act-swatch-pill"><span class="he-act-swatch-box" style="background:${escHeHtml(hex)};box-shadow:0 0 8px ${heHexToRgba(hex, 0.55)};"></span><span>${escHeHtml(name)} (${escHeHtml(hex)})</span></span>`;
 }
 
-function hideHePreviewBanner() {
-    const banner = document.getElementById("hePreviewModeBanner");
-    if (banner) banner.classList.remove("active");
-    document.body.classList.remove("he-preview-active");
-}
-function updateHeDraftPreviewButtonsVisibility() {
-    const check = (cond, btnId, rowId, boxId) => {
-        const btn = document.getElementById(btnId);
-        const row = document.getElementById(rowId);
-        const box = document.getElementById(boxId);
-        if (btn) btn.classList.toggle("visible", !!cond);
-        if (row) row.classList.toggle("has-preview", !!cond);
-        if (!cond && box) {
-            box.classList.remove("open");
-            box.innerHTML = "";
-        }
-    };
-const sFb = (typeof extractFbVideoHref === "function") ? extractFbVideoHref(document.getElementById("admShortYt")?.value || "") : "";
-    const sTh = (document.getElementById("admShortThumb")?.value || "").trim();
-    const sTi = (document.getElementById("admShortTitle")?.value || "").trim();
-    check(sFb && sTh && sTi, "admBtnDraftPrevShort", "heRowShortBtn", "heDraftPreviewShort");
-
-    const fFb = (typeof extractFbVideoHref === "function") ? extractFbVideoHref(document.getElementById("admFullEpYt")?.value || "") : "";
-    const fTh = (document.getElementById("admFullEpThumb")?.value || "").trim();
-    check(fFb && fTh, "admBtnDraftPrevFullEp", "heRowFullEpBtn", "heDraftPreviewFullEp");
-    const bhTh = (document.getElementById("admBhThumb")?.value || "").trim();
-    const bhTi = (document.getElementById("admBhTitle")?.value || "").trim();
-    const bhEm = (document.getElementById("admBhEmbed")?.value || "").trim();
-    check(bhTh && bhTi && bhEm, "admBtnDraftPrevBhShort", "heRowBhShortBtn", "heDraftPreviewBhShort");
-}
-function toggleHeDraftPreview(type) {
-    const map = {
-        short: "heDraftPreviewShort",
-        fullEp: "heDraftPreviewFullEp",
-        bhShort: "heDraftPreviewBhShort",
-        photo: "heDraftPreviewPhoto"
-    };
-    const box = document.getElementById(map[type]);
-    if (!box) return;
-    if (box.classList.contains("open")) {
-        box.classList.remove("open");
-        return;
-    }
-    renderHeDraftPreviewCard(type, box);
-    box.classList.add("open");
-}
-
-function renderHeDraftPreviewCard(type, box) {
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const clickHint = isBN ? "ফুলস্ক্রিন প্রিভিউ দেখতে ক্লিক করুন" : "Click to view fullscreen preview";
-
-    if (type === "short") {
-        const thumb = document.getElementById("admShortThumb").value.trim();
-        const title = document.getElementById("admShortTitle").value.trim();
-        const isNew = document.getElementById("admShortIsNew").checked;
-        box.innerHTML = `
-            <div class="he-draft-preview-hint">▶ ${clickHint}</div>
-            <div class="feed-item" style="margin:4px auto;transform:scale(1);opacity:1;" onclick="openHeDraftFullscreen('short')">
-            <img src="${thumb}" alt="Preview">
-                ${isNew ? `<div class="new-badge">${isBN ? 'নতুন' : 'NEW'}</div>` : ''}
-                <div class="feed-item-title">${title}</div>
-            </div>
-        `;
-    } else if (type === "fullEp") {
-        const thumb = document.getElementById("admFullEpThumb").value.trim();
-        const isNew = document.getElementById("admFullEpIsNew").checked;
-        box.innerHTML = `
-            <div class="he-draft-preview-hint">▶ ${clickHint}</div>
-            <div class="welcome-video-card" style="width:100%;max-width:300px;" onclick="openHeDraftFullscreen('fullEp')">
-                <img class="welcome-video-thumbnail" src="${thumb}" alt="Preview">
-                ${isNew ? `<div class="new-badge">${isBN ? 'নতুন' : 'NEW'}</div>` : ''}
-                <div class="welcome-video-play-icon" style="opacity:1;"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
-            </div>
-        `;
-    } else if (type === "bhShort") {
-        const thumb = document.getElementById("admBhThumb").value.trim();
-        const title = document.getElementById("admBhTitle").value.trim();
-        box.innerHTML = `
-            <div class="he-draft-preview-hint">▶ ${clickHint}</div>
-            <div class="baahubali-stack-layer layer-1" style="position:relative;width:170px;height:260px;cursor:pointer;" onclick="openHeDraftFullscreen('bhShort')">
-                <img src="${thumb}" alt="Preview">
-                <div class="baahubali-stack-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
-                <div class="baahubali-stack-footer">${title}</div>
-            </div>
-        `;
-    } else if (type === "bhFull") {
-        const embed = document.getElementById("admBhFullEmbed").value.trim();
-        box.innerHTML = `
-            <div class="he-draft-preview-hint">▶ ${clickHint}</div>
-            <div class="baahubali-full-ep-box has-video" style="max-width:360px;cursor:pointer;" onclick="openHeDraftFullscreen('bhFull')">
-                ${prepareFacebookEmbedHtml(embed)}
-            </div>
-            <button type="button" class="he-draft-preview-btn visible" style="max-width:260px;" onclick="openHeDraftFullscreen('bhFull')">⛶ ${isBN ? 'ফুলস্ক্রিনে দেখুন' : 'View Fullscreen'}</button>
-        `;
-    } else if (type === "photo") {
-        const img = document.getElementById("admPhotoImg").value.trim();
-        const cap = document.getElementById("admPhotoCap").value.trim();
-        const date = document.getElementById("admPhotoDate").value.trim();
-        const time = document.getElementById("admPhotoTime").value.trim();
-        const dateDisplay = date ? `<span class="post-date">${formatDate(date)}</span>` : "";
-        const timeDisplay = time ? `<span class="post-time">${time}</span>` : "";
-        const dtHtml = (dateDisplay || timeDisplay) ? `<div class="post-datetime">${dateDisplay}${timeDisplay}</div>` : "";
-        box.innerHTML = `
-            <div class="he-draft-preview-hint">🖼️ ${clickHint}</div>
-            <div class="flex flex-col gap-2" style="width:170px;cursor:pointer;" onclick="openHeDraftFullscreen('photo')">
-                <p class="post-caption" style="pointer-events:none;">${cap}</p>
-                ${dtHtml}
-                <div class="collection-card">
-                    <div class="inner-img"><img src="${img}" alt="Preview"></div>
-                </div>
-            </div>
-        `;
-    }
-}
-
-let heActiveDraftPreviewType = null;
-
-function openHeDraftFullscreen(type) {
-    heActiveDraftPreviewType = type;
-if (type === "short") {
-        const fbCode = document.getElementById("admShortYt").value.trim();
-        const title = document.getElementById("admShortTitle").value.trim();
-        const videoHref = (typeof extractFbVideoHref === "function") ? extractFbVideoHref(fbCode) : "";
-        const overlay = document.getElementById("videoOverlay");
-        if (!overlay) return;
-        overlay.classList.add("he-preview-on-top", "active");
-        const wrapper = overlay.querySelector(".short-player-wrapper");
-        if (wrapper) wrapper.classList.remove("is-paused");
-        const iframeContainer = document.getElementById("videoFeedIframeContainer");
-        if (iframeContainer) {
-            if (window.FB && window.FB.XFBML && videoHref) {
-                const stageWidth = iframeContainer.clientWidth > 200 ? iframeContainer.clientWidth : 380;
-                iframeContainer.innerHTML = `<div class="fb-video" id="feedActiveFbVideoPlayer" data-href="${videoHref}" data-width="${stageWidth}" data-autoplay="true" data-allowfullscreen="true" data-show-text="false" data-lazy="false"></div>`;
-                try { window.FB.XFBML.parse(iframeContainer); } catch (e) { iframeContainer.innerHTML = prepareFacebookEmbedHtml(fbCode); }
-            } else {
-                iframeContainer.innerHTML = prepareFacebookEmbedHtml(fbCode);
-            }
-        }
-        if (typeof animateShortCaption === "function") animateShortCaption(title);
-        const counter = document.getElementById("shortVideoCounter");
-        if (counter) counter.textContent = "PREVIEW";
-        showHePreviewBanner(true);
-    } else if (type === "fullEp" || type === "bhFull") {
-        const modal = document.getElementById("welcomeVideoModal");
-        const content = document.getElementById("welcomeVideoModalContent");
-        const holder = document.getElementById("welcomeIframeHolder");
-        if (!modal || !content || !holder) return;
-        if (modal.parentElement !== document.body) document.body.appendChild(modal);
-        isWelcomePopupMode = false;
-        modal.classList.remove("popup-mode");
-        modal.classList.add("he-preview-on-top", "active");
-        content.classList.remove("fullscreen-mode");
-        if (typeof resetWelcomePopupInlineStyles === "function") resetWelcomePopupInlineStyles(content);
-        if (type === "fullEp") {
-            const embed = document.getElementById("admFullEpYt").value.trim();
-            holder.innerHTML = prepareFacebookEmbedHtml(embed);
-        } else {
-            const embed = document.getElementById("admBhFullEmbed").value.trim();
-            holder.innerHTML = prepareFacebookEmbedHtml(embed);
-        }
-        showHePreviewBanner(true);
-    } else if (type === "bhShort") {
-        const embedCode = document.getElementById("admBhEmbed").value.trim();
-        const thumb = document.getElementById("admBhThumb").value.trim();
-        const caption = document.getElementById("admBhTitle").value.trim();
-        const overlay = document.getElementById("baahubaliReelsOverlay");
-        if (!overlay) return;
-        overlay.classList.add("he-preview-on-top", "active");
-        isBhReelsOverlayOpen = true;
-        const counter = document.getElementById("bhReelCounter");
-        const capBar = document.getElementById("bhReelCaptionBar");
-        if (counter) counter.textContent = "PREVIEW";
-        if (capBar) capBar.textContent = caption;
-        if (typeof renderAndAutoplayBhReel === "function") renderAndAutoplayBhReel({ embedCode, thumb, caption });
-        showHePreviewBanner(true);
-    } else if (type === "photo") {
-        const photoInp = document.getElementById("admPhotoImg");
-        const draftImgUrl = ((photoInp?.value || "").trim()) || ((photoInp?.dataset?.heStagedUrl || "").trim());
-        if (!draftImgUrl) return;
-        const draftItem = {
-            img: draftImgUrl,
-            cap: document.getElementById("admPhotoCap").value.trim(),
-            date: document.getElementById("admPhotoDate").value.trim(),
-            time: document.getElementById("admPhotoTime").value.trim(),
-            ytId: extractYtIdSmart(document.getElementById("admPhotoYt").value),
-            start: Number(document.getElementById("admPhotoStart").value) || 0,
-            end: Number(document.getElementById("admPhotoEnd").value) || 30
-        };
-        window.galleryItems.unshift(draftItem);
-        const fo = document.getElementById("fullscreenOverlay");
-        const pm = document.getElementById("photoDetailsMenu");
-        if (fo) fo.classList.add("he-preview-on-top");
-        if (pm) pm.classList.add("he-preview-menu-on-top");
-        openFull(0);
-        showHePreviewBanner(false);
-    }
-}
-
-(function hookHeDraftPreviewSystem() {
-    const _origOpenAdm = window.openHeAdminDashboard;
-    if (typeof _origOpenAdm === "function") {
-        window.openHeAdminDashboard = function() {
-            try { syncHeAdminWallpaperBg(); } catch (e) { console.error("syncHeAdminWallpaperBg failed:", e); }
-            _origOpenAdm();
-            try { updateHeDraftPreviewButtonsVisibility(); } catch (e) { console.error("updateHeDraftPreviewButtonsVisibility failed:", e); }
-        };
-    }
-    const _origApplyLang = window.applyHeAdminLanguageUI;
-    if (typeof _origApplyLang === "function") {
-        window.applyHeAdminLanguageUI = function() {
-            _origApplyLang();
-            const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-            document.querySelectorAll(".he-draft-prev-lbl").forEach(el => {
-                el.textContent = isBN ? "প্রিভিউ" : "Preview";
-            });
-            if (heActiveDraftPreviewType) {
-                showHePreviewBanner(heActiveDraftPreviewType !== "photo");
-            }
-        };
-    }
-    const _origCloseShort = window.closeVideoFeed;
-    if (typeof _origCloseShort === "function") {
-        window.closeVideoFeed = function() {
-            _origCloseShort();
-            const vo = document.getElementById("videoOverlay");
-            if (vo) vo.classList.remove("he-preview-on-top");
-            if (heActiveDraftPreviewType === "short") { heActiveDraftPreviewType = null; hideHePreviewBanner(); }
-        };
-    }
-    const _origCloseWelcome = window.closeWelcomeVideoModal;
-    if (typeof _origCloseWelcome === "function") {
-        window.closeWelcomeVideoModal = function() {
-            _origCloseWelcome();
-            const wm = document.getElementById("welcomeVideoModal");
-            if (wm) wm.classList.remove("he-preview-on-top");
-            if (heActiveDraftPreviewType === "fullEp" || heActiveDraftPreviewType === "bhFull") { heActiveDraftPreviewType = null; hideHePreviewBanner(); }
-        };
-    }
-    const _origCloseBh = window.closeBaahubaliReels;
-    if (typeof _origCloseBh === "function") {
-        window.closeBaahubaliReels = function() {
-            _origCloseBh();
-            const bo = document.getElementById("baahubaliReelsOverlay");
-            if (bo) bo.classList.remove("he-preview-on-top");
-            if (heActiveDraftPreviewType === "bhShort") { heActiveDraftPreviewType = null; hideHePreviewBanner(); }
-        };
-    }
-    const _origCloseFull = window.closeFull;
-    if (typeof _origCloseFull === "function") {
-        window.closeFull = function() {
-            const wasPhotoDraft = (heActiveDraftPreviewType === "photo");
-            _origCloseFull();
-            const fo = document.getElementById("fullscreenOverlay");
-            const pm = document.getElementById("photoDetailsMenu");
-            if (fo) fo.classList.remove("he-preview-on-top");
-            if (pm) pm.classList.remove("he-preview-menu-on-top");
-            if (wasPhotoDraft) {
-                window.galleryItems.shift();
-                heActiveDraftPreviewType = null;
-                hideHePreviewBanner();
-            }
-        };
-    }
-
-    document.addEventListener("DOMContentLoaded", () => {
-        ["admShortYt", "admShortThumb", "admShortTitle", "admFullEpYt", "admFullEpThumb", "admBhThumb", "admBhTitle", "admBhEmbed", "admBhFullEmbed", "admPhotoImg", "admPhotoCap", "admPhotoDate", "admPhotoTime", "admPhotoYt"].forEach(id => {
-            const el = document.getElementById(id);
-            if (el) {
-                el.addEventListener("input", updateHeDraftPreviewButtonsVisibility);
-                el.addEventListener("change", updateHeDraftPreviewButtonsVisibility);
-            }
-        });
-        syncHeAdminWallpaperBg();
-    });
-})();
-/* ===== ACTIVITY LOG & RECYCLE BIN ENGINE ===== */
-let heSelectedActRange = "5h";
-let heSelectedBinRange = "5h";
-let hePendingBinAction = null;
-function escHeHtml(str) {
-    return String(str == null ? "" : str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-}
-window._heIsBrave = false;
-window._heFormFactor = "";
-window._heModelName = "";
-window._hePlatformVer = "";
-
-(function detectHeClientHints() {
-    try {
-        if (navigator.brave && typeof navigator.brave.isBrave === "function") {
-            navigator.brave.isBrave().then(res => { window._heIsBrave = !!res; }).catch(() => {});
-        }
-    } catch (e) {}
-    try {
-        if (navigator.userAgentData && typeof navigator.userAgentData.getHighEntropyValues === "function") {
-            navigator.userAgentData.getHighEntropyValues(["model", "platform", "platformVersion"]).then(hints => {
-                if (hints && hints.model) window._heModelName = String(hints.model).trim();
-                if (hints && hints.platformVersion) window._hePlatformVer = String(hints.platformVersion).trim();
-            }).catch(() => {});
-        }
-    } catch (e) {}
-    try {
-        if (navigator.getBattery && typeof navigator.getBattery === "function") {
-            navigator.getBattery().then(bat => {
-                if (bat && bat.charging && bat.chargingTime === 0 && bat.dischargingTime === Infinity) {
-                    window._heFormFactor = "Desktop";
-                } else if (bat) {
-                    window._heFormFactor = "Laptop";
-                }
-            }).catch(() => {});
-        }
-    } catch (e) {}
-})();
-
-function getHeDeviceDetails() {
-    const ua = navigator.userAgent || "";
-    const uad = navigator.userAgentData || null;
-    const brands = (uad && Array.isArray(uad.brands)) ? uad.brands.map(b => (b.brand || "").toLowerCase()) : [];
-
-    let browser = "Unknown Browser";
-    let browserIcon = "🌐";
-
-    if (window._heIsBrave || (navigator.brave && typeof navigator.brave.isBrave === "function") || brands.some(b => b.includes("brave")) || /brave/i.test(ua)) {
-        browser = "Brave";
-        browserIcon = "🦁";
-    } else if (/fban|fbav|fb_iab/i.test(ua)) {
-        browser = "Facebook App";
-        browserIcon = "📘";
-    } else if (/instagram/i.test(ua)) {
-        browser = "Instagram App";
-        browserIcon = "📸";
-    } else if (/bytedancewebview|musical_ly|tiktok/i.test(ua)) {
-        browser = "TikTok App";
-        browserIcon = "🎵";
-    } else if (/edg|edga|edgios/i.test(ua) || brands.some(b => b.includes("edge"))) {
-        browser = "Microsoft Edge";
-        browserIcon = "🔷";
-    } else if (/opr\/|opera|opt\//i.test(ua) || brands.some(b => b.includes("opera"))) {
-        browser = "Opera";
-        browserIcon = "🅾️";
-    } else if (/vivaldi/i.test(ua)) {
-        browser = "Vivaldi";
-        browserIcon = "🔴";
-    } else if (/samsungbrowser/i.test(ua)) {
-        browser = "Samsung Internet";
-        browserIcon = "🪐";
-    } else if (/ucbrowser/i.test(ua)) {
-        browser = "UC Browser";
-        browserIcon = "🐿️";
-    } else if (/duckduckgo/i.test(ua)) {
-        browser = "DuckDuckGo";
-        browserIcon = "🦆";
-    } else if (/miuibrowser/i.test(ua)) {
-        browser = "Mi Browser";
-        browserIcon = "📱";
-    } else if (/huaweibrowser/i.test(ua)) {
-        browser = "Huawei Browser";
-        browserIcon = "🌺";
-    } else if (/heytapbrowser/i.test(ua)) {
-        browser = "Oppo/Realme Browser";
-        browserIcon = "📱";
-    } else if (/vivobrowser/i.test(ua)) {
-        browser = "Vivo Browser";
-        browserIcon = "📱";
-    } else if (/yabrowser/i.test(ua)) {
-        browser = "Yandex Browser";
-        browserIcon = "🟡";
-    } else if (/firefox|fxios/i.test(ua)) {
-        browser = "Firefox";
-        browserIcon = "🦊";
-    } else if (/chrome|crios|chromium/i.test(ua) || brands.some(b => b.includes("chrome") || b.includes("chromium"))) {
-        browser = "Chrome";
-        browserIcon = "🟢";
-    } else if (/safari/i.test(ua)) {
-        browser = "Safari";
-        browserIcon = "🧭";
-    }
-
-    let os = "Unknown Device";
-    let osIcon = "💻";
-    const isTouch = (navigator.maxTouchPoints || 0) > 0;
-
-    if (/android/i.test(ua)) {
-        osIcon = "🤖";
-        const verMatch = ua.match(/Android\s+([0-9.]+)/i);
-        const ver = window._hePlatformVer ? ` ${window._hePlatformVer.split('.')[0]}` : (verMatch ? ` ${verMatch[1]}` : "");
-        let model = window._heModelName ? ` (${window._heModelName})` : "";
-        if (!model) {
-            const mMatch = ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\s*Build\/|\))/i);
-            const rawModel = mMatch && mMatch[1] ? mMatch[1].trim() : "";
-            if (rawModel && rawModel !== "K" && !/wv|linux|u;|mobile/i.test(rawModel)) {
-                model = ` (${rawModel})`;
-            }
-        }
-        const isTablet = !/mobile/i.test(ua) && Math.min(screen.width || 0, screen.height || 0) >= 600;
-        os = `Android${ver} ${isTablet ? "Tablet" : "Phone"}${model}`;
-    } else if (/iphone/i.test(ua)) {
-        osIcon = "🍎";
-        os = "Apple iPhone";
-    } else if (/ipad/i.test(ua) || (/macintosh/i.test(ua) && isTouch && navigator.maxTouchPoints > 1)) {
-        osIcon = "🍎";
-        os = "Apple iPad";
-    } else if (/cros/i.test(ua)) {
-        osIcon = "💻";
-        os = "Chromebook (ChromeOS)";
-    } else if (/windows/i.test(ua)) {
-        osIcon = "🪟";
-        const majorWin = window._hePlatformVer ? parseInt(window._hePlatformVer.split('.')[0], 10) : 0;
-        const winVer = majorWin >= 13 ? " 11" : (majorWin >= 1 ? " 10" : "");
-        const form = window._heFormFactor || (isTouch ? "Laptop" : "PC");
-        os = `Microsoft Windows${winVer} ${form}`;
-    } else if (/mac os x|macintosh/i.test(ua)) {
-        osIcon = "🍎";
-        const form = window._heFormFactor === "Desktop" ? "Desktop (iMac/Mac)" : "MacBook / Mac";
-        os = `Apple ${form}`;
-    } else if (/linux/i.test(ua)) {
-        osIcon = "🐧";
-        const form = window._heFormFactor || "PC";
-        os = `Linux ${form}`;
-    }
-
-    return {
-        os,
-        osIcon,
-        browser,
-        browserIcon,
-        label: `${os} • ${browser}`
-    };
-}
-
-function getHeDeviceName() {
-    return getHeDeviceDetails().label;
-}
-
-function inferHeEntryDeviceParts(entry) {
-    const raw = String((entry && entry.device) || "Unknown Device");
-    if (entry && entry.deviceOs && entry.deviceBrowser) {
-        return {
-            os: entry.deviceOs,
-            osIcon: entry.deviceIcon || "💻",
-            browser: entry.deviceBrowser,
-            browserIcon: entry.browserIcon || "🌐"
-        };
-    }
-    let os = raw;
-    let browser = "";
-    const dotSplit = raw.split(" • ");
-    if (dotSplit.length >= 2) {
-        os = dotSplit[0].trim();
-        browser = dotSplit.slice(1).join(" • ").trim();
-    } else {
-        const parenMatch = raw.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
-        if (parenMatch) {
-            os = parenMatch[1].trim();
-            browser = parenMatch[2].trim();
-        }
-    }
-    let osIcon = (entry && entry.deviceIcon) || "💻";
-    if (!entry || !entry.deviceIcon) {
-        if (/android/i.test(os)) osIcon = "🤖";
-        else if (/iphone|ipad|apple|mac/i.test(os)) osIcon = "🍎";
-        else if (/windows/i.test(os)) osIcon = "🪟";
-        else if (/linux/i.test(os)) osIcon = "🐧";
-    }
-    let browserIcon = (entry && entry.browserIcon) || "🌐";
-    if (!entry || !entry.browserIcon) {
-        if (/brave/i.test(browser)) browserIcon = "🦁";
-        else if (/chrome/i.test(browser)) browserIcon = "🟢";
-        else if (/edge/i.test(browser)) browserIcon = "🔷";
-        else if (/opera/i.test(browser)) browserIcon = "🅾️";
-        else if (/firefox/i.test(browser)) browserIcon = "🦊";
-        else if (/safari/i.test(browser)) browserIcon = "🧭";
-        else if (/samsung/i.test(browser)) browserIcon = "🪐";
-        else if (/uc/i.test(browser)) browserIcon = "🐿️";
-        else if (/vivaldi/i.test(browser)) browserIcon = "🔴";
-        else if (/duckduckgo/i.test(browser)) browserIcon = "🦆";
-        else if (/facebook/i.test(browser)) browserIcon = "📘";
-        else if (/instagram/i.test(browser)) browserIcon = "📸";
-        else if (/tiktok/i.test(browser)) browserIcon = "🎵";
-    }
-    return { os, osIcon, browser, browserIcon };
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-function formatHeActTime(ts) {
-    if (!ts) return "";
-    const d = new Date(ts);
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    try {
-        return d.toLocaleString(isBN ? "bn-BD" : "en-US", {
-            year: "numeric", month: "short", day: "numeric",
-            hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true
-        });
-    } catch (e) {
-        return d.toLocaleString();
-    }
-}
-function logHeActivity(action, category, itemTitle, details, extra) {
-    if (!heLiveConfig || typeof heLiveConfig !== "object") return;
-    if (!Array.isArray(heLiveConfig.activityLog)) heLiveConfig.activityLog = [];
-    const ex = (extra && typeof extra === "object") ? extra : {};
-    const devInfo = getHeDeviceDetails();
-    const previewImgs = Array.isArray(ex.previewImgs) ? ex.previewImgs.filter(Boolean) : [];
-    const screenRes = (window.screen && window.screen.width) ? `${window.screen.width}×${window.screen.height}` : "";
-    const uiLang = (typeof currentLang !== "undefined" && currentLang) ? currentLang : "EN";
-    heLiveConfig.activityLog.unshift({
-        id: "act_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-        timestamp: Date.now(),
-        action: String(action || "Action"),
-        category: String(category || "General"),
-        itemTitle: String(itemTitle || ""),
-        details: String(details || ""),
-        device: devInfo.label,
-        deviceOs: devInfo.os,
-        deviceIcon: devInfo.osIcon,
-        deviceBrowser: devInfo.browser,
-        browserIcon: devInfo.browserIcon,
-        screenRes: screenRes,
-        uiLang: uiLang,
-        wrongPin: ex.wrongPin !== undefined ? String(ex.wrongPin) : "",
-        attemptCount: ex.attemptCount ? Number(ex.attemptCount) : 0,
-        lockLevel: ex.lockLevel ? Number(ex.lockLevel) : 0,
-        loginStatus: ex.loginStatus ? String(ex.loginStatus) : "",
-        previewImg: ex.previewImg ? String(ex.previewImg) : "",
-        previewImgs: previewImgs
-    });
-    if (heLiveConfig.activityLog.length > 500) {
-        heLiveConfig.activityLog.length = 500;
-    }
-    if (typeof renderHeActivityLog === "function") renderHeActivityLog();
-}
-
-function renderHeActivityLog() {
-    const listEl = document.getElementById("heActivityLogList");
-    if (!listEl) return;
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const logs = Array.isArray(heLiveConfig.activityLog) ? heLiveConfig.activityLog : [];
-
-    if (!logs.length) {
-        listEl.innerHTML = `<div class="he-empty-state">${isBN ? "এখনো কোনো অ্যাক্টিভিটি রেকর্ড নেই।" : "No activity records yet."}</div>`;
-        return;
-    }
-
-    listEl.innerHTML = logs.map(entry => {
-        const isWrongPin = entry.action === "Wrong PIN" || (entry.wrongPin !== undefined && entry.wrongPin !== "");
-        const isFirstLogin = entry.loginStatus === "first";
-        const isMultiLogin = entry.loginStatus === "multi";
-        let cardClass = "he-act-item";
-        let badgeStyle = "background:rgba(59,130,246,0.16);color:#2563eb;border:1px solid rgba(59,130,246,0.35);";
-        let badgeIcon = "";
-
-        if (isWrongPin) {
-            cardClass += " is-warn-login";
-            badgeStyle = "background:rgba(239,68,68,0.18);color:#dc2626;border:1px solid rgba(239,68,68,0.42);";
-            badgeIcon = "⚠️ ";
-        } else if (isMultiLogin) {
-            cardClass += " is-warn-login";
-            badgeStyle = "background:rgba(239,68,68,0.2);color:#dc2626;border:1px solid rgba(239,68,68,0.48);";
-            badgeIcon = "🔴 ";
-        } else if (isFirstLogin) {
-            cardClass += " is-success-login";
-            badgeStyle = "background:rgba(34,197,94,0.2);color:#16a34a;border:1px solid rgba(34,197,94,0.48);";
-            badgeIcon = "🟢 ";
-        }
-
-        const dev = inferHeEntryDeviceParts(entry);
-        const wrongPinRow = isWrongPin
-            ? `<div class="he-act-item-meta" style="margin-top:5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;" onclick="event.stopPropagation()">
-                    <span>${isBN ? "ভুল পিন:" : "Entered PIN:"}</span>
-                    <code class="he-wrong-pin-mask" data-wrongpin-id="${escHeHtml(entry.id)}" data-raw="${escHeHtml(entry.wrongPin || "")}" data-shown="0" onclick="toggleHeWrongPinReveal('${escHeHtml(entry.id)}', event)" style="cursor:pointer;padding:2px 8px;border-radius:6px;background:rgba(239,68,68,0.16);color:#dc2626;font-weight:700;letter-spacing:1.5px;" title="${isBN ? "দেখতে ট্যাপ করুন" : "Tap to reveal"}">••••••••</code>
-                    <button type="button" onclick="toggleHeWrongPinReveal('${escHeHtml(entry.id)}', event)" style="background:none;border:none;cursor:pointer;font-size:13px;padding:0 4px;" title="${isBN ? "দেখুন/লুকান" : "Show/Hide"}">👁️</button>
-               </div>`
-            : "";
-
-        return `
-            <div class="${cardClass}" onclick="openHeActivityDetailModal('${escHeHtml(entry.id)}')">
-                <div class="he-act-item-main">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                        <span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;${badgeStyle}">${badgeIcon}${escHeHtml(entry.action)} • ${escHeHtml(entry.category)}</span>
-                        <span class="he-act-item-meta" style="margin-top:0;">${escHeHtml(formatHeActTime(entry.timestamp))}</span>
-                    </div>
-                    <div class="he-act-item-title" style="margin-top:5px;">${escHeHtml(entry.itemTitle || entry.details || "-")}</div>
-                    ${entry.details && entry.itemTitle ? `<div class="he-act-item-meta">${escHeHtml(entry.details)}</div>` : ""}
-                    <div class="he-act-device-row">
-                        <span class="he-act-device-chip">${dev.osIcon} ${escHeHtml(dev.os)}</span>
-                        ${dev.browser ? `<span class="he-act-device-chip">${dev.browserIcon} ${escHeHtml(dev.browser)}</span>` : ""}
-                        ${entry.screenRes ? `<span class="he-act-device-chip">📐 ${escHeHtml(entry.screenRes)}</span>` : ""}
-                        ${entry.uiLang ? `<span class="he-act-device-chip">🌐 ${escHeHtml(entry.uiLang)}</span>` : ""}
-                    </div>
-                    ${wrongPinRow}
-                </div>
-            </div>
-        `;
-    }).join("");
-}
-const heWrongPinHideTimers = {};
-function toggleHeWrongPinReveal(entryId, ev) {
-    if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
-    const els = document.querySelectorAll(`[data-wrongpin-id="${CSS.escape(String(entryId))}"]`);
-    if (!els.length) return;
-    const isCurrentlyShown = els[0].getAttribute("data-shown") === "1";
-    if (heWrongPinHideTimers[entryId]) {
-        clearTimeout(heWrongPinHideTimers[entryId]);
-        delete heWrongPinHideTimers[entryId];
-    }
-    if (isCurrentlyShown) {
-        els.forEach(el => {
-            el.textContent = "••••••••";
-            el.setAttribute("data-shown", "0");
-            el.style.letterSpacing = "1.5px";
-        });
-    } else {
-        els.forEach(el => {
-            const raw = el.getAttribute("data-raw") || "";
-            el.textContent = raw || "—";
-            el.setAttribute("data-shown", "1");
-            el.style.letterSpacing = "0.5px";
-        });
-        
-        heWrongPinHideTimers[entryId] = setTimeout(() => {
-            document.querySelectorAll(`[data-wrongpin-id="${CSS.escape(String(entryId))}"]`).forEach(el => {
-                el.textContent = "••••••••";
-                el.setAttribute("data-shown", "0");
-                el.style.letterSpacing = "1.5px";
-            });
-            delete heWrongPinHideTimers[entryId];
-        }, 5000);
-    }
-}
-
-function formatHeActTime(ts) {
-    if (!ts) return "";
-    const d = new Date(ts);
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    try {
-        return d.toLocaleString(isBN ? "bn-BD" : "en-US", {
-            weekday: "long",
-            year: "numeric",
-            month: "short",
-            day: "numeric",
-            hour: "numeric",
-            minute: "2-digit",
-            hour12: true
-        });
-    } catch (e) {
-        return d.toLocaleString();
-    }
-}
-function logHeActivity(action, category, itemTitle, details, extra) {
-    if (!heLiveConfig || typeof heLiveConfig !== "object") return;
-    if (!Array.isArray(heLiveConfig.activityLog)) heLiveConfig.activityLog = [];
-    const ex = (extra && typeof extra === "object") ? extra : {};
-    const devInfo = getHeDeviceDetails();
-    const previewImgs = Array.isArray(ex.previewImgs) ? ex.previewImgs.filter(Boolean) : [];
-    const screenRes = (window.screen && window.screen.width) ? `${window.screen.width}×${window.screen.height}` : "";
-    const uiLang = (typeof currentLang !== "undefined" && currentLang) ? currentLang : "EN";
-    heLiveConfig.activityLog.unshift({
-        id: "act_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-        timestamp: Date.now(),
-        action: String(action || "Action"),
-        category: String(category || "General"),
-        itemTitle: String(itemTitle || ""),
-        details: String(details || ""),
-        device: devInfo.label,
-        deviceOs: devInfo.os,
-        deviceIcon: devInfo.osIcon,
-        deviceBrowser: devInfo.browser,
-        browserIcon: devInfo.browserIcon,
-        screenRes: screenRes,
-        uiLang: uiLang,
-        wrongPin: ex.wrongPin !== undefined ? String(ex.wrongPin) : "",
-        attemptCount: ex.attemptCount ? Number(ex.attemptCount) : 0,
-        lockLevel: ex.lockLevel ? Number(ex.lockLevel) : 0,
-        loginStatus: ex.loginStatus ? String(ex.loginStatus) : "",
-        previewImg: ex.previewImg ? String(ex.previewImg) : "",
-        previewImgs: previewImgs,
-        keywords: ex.keywords ? String(ex.keywords) : "",
-        keywordDiff: (ex.keywordDiff && typeof ex.keywordDiff === "object") ? {
-            before: Array.isArray(ex.keywordDiff.before) ? ex.keywordDiff.before.map(String) : [],
-            after: Array.isArray(ex.keywordDiff.after) ? ex.keywordDiff.after.map(String) : [],
-            added: Array.isArray(ex.keywordDiff.added) ? ex.keywordDiff.added.map(String) : [],
-            removed: Array.isArray(ex.keywordDiff.removed) ? ex.keywordDiff.removed.map(String) : []
-        } : null,
-        seasonalDiff: (ex.seasonalDiff && typeof ex.seasonalDiff === "object") ? ex.seasonalDiff : null,
-        videoEmbed: ex.videoEmbed ? String(ex.videoEmbed) : "",
-        videoType: ex.videoType ? String(ex.videoType) : "",
-        videoId: ex.videoId ? String(ex.videoId) : "",
-        uiTarget: ex.uiTarget ? String(ex.uiTarget) : "",
-        prevStyleId: ex.prevStyleId ? String(ex.prevStyleId) : "",
-        newStyleId: ex.newStyleId ? String(ex.newStyleId) : "",
-        beforeImg: ex.beforeImg ? String(ex.beforeImg) : "",
-        afterImg: ex.afterImg ? String(ex.afterImg) : "",
-        editDiffs: Array.isArray(ex.editDiffs) ? ex.editDiffs.map(d => ({
-            label: String(d.label || ""),
-            before: String(d.before || ""),
-            after: String(d.after || "")
-        })) : []
-    });
-    // অ্যাডমিন নিজে ডিলিট না করা পর্যন্ত অ্যাক্টিভিটি লগ স্থায়ীভাবে সেভ থাকবে (কোনো অটো ডিলিট লিমিট নেই)
-    if (typeof renderHeActivityLog === "function") renderHeActivityLog();
-}
-
-function parseHeKeywordsList(kwStr) {
-    if (Array.isArray(kwStr)) {
-        return Array.from(new Set(kwStr.map(s => String(s || "").trim()).filter(Boolean)));
-    }
-    if (!kwStr || !String(kwStr).trim()) return [];
-    return Array.from(new Set(String(kwStr).split(/[,;\n]+/).map(s => s.trim()).filter(Boolean)));
-}
-
-function buildHeKeywordDiff(oldKwStr, newKwStr) {
-    const before = parseHeKeywordsList(oldKwStr);
-    const after = parseHeKeywordsList(newKwStr);
-    const beforeSet = new Set(before.map(s => s.toLowerCase()));
-    const afterSet = new Set(after.map(s => s.toLowerCase()));
-    const added = after.filter(s => !beforeSet.has(s.toLowerCase()));
-    const removed = before.filter(s => !afterSet.has(s.toLowerCase()));
-    return { before, after, added, removed };
-}
-
-function renderHeActKeywordChipsHtml(kwStr, entry) {
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const kdRaw = entry && entry.keywordDiff;
-    // FIX: Firebase খালি অ্যারে ([]) সেভ করে না, তাই ক্লাউড থেকে আসা ডেটায় added/removed/before/after অনুপস্থিত থাকতে পারে
-    const kdArr = (v) => Array.isArray(v) ? v : ((v && typeof v === "object") ? Object.values(v) : []);
-    const kd = (kdRaw && typeof kdRaw === "object") ? { before: kdArr(kdRaw.before), after: kdArr(kdRaw.after), added: kdArr(kdRaw.added), removed: kdArr(kdRaw.removed) } : null;
-    if (kd && (kd.added.length || kd.removed.length || kd.after.length || kd.before.length)) {
-        let html = `<div style="margin-top:6px;display:flex;flex-direction:column;gap:5px;" onclick="event.stopPropagation()">`;
-        if (kd.added.length) {
-            html += `<div><small style="font-weight:800;opacity:0.85;">${isBN ? "নতুন যোগ করা কিওয়ার্ড" : "Added Keywords"} (${kd.added.length}):</small><div class="he-act-kw-wrap">${kd.added.map(t => `<span class="he-act-kw-chip is-added">+ ${escHeHtml(t)}</span>`).join("")}</div></div>`;
-        }
-        if (kd.removed.length) {
-            html += `<div><small style="font-weight:800;opacity:0.85;">${isBN ? "বাদ দেওয়া কিওয়ার্ড" : "Removed Keywords"} (${kd.removed.length}):</small><div class="he-act-kw-wrap">${kd.removed.map(t => `<span class="he-act-kw-chip is-removed">− ${escHeHtml(t)}</span>`).join("")}</div></div>`;
-        }
-        if (kd.after.length) {
-            html += `<div><small style="font-weight:800;opacity:0.85;">${isBN ? "বর্তমান সব কিওয়ার্ড" : "All Active Keywords"} (${kd.after.length}):</small><div class="he-act-kw-wrap">${kd.after.map(t => `<span class="he-act-kw-chip">#${escHeHtml(t)}</span>`).join("")}</div></div>`;
-        }
-        html += `</div>`;
-        return html;
-    }
-    const tags = parseHeKeywordsList(kwStr);
-    if (!tags.length) return "";
-    return `<div style="margin-top:6px;"><small style="font-weight:800;opacity:0.85;">${isBN ? "সব কিওয়ার্ড" : "All Keywords"} (${tags.length}):</small><div class="he-act-kw-wrap">${tags.map(t => `<span class="he-act-kw-chip">#${escHeHtml(t)}</span>`).join("")}</div></div>`;
-}
-
-function renderHeActSeasonalChipList(arr, clsName) {
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    if (!Array.isArray(arr) || !arr.length) return "";
-    return `<div class="he-act-season-tpl-list">${arr.map(t => {
-        const label = typeof t === "string" ? t : (isBN ? (t.nameBn || t.nameEn || t.id) : (t.nameEn || t.nameBn || t.id));
-        const col = (t && typeof t === "object" && t.color) ? t.color : "#f59e0b";
-        return `<span class="he-act-season-tpl-chip ${clsName || ""}"><span style="width:8px;height:8px;border-radius:50%;background:${escHeHtml(col)};flex-shrink:0;"></span><span>${escHeHtml(label)}</span></span>`;
-    }).join("")}</div>`;
-}
-
-function renderHeActSeasonalBadgeHtml(entry, isBN) {
-    const sd = entry && entry.seasonalDiff;
-    if (!sd || typeof sd !== "object") return "";
-    const parts = [];
-    if (sd.beforeWinter !== sd.afterWinter) parts.push(`${isBN ? "শীত মোড" : "Winter"}: ${sd.beforeWinter ? "ON" : "OFF"} → ${sd.afterWinter ? "ON" : "OFF"}`);
-    if (sd.beforeNewYear !== sd.afterNewYear) parts.push(`${isBN ? "নিউ ইয়ার" : "New Year"}: ${sd.beforeNewYear ? "ON" : "OFF"} → ${sd.afterNewYear ? "ON" : "OFF"}`);
-    if (sd.beforeTarget !== sd.afterTarget) parts.push(`${isBN ? "টার্গেট সাল" : "Year"}: ${sd.beforeTarget} → ${sd.afterTarget}`);
-    if (Array.isArray(sd.addedAnims) && sd.addedAnims.length) parts.push(`+${sd.addedAnims.length} ${isBN ? "টেমপ্লেট যোগ" : "added"}`);
-    if (Array.isArray(sd.removedAnims) && sd.removedAnims.length) parts.push(`−${sd.removedAnims.length} ${isBN ? "টেমপ্লেট বাদ" : "removed"}`);
-    const totalNow = Array.isArray(sd.activeAnims) ? sd.activeAnims.length : 0;
-    return `
-        <div class="he-act-season-box" onclick="event.stopPropagation()">
-            <div style="font-weight:800;">${escHeHtml(parts.join(" • ") || (isBN ? "সিজনাল সেটিংস আপডেট" : "Seasonal settings updated"))}</div>
-            <div class="he-act-season-preview-banner">
-                <div>HAPPY NEW YEAR ${escHeHtml(String(sd.afterTarget || ""))}</div>
-                <div style="font-size:10.5px;opacity:0.88;margin-top:2px;">${escHeHtml(isBN ? (sd.afterMsgBn || "") : (sd.afterMsgEn || ""))}</div>
-            </div>
-            ${Array.isArray(sd.addedAnims) && sd.addedAnims.length ? `<div><small style="font-weight:800;color:#4ade80;">${isBN ? "নতুন যোগ করা অ্যানিমেশন:" : "Added Animations:"}</small>${renderHeActSeasonalChipList(sd.addedAnims, "is-added")}</div>` : ""}
-            ${Array.isArray(sd.removedAnims) && sd.removedAnims.length ? `<div><small style="font-weight:800;color:#f87171;">${isBN ? "বাদ দেওয়া অ্যানিমেশন:" : "Removed Animations:"}</small>${renderHeActSeasonalChipList(sd.removedAnims, "is-removed")}</div>` : ""}
-            <div style="font-size:10.5px;opacity:0.82;">${isBN ? `মোট চালু অ্যানিমেশন: ${totalNow}টি` : `Total Active Animations: ${totalNow}`}</div>
-        </div>
-    `;
-}
-
-function renderHeActSeasonalDetailHtml(entry, isBN) {
-    const sd = entry && entry.seasonalDiff;
-    if (!sd || typeof sd !== "object") return "";
-    return `
-        <div class="he-act-detail-row">
-            <strong>${isBN ? "সিজনাল লাইভ প্রিভিউ (সম্পূর্ণ বিবরণ):" : "Seasonal Live Preview (Full Details):"}</strong>
-            <div class="he-act-season-box">
-                <div class="he-act-season-preview-banner">
-                    <div>HAPPY NEW YEAR ${escHeHtml(String(sd.afterTarget || ""))}</div>
-                    <div style="font-size:10.5px;opacity:0.9;margin-top:3px;">${escHeHtml(isBN ? (sd.afterMsgBn || "") : (sd.afterMsgEn || ""))}</div>
-                </div>
-                <div><strong>${isBN ? "শীত মোড (Winter Mode):" : "Winter Mode:"}</strong> ${sd.beforeWinter ? "ON" : "OFF"} → <span style="color:#22c55e;font-weight:800;">${sd.afterWinter ? "ON" : "OFF"}</span></div>
-                <div><strong>${isBN ? "নিউ ইয়ার মোড (New Year Mode):" : "New Year Mode:"}</strong> ${sd.beforeNewYear ? "ON" : "OFF"} → <span style="color:#22c55e;font-weight:800;">${sd.afterNewYear ? "ON" : "OFF"}</span></div>
-                <div><strong>${isBN ? "টার্গেট সাল:" : "Target Year:"}</strong> ${escHeHtml(String(sd.beforeTarget || ""))} → <span style="color:#22c55e;font-weight:800;">${escHeHtml(String(sd.afterTarget || ""))}</span></div>
-                <div><strong>${isBN ? "স্বাগত লেখা (EN):" : "Arrival Message (EN):"}</strong> ${escHeHtml(sd.beforeMsgEn || "—")} → <span style="color:#22c55e;font-weight:800;">${escHeHtml(sd.afterMsgEn || "—")}</span></div>
-                <div><strong>${isBN ? "স্বাগত লেখা (BN):" : "Arrival Message (BN):"}</strong> ${escHeHtml(sd.beforeMsgBn || "—")} → <span style="color:#22c55e;font-weight:800;">${escHeHtml(sd.afterMsgBn || "—")}</span></div>
-                ${Array.isArray(sd.addedAnims) && sd.addedAnims.length ? `<div><strong>${isBN ? `যোগ করা অ্যানিমেশন (${sd.addedAnims.length}টি):` : `Added Animations (${sd.addedAnims.length}):`}</strong>${renderHeActSeasonalChipList(sd.addedAnims, "is-added")}</div>` : ""}
-                ${Array.isArray(sd.removedAnims) && sd.removedAnims.length ? `<div><strong>${isBN ? `বাদ দেওয়া অ্যানিমেশন (${sd.removedAnims.length}টি):` : `Removed Animations (${sd.removedAnims.length}):`}</strong>${renderHeActSeasonalChipList(sd.removedAnims, "is-removed")}</div>` : ""}
-                ${Array.isArray(sd.activeAnims) && sd.activeAnims.length ? `<div><strong>${isBN ? `বর্তমান সব চালু অ্যানিমেশন (${sd.activeAnims.length}টি):` : `All Active Animations (${sd.activeAnims.length}):`}</strong>${renderHeActSeasonalChipList(sd.activeAnims, "")}</div>` : `<div><strong>${isBN ? "বর্তমান চালু অ্যানিমেশন:" : "Active Animations:"}</strong> 0</div>`}
-            </div>
-        </div>
-    `;
-}
-function renderHeActStyleChipBox(target, tplId, labelTag) {
-    if (!tplId || tplId === "default") {
-        return `<div style="display:inline-flex;flex-direction:column;align-items:center;gap:3px;"><div style="padding:6px 10px;border-radius:12px;border:1px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.08);font-size:11px;font-weight:700;">Default</div><small style="font-size:9px;opacity:0.7;">${escHeHtml(labelTag)}</small></div>`;
-    }
-    let list = (typeof getHeUiTemplateListForTarget === "function") ? getHeUiTemplateListForTarget(target) : [];
-    const idx = list.findIndex(x => x.id === tplId);
-    const tpl = idx >= 0 ? list[idx] : null;
-    if (!tpl) {
-        return `<div style="display:inline-flex;flex-direction:column;align-items:center;gap:3px;"><div style="padding:6px 10px;border-radius:12px;border:1px solid currentColor;font-size:11px;">${escHeHtml(tplId)}</div><small style="font-size:9px;opacity:0.7;">${escHeHtml(labelTag)}</small></div>`;
-    }
-    let inner = escHeHtml(tpl.nameEn || tpl.id);
-    if (target === "topMenu" && typeof getHeMenuIconForTplIdx === "function") {
-        inner = `<span class="he-tpl-mini-icon">${getHeMenuIconForTplIdx(idx).svg}</span>`;
-    } else if (target === "backToTop" && typeof HE_BTT_ICON_SVGS !== "undefined" && tpl.icon) {
-        inner = `<span class="he-tpl-mini-icon">${HE_BTT_ICON_SVGS[tpl.icon] || ""}</span>`;
-    } else if (target === "searchBar" && typeof HE_SEARCH_ICON_SVGS !== "undefined" && tpl.icon) {
-        inner = `<span class="he-tpl-mini-icon">${HE_SEARCH_ICON_SVGS[tpl.icon] || ""}</span>`;
-    }
-    return `<div style="display:inline-flex;flex-direction:column;align-items:center;gap:3px;"><div style="min-width:44px;min-height:36px;padding:6px 10px;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.12);border:${tpl.borderStyle || "1px solid"} currentColor;border-radius:${tpl.radius || "12px"};${tpl.clip ? "clip-path:" + tpl.clip + ";" : ""}${tpl.extra || ""}" title="${escHeHtml(tpl.nameEn || tpl.id)}">${inner}</div><small style="font-size:9px;opacity:0.7;">${escHeHtml(labelTag)}</small></div>`;
-}
-
-function renderHeActStyleCompareHtml(entry, isBN) {
-    if (!entry.uiTarget || (!entry.prevStyleId && !entry.newStyleId)) return "";
-    return `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;" onclick="event.stopPropagation()">${renderHeActStyleChipBox(entry.uiTarget, entry.prevStyleId || "default", isBN ? "আগে" : "Before")}<span style="font-weight:900;font-size:15px;">→</span>${renderHeActStyleChipBox(entry.uiTarget, entry.newStyleId || "default", isBN ? "এখন" : "Now")}</div>`;
-}
-function buildHeActVideoIframeSrc(entry) {
+function renderHeActLogoFxBadgeHtml(entry, isBN) {
     if (!entry) return "";
-    if (entry.videoType === "youtube" && entry.videoId) {
-        return `https://www.youtube.com/embed/${encodeURIComponent(entry.videoId)}?rel=0`;
+    if (entry.logoFxDiff && entry.logoFxDiff.before && entry.logoFxDiff.after) {
+        const b = entry.logoFxDiff.before;
+        const a = entry.logoFxDiff.after;
+        const bName = isBN ? b.templateNameBn : b.templateNameEn;
+        const aName = isBN ? a.templateNameBn : a.templateNameEn;
+        return `
+            <div style="margin-top:7px;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,0.06);border:1px solid ${escHeHtml(a.activeColor || "#ff69b4")};display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:700;">
+                <div>✨ ${escHeHtml(bName)} → <span style="color:#22c55e;">${escHeHtml(aName)}</span> • ${a.lightEnabled ? (isBN ? "লাইট ON" : "Light ON") : (isBN ? "লাইট OFF" : "Light OFF")} (${a.density}%)</div>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    ${renderHeActSwatchPillHtml(b.activeColor, isBN)}
+                    <span>→</span>
+                    ${renderHeActSwatchPillHtml(a.activeColor, isBN)}
+                </div>
+            </div>
+        `;
     }
-    if (entry.videoEmbed) {
-        if (typeof extractFbVideoHref === "function") {
-            const href = extractFbVideoHref(entry.videoEmbed);
-            if (href) return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(href)}&show_text=false&width=260`;
-        }
-        const m = String(entry.videoEmbed).match(/src=["']([^"']+)["']/i);
-        if (m && m[1]) return m[1];
-    }
-    return "";
+    if (!entry.logoFxSnapshot) return "";
+    const s = entry.logoFxSnapshot;
+    const tplName = isBN ? (s.templateNameBn || s.templateNameEn) : (s.templateNameEn || s.templateId);
+    const st = s.lightEnabled ? (isBN ? "লাইট ON" : "Light ON") : (isBN ? "লাইট OFF" : "Light OFF");
+    return `
+        <div style="margin-top:6px;display:inline-flex;align-items:center;gap:8px;padding:5px 10px;border-radius:10px;background:rgba(255,255,255,0.06);border:1px solid ${escHeHtml(s.activeColor || "#ff69b4")};box-shadow:0 0 12px ${heHexToRgba(s.activeColor || "#ff69b4", 0.32)};font-size:11px;font-weight:700;">
+            ${renderHeActSwatchPillHtml(s.activeColor || "#ff69b4", isBN)}
+            <span>✨ ${escHeHtml(tplName)} • ${escHeHtml(st)} (${escHeHtml(String(s.density || 80))}%)</span>
+        </div>
+    `;
 }
 
-function renderHeActInlineVideoToggle(entry, isBN) {
-    const src = buildHeActVideoIframeSrc(entry);
-    if (!src) return "";
-    const playerId = "heActVid_" + escHeHtml(entry.id);
-    return `<div style="margin-top:8px;" onclick="event.stopPropagation()">
-        <button type="button" class="he-btn-primary" style="padding:5px 12px;font-size:11px;" onclick="var b=document.getElementById('${playerId}');if(!b)return;if(b.dataset.loaded!=='1'){b.innerHTML='<div class=\\'he-act-video-box\\'><iframe src=\\'${escHeHtml(src)}\\' allowfullscreen allow=\\'autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share\\'></iframe></div>';b.dataset.loaded='1';b.style.display='block';}else{b.style.display=b.style.display==='none'?'block':'none';}">▶ ${isBN ? "লাইভ ভিডিও দেখুন" : "Play Live Video"}</button>
-        <div id="${playerId}" style="display:none;margin-top:6px;"></div>
-    </div>`;
+function replayHeActMiniLogoStage(stageId, tplId) {
+    const stage = document.getElementById(stageId);
+    if (!stage) return;
+    const big = stage.querySelector(".he-act-logo-mini-big");
+    if (!big) return;
+    const tpl = HE_LOGO_TEMPLATES.find(t => t.id === tplId) || HE_LOGO_TEMPLATES[0];
+    const fromTf = tpl.from.replace(/\{DX\}/g, "-72").replace(/\{DY\}/g, "-42");
+    big.style.transition = "none";
+    big.style.transform = fromTf;
+    big.style.opacity = "0.2";
+    void big.offsetWidth;
+    big.style.transition = `transform ${tpl.dur}ms ${tpl.ease}, opacity 0.35s ease`;
+    big.style.transform = "translate3d(0,0,0) scale(1)";
+    big.style.opacity = "1";
 }
-function renderHeActEditDiffsHtml(entry, isBN) {
-    const diffs = Array.isArray(entry.editDiffs) ? entry.editDiffs : [];
-    const hasBeforeAfterImg = entry.beforeImg && entry.afterImg && entry.beforeImg !== entry.afterImg;
-    if (!diffs.length && !hasBeforeAfterImg) return "";
-    let html = `<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);display:flex;flex-direction:column;gap:6px;" onclick="event.stopPropagation()">`;
-    if (hasBeforeAfterImg) {
-        html += `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <div style="text-align:center;"><img src="${escHeHtml(entry.beforeImg)}" style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid rgba(255,255,255,0.25);" alt="Before"><div style="font-size:9px;opacity:0.75;margin-top:2px;">${isBN ? "আগে" : "Before"}</div></div>
-            <span style="font-weight:900;font-size:15px;">→</span>
-            <div style="text-align:center;"><img src="${escHeHtml(entry.afterImg)}" style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:1.5px solid #22c55e;" alt="After"><div style="font-size:9px;color:#22c55e;font-weight:700;margin-top:2px;">${isBN ? "এখন" : "Now"}</div></div>
-        </div>`;
+
+function renderHeActLogoMiniStageHtml(snap, logoImg, crop, stageId, labelText, isBN) {
+    const col = snap.activeColor || "#ff69b4";
+    const d = snap.lightEnabled ? ((snap.density || 80) / 100) : 0;
+    const tplName = isBN ? (snap.templateNameBn || snap.templateNameEn) : (snap.templateNameEn || snap.templateId);
+    const imgStyle = crop ? `object-position:${crop.x}% ${crop.y}%;transform-origin:${crop.x}% ${crop.y}%;transform:scale(${crop.zoom});` : "";
+    const gradId = "grad_" + stageId;
+    return `
+        <div class="he-act-logo-mini-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-size:11px;font-weight:800;">
+                <span>${escHeHtml(labelText)}</span>
+                <button type="button" class="he-logo-toggle-btn" style="padding:2px 8px;font-size:10px;" onclick="replayHeActMiniLogoStage('${escHeHtml(stageId)}','${escHeHtml(snap.templateId)}')">▶ ${isBN ? "প্লে" : "Replay"}</button>
+            </div>
+            <div class="he-act-logo-mini-stage" id="${escHeHtml(stageId)}" onclick="replayHeActMiniLogoStage('${escHeHtml(stageId)}','${escHeHtml(snap.templateId)}')" style="border:1px solid ${heHexToRgba(col, 0.5)};">
+                <svg viewBox="0 0 200 112" preserveAspectRatio="none" style="opacity:${snap.lightEnabled ? 1 : 0};">
+                    <defs>
+                        <linearGradient id="${escHeHtml(gradId)}" x1="22" y1="22" x2="100" y2="58" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#ffffff" stop-opacity="${(0.88 * d).toFixed(2)}"/>
+                            <stop offset="45%" stop-color="${escHeHtml(col)}" stop-opacity="${(0.58 * d).toFixed(2)}"/>
+                            <stop offset="100%" stop-color="${escHeHtml(col)}" stop-opacity="0.06"/>
+                        </linearGradient>
+                    </defs>
+                    <polygon points="34,10 124,34 124,82 76,82 10,34" fill="url(#${escHeHtml(gradId)})"/>
+                </svg>
+                <div class="he-act-logo-mini-orig"><img src="${escHeHtml(logoImg)}" style="${imgStyle}" alt="Logo"></div>
+                <div class="he-act-logo-mini-big" style="box-shadow:0 0 ${Math.round(22 * d)}px ${heHexToRgba(col, 0.75 * d)};"><img src="${escHeHtml(logoImg)}" style="${imgStyle}" alt="Logo"></div>
+            </div>
+            <div style="margin-top:6px;font-size:11px;font-weight:700;">✨ ${escHeHtml(tplName)}</div>
+            <div style="margin-top:4px;">${renderHeActSwatchPillHtml(col, isBN)}</div>
+            <div style="margin-top:4px;font-size:10.5px;opacity:0.85;">${snap.lightEnabled ? (isBN ? "আলো ON" : "Light ON") : (isBN ? "আলো OFF" : "Light OFF")} (${snap.density}%) • ${snap.cycleEnabled ? (isBN ? `অটো সাইকেল ${snap.cycleSec}s` : `Cycle ${snap.cycleSec}s`) : (isBN ? "সাইকেল OFF" : "Cycle OFF")}</div>
+        </div>
+    `;
+}
+
+function renderHeActLogoDetailHtml(entry, isBN) {
+    let html = "";
+    const liveImg = document.querySelector(".header-wrapper:not(.he-modal-brand-header) .custom-logo-placeholder img");
+    const fallbackImg = entry.previewImg || (typeof heLiveConfig !== "undefined" && heLiveConfig && heLiveConfig.logoUrl) || (liveImg ? liveImg.src : "") || "";
+
+    if (entry.logoCropDiff) {
+        const cd = entry.logoCropDiff;
+        const bImg = cd.beforeImg || fallbackImg;
+        const aImg = cd.afterImg || fallbackImg;
+        const bc = cd.before || { zoom: 1.5, x: 50, y: 50 };
+        const ac = cd.after || { zoom: 1.5, x: 50, y: 50 };
+        html += `
+            <div class="he-act-detail-row">
+                <strong>${isBN ? "লোগো ক্রপ ও জুম প্রিভিউ (আগে → এখন):" : "Logo Crop & Zoom Preview (Before → Now):"}</strong>
+                <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px;">
+                    <div style="text-align:center;">
+                        <div style="width:72px;height:72px;border-radius:12px;border:1.5px solid rgba(255,255,255,0.3);overflow:hidden;">
+                            <img src="${escHeHtml(bImg)}" style="width:100%;height:100%;object-fit:cover;object-position:${bc.x}% ${bc.y}%;transform-origin:${bc.x}% ${bc.y}%;transform:scale(${bc.zoom});" alt="Before Crop">
+                        </div>
+                        <div style="font-size:10px;opacity:0.8;margin-top:4px;">${isBN ? "আগে" : "Before"}: ${bc.zoom}× (${bc.x}%, ${bc.y}%)</div>
+                    </div>
+                    <span style="font-weight:900;font-size:16px;">→</span>
+                    <div style="text-align:center;">
+                        <div style="width:72px;height:72px;border-radius:12px;border:2px solid #22c55e;overflow:hidden;">
+                            <img src="${escHeHtml(aImg)}" style="width:100%;height:100%;object-fit:cover;object-position:${ac.x}% ${ac.y}%;transform-origin:${ac.x}% ${ac.y}%;transform:scale(${ac.zoom});" alt="After Crop">
+                        </div>
+                        <div style="font-size:10px;color:#22c55e;font-weight:700;margin-top:4px;">${isBN ? "এখন" : "Now"}: ${ac.zoom}× (${ac.x}%, ${ac.y}%)</div>
+                    </div>
+                </div>
+            </div>
+        `;
     }
-    diffs.forEach(d => {
-        html += `<div style="font-size:11.5px;line-height:1.4;"><strong>${escHeHtml(d.label)}:</strong> <span style="opacity:0.7;text-decoration:line-through;">${escHeHtml(d.before || "—")}</span> <span style="font-weight:800;">→</span> <span style="color:#22c55e;font-weight:700;">${escHeHtml(d.after || "—")}</span></div>`;
-    });
-    html += `</div>`;
+
+    if (entry.logoFxDiff && entry.logoFxDiff.before && entry.logoFxDiff.after) {
+        const d = entry.logoFxDiff;
+        const imgUrl = d.logoImg || fallbackImg;
+        const bId = "heActMiniB_" + entry.id;
+        const aId = "heActMiniA_" + entry.id;
+        html += `
+            <div class="he-act-detail-row">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <strong>${isBN ? "অ্যানিমেশন ও আলোর তুলনা (আগে → এখন):" : "Animation & Light Preview (Before → Now):"}</strong>
+                    <button type="button" class="he-logo-toggle-btn" style="padding:3px 10px;font-size:11px;" onclick="replayHeActMiniLogoStage('${escHeHtml(bId)}','${escHeHtml(d.before.templateId)}');replayHeActMiniLogoStage('${escHeHtml(aId)}','${escHeHtml(d.after.templateId)}')">▶ ${isBN ? "দুটো একসাথে দেখুন" : "Replay Both"}</button>
+                </div>
+                <div class="he-act-logo-compare-grid">
+                    ${renderHeActLogoMiniStageHtml(d.before, imgUrl, d.logoCrop, bId, isBN ? "আগে (Before)" : "Before", isBN)}
+                    ${renderHeActLogoMiniStageHtml(d.after, imgUrl, d.logoCrop, aId, isBN ? "এখন (Now)" : "Now", isBN)}
+                </div>
+            </div>
+        `;
+        const modeRows = ["honey", "dark", "light"].map(m => {
+            const bm = d.before.modes[m], am = d.after.modes[m];
+            const bChips = (bm.cycleColors || []).map(c => renderHeActSwatchPillHtml(c, isBN)).join(" ");
+            const aChips = (am.cycleColors || []).map(c => renderHeActSwatchPillHtml(c, isBN)).join(" ");
+            return `<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.04);">
+                <div style="font-size:11px;font-weight:800;margin-bottom:4px;">${m.toUpperCase()}</div>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">${renderHeActSwatchPillHtml(bm.color, isBN)} <span>→</span> ${renderHeActSwatchPillHtml(am.color, isBN)}</div>
+                <div style="font-size:10px;opacity:0.8;margin-top:4px;">${isBN ? "সাইকেল রঙ" : "Cycle"}: ${bChips} → ${aChips}</div>
+            </div>`;
+        }).join("");
+        html += `<div class="he-act-detail-row"><strong>${isBN ? "সব মোডের রঙ ও সাইকেল তালিকা:" : "All Mode Colors & Cycle Lists:"}</strong>${modeRows}</div>`;
+
+        const bSong = d.before.song || {};
+        const aSong = d.after.song || {};
+        if (bSong.ytId || aSong.ytId) {
+            const playId = "heActSongPv_" + escHeHtml(entry.id);
+            const activeYt = aSong.ytId || bSong.ytId;
+            const activeSt = aSong.ytId ? (aSong.start || 0) : (bSong.start || 0);
+            html += `
+                <div class="he-act-detail-row">
+                    <strong>${isBN ? "লোগো গান (আগে → এখন):" : "Spotlight Song (Before → Now):"}</strong>
+                    <div style="font-size:11.5px;margin-top:4px;">
+                        ${bSong.ytId ? `${escHeHtml(bSong.ytId)} (${bSong.start || 0}s - ${bSong.end || "Full"}s)` : (isBN ? "গান ছিল না" : "No Song")} → 
+                        <strong style="color:#22c55e;">${aSong.ytId ? `${escHeHtml(aSong.ytId)} (${aSong.start || 0}s - ${aSong.end || "Full"}s)` : (isBN ? "গান মুছে ফেলা হয়েছে" : "Removed")}</strong>
+                    </div>
+                    ${activeYt ? `<button type="button" class="he-btn-primary" style="padding:4px 12px;font-size:11px;margin-top:6px;" onclick="var el=document.getElementById('${playId}');if(el){el.innerHTML='<iframe width=\\'100%\\' height=\\'150\\' style=\\'border:none;border-radius:10px;margin-top:6px;\\' src=\\'https://www.youtube.com/embed/${encodeURIComponent(activeYt)}?start=${activeSt}&autoplay=1\\' allow=\\'autoplay\\'></iframe>';el.style.display='block';}">▶ ${isBN ? "গানটি শুনে দেখুন" : "Preview Song"}</button><div id="${playId}" style="display:none;"></div>` : ""}
+                </div>
+            `;
+        }
+    }
     return html;
 }
 
-function renderHeActCardThumbHtml(entry) {
-    if (entry.beforeImg && entry.afterImg && entry.beforeImg !== entry.afterImg) return "";
-    const imgs = [];
-    if (entry.previewImg) imgs.push(entry.previewImg);
-    if (Array.isArray(entry.previewImgs)) {
-        entry.previewImgs.forEach(u => { if (u && !imgs.includes(u)) imgs.push(u); });
-    }
-    if (!imgs.length) return "";
-    return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;">${imgs.slice(0, 4).map(u => `<img src="${escHeHtml(u)}" alt="Preview" style="width:54px;height:54px;object-fit:cover;border-radius:8px;border:1px solid rgba(255,255,255,0.22);">`).join("")}</div>`;
-}
-function getHeActActionLabel(action, isBN) {
-    if (!isBN) return action || "";
-    const map = {
-        "Moved to Recycle Bin": "রিসাইকেল বিনে সরানো হয়েছে",
-        "Bulk → Recycle Bin": "একাধিক → রিসাইকেল বিন",
-        "Delete": "ডিলিট",
-        "Bulk Delete": "বাল্ক ডিলিট",
-        "Delete Forever": "চিরতরে ডিলিট",
-        "Deleted Forever": "চিরতরে ডিলিট",
-        "Restore": "রিস্টোর",
-        "Restored": "রিস্টোর",
-        "Save": "সেভ",
-        "Add": "যোগ",
-        "Edit": "এডিট",
-        "Wrong PIN": "ভুল পিন",
-        "Login": "লগইন"
+function applyHeLogoAdminLanguageUI() {
+    const setTxt = (id, en, bn) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = (typeof currentLang !== "undefined" && currentLang === "BN") ? bn : en;
     };
-    return map[action] || action || "";
-}
-
-function renderHeActivityLog() {
-    const listEl = document.getElementById("heActivityLogList");
-    if (!listEl) return;
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const logs = Array.isArray(heLiveConfig.activityLog) ? heLiveConfig.activityLog : [];
-
-    if (!logs.length) {
-        listEl.innerHTML = `<div class="he-empty-state">${isBN ? "এখনো কোনো অ্যাক্টিভিটি রেকর্ড নেই।" : "No activity records yet."}</div>`;
-        return;
-    }
-
-    listEl.innerHTML = logs.map(entry => {
-        const isWrongPin = entry.action === "Wrong PIN" || (entry.wrongPin !== undefined && entry.wrongPin !== "");
-        const isFirstLogin = entry.loginStatus === "first";
-        const isMultiLogin = entry.loginStatus === "multi";
-        let cardClass = "he-act-item";
-        let badgeStyle = "background:rgba(59,130,246,0.16);color:#2563eb;border:1px solid rgba(59,130,246,0.35);";
-        let badgeIcon = "";
-
-        if (isWrongPin) {
-            cardClass += " is-warn-login";
-            badgeStyle = "background:rgba(239,68,68,0.18);color:#dc2626;border:1px solid rgba(239,68,68,0.42);";
-            badgeIcon = "⚠️ ";
-        } else if (isMultiLogin) {
-            cardClass += " is-warn-login";
-            badgeStyle = "background:rgba(239,68,68,0.2);color:#dc2626;border:1px solid rgba(239,68,68,0.48);";
-            badgeIcon = "🔴 ";
-        } else if (isFirstLogin) {
-            cardClass += " is-success-login";
-            badgeStyle = "background:rgba(34,197,94,0.2);color:#16a34a;border:1px solid rgba(34,197,94,0.48);";
-            badgeIcon = "🟢 ";
-        }
-
-        const dev = inferHeEntryDeviceParts(entry);
-        const wrongPinRow = isWrongPin
-            ? `<div class="he-act-item-meta" style="margin-top:5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;" onclick="event.stopPropagation()">
-                    <span>${isBN ? "ভুল পিন:" : "Entered PIN:"}</span>
-                    <code class="he-wrong-pin-mask" data-wrongpin-id="${escHeHtml(entry.id)}" data-raw="${escHeHtml(entry.wrongPin || "")}" data-shown="0" onclick="toggleHeWrongPinReveal('${escHeHtml(entry.id)}', event)" style="cursor:pointer;padding:2px 8px;border-radius:6px;background:rgba(239,68,68,0.16);color:#dc2626;font-weight:700;letter-spacing:1.5px;" title="${isBN ? "দেখতে ট্যাপ করুন" : "Tap to reveal"}">••••••••</code>
-                    <button type="button" onclick="toggleHeWrongPinReveal('${escHeHtml(entry.id)}', event)" style="background:none;border:none;cursor:pointer;font-size:13px;padding:0 4px;" title="${isBN ? "দেখুন/লুকান" : "Show/Hide"}">👁️</button>
-               </div>`
-            : "";
-
-        return `
-            <div class="${cardClass}" onclick="openHeActivityDetailModal('${escHeHtml(entry.id)}')">
-            <div class="he-act-item-main">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                        <span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;${badgeStyle}">${badgeIcon}${escHeHtml(getHeActActionLabel(entry.action, isBN))} • ${escHeHtml(entry.category)}</span>
-                        <span class="he-act-item-meta" style="margin-top:0;">${escHeHtml(formatHeActTime(entry.timestamp))}</span>
-                    </div>
-                    <div class="he-act-item-title" style="margin-top:5px;">${escHeHtml(entry.itemTitle || entry.details || "-")}</div>
-                    ${entry.details && entry.itemTitle ? `<div class="he-act-item-meta">${escHeHtml(entry.details)}</div>` : ""}
-                    ${renderHeActKeywordChipsHtml(entry.keywords, entry)}
-                    ${renderHeActStyleCompareHtml(entry, isBN)}
-                    ${renderHeActEditDiffsHtml(entry, isBN)}
-                    ${renderHeActSeasonalBadgeHtml(entry, isBN)}
-                    ${typeof renderHeActLogoFxBadgeHtml === "function" ? renderHeActLogoFxBadgeHtml(entry, isBN) : ""}
-                    ${renderHeActCardThumbHtml(entry)}
-                    ${renderHeActInlineVideoToggle(entry, isBN)}
-                    <div class="he-act-device-row">
-                        <span class="he-act-device-chip">${dev.osIcon} ${escHeHtml(dev.os)}</span>
-                        ${dev.browser ? `<span class="he-act-device-chip">${dev.browserIcon} ${escHeHtml(dev.browser)}</span>` : ""}
-                        ${entry.screenRes ? `<span class="he-act-device-chip">📐 ${escHeHtml(entry.screenRes)}</span>` : ""}
-                        ${entry.uiLang ? `<span class="he-act-device-chip">🌐 ${escHeHtml(entry.uiLang)}</span>` : ""}
-                    </div>
-                    ${wrongPinRow}
-                </div>
-            </div>
-        `;
-    }).join("");
-}
-
-function openHeActivityDetailModal(actId) {
-    const modal = document.getElementById("heActivityDetailModal");
-    const body = document.getElementById("heActDetailBody");
-    if (!modal || !body) return;
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const logs = Array.isArray(heLiveConfig.activityLog) ? heLiveConfig.activityLog : [];
-    const entry = logs.find(x => x.id === actId);
-    if (!entry) return;
-
-    const dev = inferHeEntryDeviceParts(entry);
-    const isWrongPin = entry.action === "Wrong PIN" || (entry.wrongPin !== undefined && entry.wrongPin !== "");
-    const isCorrectLogin = !isWrongPin && (entry.loginStatus === "first" || entry.loginStatus === "multi");
-    const imgs = [];
-    if (entry.previewImg) imgs.push(entry.previewImg);
-    if (Array.isArray(entry.previewImgs)) {
-        entry.previewImgs.forEach(u => { if (u && !imgs.includes(u)) imgs.push(u); });
-    }
-    const videoSrc = buildHeActVideoIframeSrc(entry);
-
-    let rowsHtml = `
-        <div class="he-act-detail-row"><strong>${isBN ? "অ্যাকশন:" : "Action:"}</strong><span>${escHeHtml(getHeActActionLabel(entry.action, isBN))}</span></div>
-        <div class="he-act-detail-row"><strong>${isBN ? "ক্যাটাগরি:" : "Category:"}</strong><span>${escHeHtml(entry.category)}</span></div>
-        <div class="he-act-detail-row"><strong>${isBN ? "আইটেম:" : "Item:"}</strong><span>${escHeHtml(entry.itemTitle || "-")}</span></div>
-        <div class="he-act-detail-row"><strong>${isBN ? "বিস্তারিত:" : "Details:"}</strong><span>${escHeHtml(entry.details || "-")}</span></div>
-        ${(entry.keywords || entry.keywordDiff) ? `<div class="he-act-detail-row"><strong>${isBN ? "কিওয়ার্ড (সম্পূর্ণ বিবরণ):" : "Keywords (Full Details):"}</strong>${renderHeActKeywordChipsHtml(entry.keywords, entry)}</div>` : ""}
-        ${entry.seasonalDiff ? renderHeActSeasonalDetailHtml(entry, isBN) : ""}
-        ${(entry.uiTarget && (entry.prevStyleId || entry.newStyleId)) ? `<div class="he-act-detail-row"><strong>${isBN ? "স্টাইল পরিবর্তন (আগে → এখন):" : "Style Change (Before → Now):"}</strong>${renderHeActStyleCompareHtml(entry, isBN)}</div>` : ""}
-        ${(typeof renderHeActLogoDetailHtml === "function" && (entry.logoFxDiff || entry.logoCropDiff || entry.logoFxSnapshot)) ? renderHeActLogoDetailHtml(entry, isBN) : ""}
-        ${((Array.isArray(entry.editDiffs) && entry.editDiffs.length) || (entry.beforeImg && entry.afterImg && entry.beforeImg !== entry.afterImg)) ? `<div class="he-act-detail-row"><strong>${isBN ? "পরিবর্তনের বিবরণ (আগে → এখন):" : "Edit Changes (Before → Now):"}</strong>${renderHeActEditDiffsHtml(entry, isBN)}</div>` : ""}
-        <div class="he-act-detail-row"><strong>${isBN ? "ডিভাইস ও ব্রাউজার:" : "Device & Browser:"}</strong>
-            <div class="he-act-device-row" style="margin-top:4px;">
-                <span class="he-act-device-chip">${dev.osIcon} ${escHeHtml(dev.os)}</span>
-                ${dev.browser ? `<span class="he-act-device-chip">${dev.browserIcon} ${escHeHtml(dev.browser)}</span>` : ""}
-                ${entry.screenRes ? `<span class="he-act-device-chip">📐 ${escHeHtml(entry.screenRes)}</span>` : ""}
-                ${entry.uiLang ? `<span class="he-act-device-chip">🌐 ${escHeHtml(entry.uiLang)}</span>` : ""}
-            </div>
-        </div>
-        <div class="he-act-detail-row"><strong>${isBN ? "সময়:" : "Time:"}</strong><span>${escHeHtml(formatHeActTime(entry.timestamp))}</span></div>
-    `;
-
-    if (isCorrectLogin) {
-        rowsHtml += `<div class="he-act-detail-row"><strong>${isBN ? "পিন স্ট্যাটাস:" : "PIN Status:"}</strong><span>🔒 ${isBN ? "সঠিক পিন ভেরিফায়েড (নিরাপত্তার জন্য পিন গোপন রাখা হয়েছে)" : "Verified (Correct PIN is hidden for security)"}</span></div>`;
-    }
-
-    if (entry.attemptCount && !isWrongPin) {
-        rowsHtml += `<div class="he-act-detail-row"><strong>${isBN ? "লগইন এটেম্পট:" : "Login Attempt:"}</strong><span>${escHeHtml(entry.attemptCount)} (${entry.loginStatus === "first" ? (isBN ? "১ম বারেই সফল 🟢" : "1st Attempt Success 🟢") : (isBN ? "একাধিক এটেম্পটের পর সফল 🔴" : "Multiple Attempts 🔴")})</span></div>`;
-    }
-
-   if (videoSrc) {
-        rowsHtml += `
-            <div class="he-act-detail-row">
-                <strong>${isBN ? "ভিডিও লাইভ প্লেব্যাক:" : "Live Video Playback:"}</strong>
-                <div class="he-act-video-box">
-                    <iframe src="${escHeHtml(videoSrc)}" allowfullscreen allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"></iframe>
-                </div>
-            </div>
-        `;
-    }
-    if (imgs.length > 0) {
-        rowsHtml += `
-            <div class="he-act-detail-row">
-                <strong>${isBN ? "ছবির লাইভ প্রিভিউ:" : "Image Live Preview:"}</strong>
-                <div class="he-act-preview-grid">
-                    ${imgs.map(u => `<img class="he-act-preview-img" src="${escHeHtml(u)}" alt="Preview">`).join("")}
-                </div>
-            </div>
-        `;
-    }
-
-    if (isWrongPin) {
-        rowsHtml += `
-            <div class="he-act-detail-row">
-                <strong>${isBN ? "ভুল পিন:" : "Wrong PIN:"}</strong>
-                <span style="display:inline-flex;align-items:center;gap:6px;">
-                    <code data-wrongpin-id="${escHeHtml(entry.id)}" data-raw="${escHeHtml(entry.wrongPin || "")}" data-shown="0" onclick="toggleHeWrongPinReveal('${escHeHtml(entry.id)}', event)" style="cursor:pointer;padding:2px 8px;border-radius:6px;background:rgba(239,68,68,0.16);color:#dc2626;font-weight:700;letter-spacing:1.5px;">••••••••</code>
-                    <button type="button" onclick="toggleHeWrongPinReveal('${escHeHtml(entry.id)}', event)" style="background:none;border:none;cursor:pointer;font-size:14px;">👁️</button>
-                </span>
-            </div>
-        `;
-        if (entry.attemptCount) {
-            rowsHtml += `<div class="he-act-detail-row"><strong>${isBN ? "চেষ্টা সংখ্যা:" : "Attempt #:"}</strong><span>${escHeHtml(entry.attemptCount)}${entry.lockLevel ? (isBN ? ` (লক লেভেল ${entry.lockLevel})` : ` (Lock Level ${entry.lockLevel})`) : ""}</span></div>`;
-        }
-    }
-
-    body.innerHTML = rowsHtml;
-    modal.classList.add("active");
-}
-function closeHeActivityDetailModal() {
-    const modal = document.getElementById("heActivityDetailModal");
-    if (modal) modal.classList.remove("active");
-}
-
-function openHeActivityDeleteModal() {
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const logs = Array.isArray(heLiveConfig.activityLog) ? heLiveConfig.activityLog : [];
-    if (!logs.length) {
-        const msg = isBN ? "ℹ️ এখানে ডিলিট করার মতো কোনো অ্যাক্টিভিটি নেই।" : "ℹ️ There is nothing to delete in Activity Log.";
-        if (typeof showHeAdminFeedback === "function") showHeAdminFeedback(msg, false);
-        else if (typeof showToast === "function") showToast(msg, 3000);
-        return;
-    }
-
-    heSelectedActRange = "5h";
-    const grid = document.getElementById("heActRangeGrid");
-    if (grid) {
-        grid.querySelectorAll(".he-act-range-btn").forEach(b => {
-            b.classList.toggle("active", b.getAttribute("data-range") === "5h");
-        });
-    }
-    const cw = document.getElementById("heActCustomWrap");
-    if (cw) cw.style.display = "none";
-    const msgEl = document.getElementById("heActDelMsg");
-    if (msgEl) msgEl.textContent = "";
-    const modal = document.getElementById("heActivityDeleteModal");
-    if (modal) modal.classList.add("active");
-}
-
-function closeHeActivityDeleteModal() {
-    const modal = document.getElementById("heActivityDeleteModal");
-    if (modal) modal.classList.remove("active");
-}
-
-function selectHeActRange(range, btn) {
-    heSelectedActRange = range;
-    const grid = document.getElementById("heActRangeGrid");
-    if (grid) {
-        grid.querySelectorAll(".he-act-range-btn").forEach(b => b.classList.remove("active"));
-    }
-    if (btn) btn.classList.add("active");
-    const cw = document.getElementById("heActCustomWrap");
-    if (cw) cw.style.display = (range === "custom") ? "block" : "none";
-    const msgEl = document.getElementById("heActDelMsg");
-    if (msgEl) msgEl.textContent = "";
-}
-
-async function confirmHeActivityDelete() {
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const msgEl = document.getElementById("heActDelMsg");
-    const logs = Array.isArray(heLiveConfig.activityLog) ? heLiveConfig.activityLog : [];
-
-    if (!logs.length) {
-        if (msgEl) {
-            msgEl.style.color = "#f59e0b";
-            msgEl.textContent = isBN ? "ℹ️ এখানে ডিলিট করার মতো কোনো অ্যাক্টিভিটি নেই।" : "ℹ️ There is nothing to delete in Activity Log.";
-        }
-        return;
-    }
-
-    const FOUR_HOURS_MS = 4 * 60 * 60 * 1000;
-    const now = Date.now();
-    let windowMs = 0;
-
-    if (heSelectedActRange === "5h") windowMs = 5 * 60 * 60 * 1000;
-    else if (heSelectedActRange === "24h") windowMs = 24 * 60 * 60 * 1000;
-    else if (heSelectedActRange === "7d") windowMs = 7 * 24 * 60 * 60 * 1000;
-    else if (heSelectedActRange === "all") windowMs = Infinity;
-    else if (heSelectedActRange === "custom") {
-        const hrs = parseFloat((document.getElementById("heActCustomHours") || {}).value || "0");
-        if (isNaN(hrs) || hrs < 5) {
-            if (msgEl) {
-                msgEl.style.color = "#ef4444";
-                msgEl.textContent = isBN
-                    ? "🔒 আপনি গত ৪ ঘণ্টার ভেতরের অ্যাক্টিভিটি ডিলিট করতে পারবেন না! (কমপক্ষে ৫ ঘণ্টা দিন)"
-                    : "🔒 You cannot delete activity from the last 4 hours! (Minimum 5 hours)";
-            }
-            return;
-        }
-        windowMs = hrs * 60 * 60 * 1000;
-    }
-
-    let removedCount = 0;
-    const kept = logs.filter(entry => {
-        const age = now - Number(entry.timestamp || 0);
-        if (age < FOUR_HOURS_MS) return true;
-        if (windowMs === Infinity || age <= windowMs) {
-            removedCount++;
-            return false;
-        }
-        return true;
-    });
-
-    if (removedCount === 0) {
-        if (msgEl) {
-            msgEl.style.color = "#ef4444";
-            msgEl.textContent = isBN
-                ? "🔒 আপনি গত ৪ ঘণ্টার ভেতরের অ্যাক্টিভিটি ডিলিট করতে পারবেন না!"
-                : "🔒 You cannot delete activity from the last 4 hours!";
-        }
-        return;
-    }
-
-    heLiveConfig.activityLog = kept;
-    renderHeActivityLog();
-    closeHeActivityDeleteModal();
-    const ok = await saveHeLiveConfig();
-    if (typeof showHeAdminFeedback === "function") {
-        showHeAdminFeedback(
-            ok
-                ? (isBN ? `✅ ${removedCount}টি পুরোনো অ্যাক্টিভিটি ডিলিট হয়েছে!` : `✅ Deleted ${removedCount} older activity record(s)!`)
-                : getHeAdminLang().syncFail,
-            ok
-        );
-    }
-}
-
-function getHeBinItemStableKey(type, item) {
-    if (!item || typeof item !== "object") return String(type || "item") + ":unknown";
-    if (type === "shorts") return "shorts:" + (item._baseKey || item.ytId || item.fbEmbed || item.title || item.thumb || "");
-    if (type === "fullEp") return "fullEp:" + (item.id || item.fbEmbed || item.title || "");
-    if (type === "baahubali") return "baahubali:" + (item._baseKey || item.embedCode || item.caption || item.thumb || "");
-    if (type === "baahubaliFull") return "baahubaliFull:" + (item.embedCode || "main");
-    if (type === "gallery") return "gallery:" + (item._baseKey || item.img || item.cap || "");
-    return String(type || "item") + ":" + (item.id || item.title || item.cap || "");
-}
-
-function getHeBinItemThumb(entry) {
-    if (!entry || !entry.item) return "";
-    const it = entry.item;
-    if (entry.type === "gallery") return it.img || "";
-    if (entry.type === "fullEp" && typeof getWelcomeThumb === "function") return getWelcomeThumb(it) || it.thumb || "";
-    return it.thumb || it.img || "";
-}
-function buildHeBinVideoIframeSrc(entry) {
-    if (!entry || !entry.item) return "";
-    const it = entry.item;
-    if (entry.type === "shorts") {
-        if (it.fbEmbed) {
-            if (typeof extractFbVideoHref === "function") {
-                const href = extractFbVideoHref(it.fbEmbed);
-                if (href) return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(href)}&show_text=false&width=260`;
-            }
-            const m = String(it.fbEmbed).match(/src=["']([^"']+)["']/i);
-            if (m && m[1]) return m[1];
-        }
-        if (it.ytId) return `https://www.youtube.com/embed/${encodeURIComponent(it.ytId)}?rel=0`;
-    } else if (entry.type === "fullEp") {
-        if (it.fbEmbed) {
-            if (typeof extractFbVideoHref === "function") {
-                const href = extractFbVideoHref(it.fbEmbed);
-                if (href) return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(href)}&show_text=false&width=260`;
-            }
-            const m = String(it.fbEmbed).match(/src=["']([^"']+)["']/i);
-            if (m && m[1]) return m[1];
-        }
-        if (it.type !== "facebook" && it.id) return `https://www.youtube.com/embed/${encodeURIComponent(it.id)}?rel=0`;
-    } else if (entry.type === "baahubali" || entry.type === "baahubaliFull") {
-        const emb = it.embedCode || it.fbEmbed || "";
-        if (emb) {
-            if (typeof extractFbVideoHref === "function") {
-                const href = extractFbVideoHref(emb);
-                if (href) return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(href)}&show_text=false&width=260`;
-            }
-            const m = String(emb).match(/src=["']([^"']+)["']/i);
-            if (m && m[1]) return m[1];
-        }
-    }
-    return "";
-}
-function buildHeBinAudioIframeSrc(entry) {
-    if (!entry || entry.type !== "gallery" || !entry.item || !entry.item.ytId) return "";
-    const it = entry.item;
-    let url = `https://www.youtube.com/embed/${encodeURIComponent(it.ytId)}?rel=0&autoplay=1`;
-    if (it.start !== undefined && it.start !== "" && !isNaN(Number(it.start))) url += `&start=${Math.max(0, Math.floor(Number(it.start)))}`;
-    if (it.end !== undefined && it.end !== "" && !isNaN(Number(it.end))) url += `&end=${Math.max(0, Math.floor(Number(it.end)))}`;
-    return url;
-}
-
-function toggleHeBinDetailThumbZoom(imgEl) {
-    if (!imgEl) return;
-    const isZoomed = imgEl.dataset.zoomed === "1";
-    if (isZoomed) {
-        imgEl.style.width = "88px";
-        imgEl.style.height = "88px";
-        imgEl.style.maxHeight = "";
-        imgEl.style.objectFit = "cover";
-        imgEl.dataset.zoomed = "0";
-    } else {
-        imgEl.style.width = "100%";
-        imgEl.style.height = "auto";
-        imgEl.style.maxHeight = "340px";
-        imgEl.style.objectFit = "contain";
-        imgEl.dataset.zoomed = "1";
-    }
-}
-
-function toggleHeBinDetailVideo(btnEl, boxId, encodedSrc) {
-    const box = document.getElementById(boxId);
-    if (!box) return;
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    if (box.style.display === "block") {
-        box.innerHTML = "";
-        box.style.display = "none";
-        if (btnEl) btnEl.textContent = isBN ? "🎬 ভিডিও দেখুন" : "🎬 Video";
-    } else {
-        const src = decodeURIComponent(encodedSrc || "");
-        if (!src) return;
-        box.innerHTML = `<div class="he-act-video-box"><iframe src="${escHeHtml(src)}" allowfullscreen allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"></iframe></div>`;
-        box.style.display = "block";
-        if (btnEl) btnEl.textContent = isBN ? "✖ ভিডিও বন্ধ করুন" : "✖ Hide Video";
-    }
-}
-
-function toggleHeBinDetailAudio(btnEl, boxId, encodedSrc) {
-    const box = document.getElementById(boxId);
-    if (!box) return;
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    if (box.style.display === "block") {
-        box.innerHTML = "";
-        box.style.display = "none";
-        if (btnEl) btnEl.textContent = isBN ? "🎵 গান / অডিও শুনুন" : "🎵 Song / Audio Preview";
-    } else {
-        const src = decodeURIComponent(encodedSrc || "");
-        if (!src) return;
-        box.innerHTML = `<iframe src="${escHeHtml(src)}" style="width:100%;height:140px;border:none;border-radius:12px;" allow="autoplay; encrypted-media"></iframe>`;
-        box.style.display = "block";
-        if (btnEl) btnEl.textContent = isBN ? "✖ গান বন্ধ করুন" : "✖ Hide Song";
-    }
-}
-
-function openHeRecycleBinDetailModal(binId) {
-    const modal = document.getElementById("heRecycleBinDetailModal");
-    const body = document.getElementById("heBinDetailBody");
-    const titleEl = document.getElementById("heBinDetailTitle");
-    const restoreBtn = document.getElementById("heBinDetailRestoreBtn");
-    const purgeBtn = document.getElementById("heBinDetailPurgeBtn");
-    const closeBtn = document.getElementById("heBinDetailCloseBtn");
-    if (!modal || !body) return;
-
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const bin = Array.isArray(heLiveConfig.recycleBin) ? heLiveConfig.recycleBin : [];
-    const entry = bin.find(x => x.id === binId);
-    if (!entry) return;
-
-    const it = entry.item || {};
-    const typeLbl = getHeBinTypeLabel(entry.type, isBN);
-    const itemTitle = getHeBinItemTitle(entry);
-    const movedCount = Number(entry.movedCount || 1);
-    const thumb = getHeBinItemThumb(entry);
-    const videoSrc = buildHeBinVideoIframeSrc(entry);
-    const audioSrc = buildHeBinAudioIframeSrc(entry);
-
-    if (titleEl) titleEl.textContent = isBN ? "রিসাইকেল বিন আইটেমের বিস্তারিত" : "Recycle Bin Item Details";
-    if (restoreBtn) {
-        restoreBtn.textContent = isBN ? "♻️ রিস্টোর" : "♻️ Restore";
-        restoreBtn.title = isBN ? "সাইটে ফিরিয়ে আনুন" : "Restore this item to the site";
-        restoreBtn.onclick = () => { closeHeRecycleBinDetailModal(); openHeBinActionModal(entry.id, "restore"); };
-    }
-    if (purgeBtn) {
-        purgeBtn.textContent = isBN ? "🗑️ চিরতরে ডিলিট" : "🗑️ Delete Forever";
-        purgeBtn.title = isBN ? "চিরতরে মুছে ফেলুন" : "Delete this item permanently";
-        purgeBtn.onclick = () => { closeHeRecycleBinDetailModal(); openHeBinActionModal(entry.id, "deleteForever"); };
-    }
-    if (closeBtn) {
-        closeBtn.textContent = isBN ? "বন্ধ করুন" : "Close";
-        closeBtn.title = isBN ? "বিস্তারিত বন্ধ করুন" : "Close details";
-    }
-
-    let rowsHtml = `
-        <div class="he-act-detail-row"><strong>${isBN ? "ক্যাটাগরি:" : "Category:"}</strong><span>${escHeHtml(typeLbl)}</span></div>
-        <div class="he-act-detail-row"><strong>${isBN ? "নাম / ক্যাপশন:" : "Title / Caption:"}</strong><span>${escHeHtml(itemTitle)}</span></div>
-        <div class="he-act-detail-row"><strong>${isBN ? "রিসাইকেল বিনে সরানোর সময়:" : "Moved to Recycle Bin:"}</strong><span>${escHeHtml(formatHeActTime(entry.deletedAt))}</span></div>
-        <div class="he-act-detail-row"><strong>${isBN ? "কতবার রিসাইকেল বিনে এসেছে:" : "Times Moved to Recycle Bin:"}</strong><span>${isBN ? `${movedCount} বার` : `${movedCount} ${movedCount === 1 ? "time" : "times"}`}</span></div>
-    `;
-
-    if (entry.type === "gallery" && (it.date || it.time)) {
-        const dtStr = [it.date || "", it.time || ""].filter(Boolean).join(" • ");
-        rowsHtml += `<div class="he-act-detail-row"><strong>${isBN ? "ছবির তারিখ ও সময়:" : "Photo Date & Time:"}</strong><span>${escHeHtml(dtStr)}</span></div>`;
-    }
-    if (it.keywords) {
-        rowsHtml += `<div class="he-act-detail-row"><strong>${isBN ? "কিওয়ার্ড:" : "Keywords:"}</strong>${renderHeActKeywordChipsHtml(it.keywords)}</div>`;
-    }
-    if (thumb) {
-        rowsHtml += `
-            <div class="he-act-detail-row">
-                <strong>${isBN ? "লাইভ থাম্বনেইল (ক্লিক করে বড়/ছোট করুন):" : "Live Thumbnail (Click to Zoom):"}</strong>
-                <div style="margin-top:6px;">
-                    <img src="${escHeHtml(thumb)}" alt="Preview" data-zoomed="0" onclick="toggleHeBinDetailThumbZoom(this)" title="${isBN ? "বড় বা ছোট করতে ক্লিক করুন" : "Click to expand or shrink"}" style="width:88px;height:88px;object-fit:cover;border-radius:10px;border:1px solid rgba(255,255,255,0.25);cursor:pointer;transition:all 0.2s ease;">
-                </div>
-            </div>
-        `;
-    }
-    if (videoSrc) {
-        const vBoxId = "heBinDetailVid_" + escHeHtml(entry.id);
-        rowsHtml += `
-            <div class="he-act-detail-row">
-                <strong>${isBN ? "ভিডিও প্রিভিউ:" : "Video Preview:"}</strong>
-                <div style="margin-top:6px;">
-                    <button type="button" class="he-btn-primary" style="padding:6px 12px;font-size:12px;" onclick="toggleHeBinDetailVideo(this, '${vBoxId}', '${encodeURIComponent(videoSrc)}')" title="${isBN ? "ভিডিও চালান বা লুকান" : "Play or hide video"}">${isBN ? "🎬 ভিডিও দেখুন" : "🎬 Video"}</button>
-                    <div id="${vBoxId}" style="display:none;margin-top:8px;"></div>
-                </div>
-            </div>
-        `;
-    }
-    if (audioSrc) {
-        const aBoxId = "heBinDetailAud_" + escHeHtml(entry.id);
-        rowsHtml += `
-            <div class="he-act-detail-row">
-                <strong>${isBN ? "গান / অডিও প্রিভিউ:" : "Song / Audio Preview:"}</strong>
-                <div style="margin-top:6px;">
-                    <button type="button" class="he-btn-primary" style="padding:6px 12px;font-size:12px;" onclick="toggleHeBinDetailAudio(this, '${aBoxId}', '${encodeURIComponent(audioSrc)}')" title="${isBN ? "গান শুনুন বা বন্ধ করুন" : "Play or hide song"}">${isBN ? "🎵 গান / অডিও শুনুন" : "🎵 Song / Audio Preview"}</button>
-                    <div id="${aBoxId}" style="display:none;margin-top:8px;"></div>
-                </div>
-            </div>
-        `;
-    }
-
-    body.innerHTML = rowsHtml;
-    modal.classList.add("active");
-}
-
-function closeHeRecycleBinDetailModal() {
-    const modal = document.getElementById("heRecycleBinDetailModal");
-    const body = document.getElementById("heBinDetailBody");
-    if (body) body.querySelectorAll("iframe").forEach(f => f.remove());
-    if (modal) modal.classList.remove("active");
-}
-
-function moveItemToHeRecycleBin(type, item) {
-    if (!heLiveConfig || typeof heLiveConfig !== "object") return;
-    if (!Array.isArray(heLiveConfig.recycleBin)) heLiveConfig.recycleBin = [];
-    if (!heLiveConfig.binMoveCounts || typeof heLiveConfig.binMoveCounts !== "object") heLiveConfig.binMoveCounts = {};
-    if (!item || typeof item !== "object") return;
-    const cleanItem = Object.assign({}, item);
-    const rawStableKey = getHeBinItemStableKey(type, cleanItem);
-    const stableKey = /[.#$\[\]\/]/.test(rawStableKey) ? toHeSafeKey(rawStableKey) : rawStableKey;
-    const nextCount = (Number(heLiveConfig.binMoveCounts[stableKey]) || 0) + 1;
-    heLiveConfig.binMoveCounts[stableKey] = nextCount;
-    heLiveConfig.recycleBin.unshift({
-        id: "bin_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
-        type: String(type || "gallery"),
-        deletedAt: Date.now(),
-        movedCount: nextCount,
-        item: cleanItem
-    });
-    if (heLiveConfig.recycleBin.length > 300) {
-        heLiveConfig.recycleBin.length = 300;
-    }
-    if (typeof renderHeRecycleBin === "function") renderHeRecycleBin();
-}
-
-function getHeBinTypeLabel(type, isBN) {
-    if (type === "shorts") return isBN ? "Reels ভিডিও" : "Reels Video";
-    if (type === "fullEp") return isBN ? "ফুল এপিসোড" : "Full Episode";
-    if (type === "baahubali") return isBN ? "বাহুবলী 2D রিলস" : "Baahubali 2D Reels";
-  if (type === "baahubaliFull") return isBN ? "বাহুবলী 2D ফুল এপিসোড" : "Baahubali 2D Full Episode";
-    if (type === "rockSong") return isBN ? "রক সং" : "Rock Song";
-    if (type === "gallery") return isBN ? "গ্যালারি ছবি" : "Gallery Photo";
-    return type || "Item";
-}
-
-function getHeBinItemTitle(entry) {
-    const it = entry && entry.item ? entry.item : {};
-    return it.title || it.caption || it.cap || it.ytId || it.id || "Deleted Item";
-}
-function renderHeRecycleBin() {
-    const listEl = document.getElementById("heRecycleBinList");
-    if (!listEl) return;
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const bin = Array.isArray(heLiveConfig.recycleBin) ? heLiveConfig.recycleBin : [];
-
-    if (!bin.length) {
-        listEl.innerHTML = `<div class="he-empty-state">${isBN ? "রিসাইকেল বিন খালি আছে।" : "Recycle Bin is empty."}</div>`;
-        return;
-    }
-
-    const restoreTip = isBN ? "সাইটে ফিরিয়ে আনুন" : "Restore to site";
-    const purgeTip = isBN ? "চিরতরে ডিলিট করুন" : "Delete permanently";
-    const openTip = isBN ? "বিস্তারিত ও লাইভ প্রিভিউ দেখতে ক্লিক করুন" : "Click to view full details & live preview";
-
-    listEl.innerHTML = bin.map(entry => {
-        const typeLbl = getHeBinTypeLabel(entry.type, isBN);
-        const title = getHeBinItemTitle(entry);
-        const thumb = getHeBinItemThumb(entry);
-        const movedCount = Number(entry.movedCount || 1);
-        const countTxt = isBN ? `${movedCount} বার` : `${movedCount}x`;
-        return `
-            <div class="he-bin-item" style="cursor:pointer;" onclick="openHeRecycleBinDetailModal('${escHeHtml(entry.id)}')" title="${openTip}">
-                ${thumb ? `<img src="${escHeHtml(thumb)}" alt="Preview" style="width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid rgba(255,255,255,0.22);flex-shrink:0;">` : ""}
-                <div class="he-bin-info">
-                    <div class="he-bin-meta">${escHeHtml(typeLbl)} • ${escHeHtml(formatHeActTime(entry.deletedAt))} • <span style="opacity:0.85;">♻️ ${escHeHtml(countTxt)}</span></div>
-                    <div class="he-bin-title">${escHeHtml(title)}</div>
-                </div>
-                <div class="he-bin-actions" onclick="event.stopPropagation()">
-                    <button type="button" class="he-bin-btn restore" onclick="openHeBinActionModal('${escHeHtml(entry.id)}', 'restore')" title="${restoreTip}">${isBN ? "রিস্টোর" : "Restore"}</button>
-                    <button type="button" class="he-bin-btn purge" onclick="openHeBinActionModal('${escHeHtml(entry.id)}', 'deleteForever')" title="${purgeTip}">${isBN ? "চিরতরে ডিলিট" : "Delete Forever"}</button>
-                </div>
-            </div>
-        `;
-    }).join("");
-}
-function openHeBinActionModal(binId, actionType) {
-    if (typeof syncHeModalBranding === "function") syncHeModalBranding();
-    const modal = document.getElementById("heBinActionModal");
-    const titleEl = document.getElementById("heBinModalTitle");
-    const subEl = document.getElementById("heBinModalSub");
-    const pinWrap = document.getElementById("heBinPinWrap");
-    const pinInp = document.getElementById("heBinPinInput");
-    const errEl = document.getElementById("heBinModalErr");
-    const confirmBtn = document.getElementById("heBinModalConfirmBtn");
-    if (!modal) return;
-
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const bin = Array.isArray(heLiveConfig.recycleBin) ? heLiveConfig.recycleBin : [];
-    const entry = bin.find(x => x.id === binId);
-    if (!entry) return;
-
-    hePendingBinAction = { binId, actionType };
-    if (errEl) errEl.textContent = "";
-    if (pinInp) pinInp.value = "";
-    if (confirmBtn) {
-        confirmBtn.disabled = false;
-        confirmBtn.style.opacity = "";
-        confirmBtn.style.cursor = "";
-    }
-
-    const itemTitle = getHeBinItemTitle(entry);
-    if (actionType === "restore") {
-        if (titleEl) titleEl.textContent = isBN ? "আইটেম রিস্টোর করবেন?" : "Restore Item?";
-        if (subEl) subEl.textContent = isBN ? `"${itemTitle}" আবার ওয়েবসাইটে ফিরিয়ে আনা হবে।` : `"${itemTitle}" will be restored back to the site.`;
-        if (pinWrap) pinWrap.style.display = "none";
-        if (confirmBtn) {
-            confirmBtn.className = "he-btn-primary";
-            confirmBtn.textContent = isBN ? "হ্যাঁ, রিস্টোর করুন" : "Yes, Restore";
-        }
-    } else {
-        const FOUR_HOURS_MS = 4 * 60 * 60 * 1000;
-        const isLocked4h = (Date.now() - Number(entry.deletedAt || 0)) < FOUR_HOURS_MS;
-        if (titleEl) titleEl.textContent = isBN ? "চিরতরে ডিলিট করবেন?" : "Delete Forever?";
-        if (subEl) subEl.textContent = isBN ? `"${itemTitle}" চিরতরে মুছে যাবে এবং আর ফেরত আনা যাবে না।` : `"${itemTitle}" will be permanently deleted and cannot be recovered.`;
-        if (isLocked4h) {
-            if (pinWrap) pinWrap.style.display = "none";
-            if (errEl) {
-                errEl.style.color = "#ef4444";
-                errEl.textContent = isBN
-                    ? "🔒 গত ৪ ঘণ্টার ভেতরে ডিলিট করা আইটেম চিরতরে মুছে ফেলা যাবে না!"
-                    : "🔒 Items deleted in the last 4 hours cannot be permanently deleted!";
-            }
-            if (confirmBtn) {
-                confirmBtn.className = "he-btn-danger";
-                confirmBtn.textContent = isBN ? "চিরতরে ডিলিট" : "Delete Forever";
-                confirmBtn.disabled = true;
-                confirmBtn.style.opacity = "0.5";
-                confirmBtn.style.cursor = "not-allowed";
-            }
-        } else {
-            if (pinWrap) pinWrap.style.display = "block";
-            if (confirmBtn) {
-                confirmBtn.className = "he-btn-danger";
-                confirmBtn.textContent = isBN ? "চিরতরে ডিলিট" : "Delete Forever";
-            }
-        }
-    }
-    modal.classList.add("active");
-}
-
-function closeHeBinActionModal() {
-    const modal = document.getElementById("heBinActionModal");
-    if (modal) modal.classList.remove("active");
-    hePendingBinAction = null;
-}
-
-function openHeBinDeleteModal() {
-    if (typeof syncHeModalBranding === "function") syncHeModalBranding();
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const bin = Array.isArray(heLiveConfig.recycleBin) ? heLiveConfig.recycleBin : [];
-    if (!bin.length) {
-        const msg = isBN ? "ℹ️ রিসাইকেল বিনে ডিলিট করার মতো কোনো আইটেম নেই।" : "ℹ️ There are no items to delete in Recycle Bin.";
-        if (typeof showHeAdminFeedback === "function") showHeAdminFeedback(msg, false);
-        else if (typeof showToast === "function") showToast(msg, 3000);
-        return;
-    }
-
-    heSelectedBinRange = "5h";
-    const grid = document.getElementById("heBinRangeGrid");
-    if (grid) {
-        grid.querySelectorAll(".he-act-range-btn").forEach(b => {
-            b.classList.toggle("active", b.getAttribute("data-range") === "5h");
-        });
-    }
-    const cw = document.getElementById("heBinCustomWrap");
-    if (cw) cw.style.display = "none";
-    const pinInp = document.getElementById("heBinDelPinInput");
-    if (pinInp) pinInp.value = "";
-    const msgEl = document.getElementById("heBinDelMsg");
-    if (msgEl) msgEl.textContent = "";
-    const modal = document.getElementById("heBinDeleteModal");
-    if (modal) modal.classList.add("active");
-}
-
-function closeHeBinDeleteModal() {
-    const modal = document.getElementById("heBinDeleteModal");
-    if (modal) modal.classList.remove("active");
-}
-
-function selectHeBinRange(range, btn) {
-    heSelectedBinRange = range;
-    const grid = document.getElementById("heBinRangeGrid");
-    if (grid) {
-        grid.querySelectorAll(".he-act-range-btn").forEach(b => b.classList.remove("active"));
-    }
-    if (btn) btn.classList.add("active");
-    const cw = document.getElementById("heBinCustomWrap");
-    if (cw) cw.style.display = (range === "custom") ? "block" : "none";
-    const msgEl = document.getElementById("heBinDelMsg");
-    if (msgEl) msgEl.textContent = "";
-}
-
-async function confirmHeBinDelete() {
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const msgEl = document.getElementById("heBinDelMsg");
-    const bin = Array.isArray(heLiveConfig.recycleBin) ? heLiveConfig.recycleBin : [];
-
-    if (!bin.length) {
-        if (msgEl) {
-            msgEl.style.color = "#f59e0b";
-            msgEl.textContent = isBN ? "ℹ️ রিসাইকেল বিনে ডিলিট করার মতো কোনো আইটেম নেই।" : "ℹ️ There are no items to delete in Recycle Bin.";
-        }
-        return;
-    }
-
-    const FOUR_HOURS_MS = 4 * 60 * 60 * 1000;
-    const now = Date.now();
-    let windowMs = 0;
-
-    if (heSelectedBinRange === "5h") windowMs = 5 * 60 * 60 * 1000;
-    else if (heSelectedBinRange === "24h") windowMs = 24 * 60 * 60 * 1000;
-    else if (heSelectedBinRange === "7d") windowMs = 7 * 24 * 60 * 60 * 1000;
-    else if (heSelectedBinRange === "all") windowMs = Infinity;
-    else if (heSelectedBinRange === "custom") {
-        const hrs = parseFloat((document.getElementById("heBinCustomHours") || {}).value || "0");
-        if (isNaN(hrs) || hrs < 5) {
-            if (msgEl) {
-                msgEl.style.color = "#ef4444";
-                msgEl.textContent = isBN
-                    ? "🔒 আপনি গত ৪ ঘণ্টার ভেতরের আইটেম ডিলিট করতে পারবেন না! (কমপক্ষে ৫ ঘণ্টা দিন)"
-                    : "🔒 You cannot delete items from the last 4 hours! (Minimum 5 hours)";
-            }
-            return;
-        }
-        windowMs = hrs * 60 * 60 * 1000;
-    }
-
-    const pinInp = document.getElementById("heBinDelPinInput");
-    const entered = pinInp ? pinInp.value : "";
-    if (!(await hePinMatches(entered, false))) {
-        logHeActivity("Wrong PIN", "Recycle Bin", "Bulk Delete Forever", "Wrong PIN on Recycle Bin bulk delete", { wrongPin: entered });
-        saveHeLiveConfig();
-        if (msgEl) {
-            msgEl.style.color = "#ef4444";
-            msgEl.textContent = isBN ? "❌ ভুল অ্যাডমিন পিন!" : "❌ Wrong Admin PIN!";
-        }
-        return;
-    }
-
-    let removedCount = 0;
-    const kept = bin.filter(entry => {
-        const age = now - Number(entry.deletedAt || 0);
-        if (age < FOUR_HOURS_MS) return true;
-        if (windowMs === Infinity || age <= windowMs) {
-            removedCount++;
-            return false;
-        }
-        return true;
-    });
-
-    if (removedCount === 0) {
-        if (msgEl) {
-            msgEl.style.color = "#ef4444";
-            msgEl.textContent = isBN
-                ? "🔒 গত ৪ ঘণ্টার ভেতরে ডিলিট করা আইটেম চিরতরে মুছে ফেলা যাবে না!"
-                : "🔒 Items deleted in the last 4 hours cannot be permanently deleted!";
-        }
-        return;
-    }
-
-    heLiveConfig.recycleBin = kept;
-    logHeActivity("Delete Forever", "Recycle Bin", `${removedCount} item(s)`, "Bulk permanently deleted from Recycle Bin");
-    renderHeRecycleBin();
-    closeHeBinDeleteModal();
-    const ok = await saveHeLiveConfig();
-    if (typeof showHeAdminFeedback === "function") {
-        showHeAdminFeedback(
-            ok
-                ? (isBN ? `✅ ${removedCount}টি পুরোনো আইটেম চিরতরে ডিলিট হয়েছে!` : `✅ Permanently deleted ${removedCount} older item(s)!`)
-                : getHeAdminLang().syncFail,
-            ok
-        );
-    }
-}
-
-async function executeHeBinModalAction() {
-    if (!hePendingBinAction) return;
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const { binId, actionType } = hePendingBinAction;
-    const bin = Array.isArray(heLiveConfig.recycleBin) ? heLiveConfig.recycleBin : [];
-    const idx = bin.findIndex(x => x.id === binId);
-    if (idx === -1) { closeHeBinActionModal(); return; }
-
-    const entry = bin[idx];
-    const item = entry.item;
-    const itemTitle = getHeBinItemTitle(entry);
-
-    if (actionType === "deleteForever") {
-        const FOUR_HOURS_MS = 4 * 60 * 60 * 1000;
-        const errEl = document.getElementById("heBinModalErr");
-        if ((Date.now() - Number(entry.deletedAt || 0)) < FOUR_HOURS_MS) {
-            if (errEl) {
-                errEl.style.color = "#ef4444";
-                errEl.textContent = isBN
-                    ? "🔒 গত ৪ ঘণ্টার ভেতরে ডিলিট করা আইটেম চিরতরে মুছে ফেলা যাবে না!"
-                    : "🔒 Items deleted in the last 4 hours cannot be permanently deleted!";
-            }
-            return;
-        }
-        const pinInp = document.getElementById("heBinPinInput");
-        const entered = pinInp ? pinInp.value : "";
-        if (!(await hePinMatches(entered, false))) {
-            logHeActivity("Wrong PIN", "Recycle Bin", itemTitle, "Wrong PIN on Delete Forever", { wrongPin: entered });
-            saveHeLiveConfig();
-            if (errEl) {
-                errEl.style.color = "#ef4444";
-                errEl.textContent = isBN ? "❌ ভুল অ্যাডমিন পিন!" : "❌ Wrong Admin PIN!";
-            }
-            return;
-        }
-        const actExtra = {
-            previewImg: getHeBinItemThumb(entry),
-            videoEmbed: (item && (item.fbEmbed || item.embedCode)) ? (item.fbEmbed || item.embedCode) : "",
-            videoType: (item && (item.fbEmbed || item.embedCode)) ? "facebook" : ((item && (item.ytId || (entry.type === "fullEp" && item.type !== "facebook" && item.id))) ? "youtube" : ""),
-            videoId: (item && (item.ytId || (entry.type === "fullEp" && item.type !== "facebook" && item.id))) ? (item.ytId || item.id) : "",
-            keywords: (item && item.keywords) ? item.keywords : ""
-        };
-        bin.splice(idx, 1);
-        logHeActivity("Deleted Forever", getHeBinTypeLabel(entry.type, false), itemTitle, "Permanently deleted from Recycle Bin", actExtra);
-        closeHeBinActionModal();
-        renderHeRecycleBin();
-        const ok = await saveHeLiveConfig();
-        if (typeof showHeAdminFeedback === "function") {
-            showHeAdminFeedback(ok ? (isBN ? "✅ চিরতরে ডিলিট হয়েছে!" : "✅ Permanently deleted!") : getHeAdminLang().syncFail, ok);
-        }
-        return;
-    }
-    if (entry.type === "shorts") {
-        if (typeof item._addedIdx === "number") {
-            const clean = Object.assign({}, item);
-            delete clean._addedIdx;
-            if (!Array.isArray(heLiveConfig.addedShorts)) heLiveConfig.addedShorts = [];
-            heLiveConfig.addedShorts.push(clean);
-        } else {
-            const key = item._baseKey || (typeof getHeShortKey === "function" ? getHeShortKey(item) : "");
-            heLiveConfig.deletedShorts = (heLiveConfig.deletedShorts || []).filter(k => k !== key);
-        }
-    } else if (entry.type === "fullEp") {
-        if (typeof item._addedIdx === "number") {
-            const clean = Object.assign({}, item);
-            delete clean._addedIdx;
-            if (!Array.isArray(heLiveConfig.addedFullEpisodes)) heLiveConfig.addedFullEpisodes = [];
-            heLiveConfig.addedFullEpisodes.push(clean);
-        }
-        if (item.id) {
-            heLiveConfig.deletedFullEpisodes = (heLiveConfig.deletedFullEpisodes || []).filter(k => k !== item.id);
-        }
-    } else if (entry.type === "baahubali") {
-        if (typeof item._addedIdx === "number") {
-            const clean = Object.assign({}, item);
-            delete clean._addedIdx;
-            if (!Array.isArray(heLiveConfig.addedBaahubaliShorts)) heLiveConfig.addedBaahubaliShorts = [];
-            heLiveConfig.addedBaahubaliShorts.push(clean);
-        } else {
-            const key = item._baseKey || (typeof getHeBhKey === "function" ? getHeBhKey(item) : "");
-            heLiveConfig.deletedBaahubaliShorts = (heLiveConfig.deletedBaahubaliShorts || []).filter(k => k !== key);
-        }
-    } else if (entry.type === "baahubaliFull") {
-        heLiveConfig.baahubaliFullEmbed = (item && item.embedCode) ? item.embedCode : "";
-        heLiveConfig.baahubaliFullThumb = (item && item.thumb) ? item.thumb : "";
-        const ta = document.getElementById("admBhFullEmbed");
-        if (ta) ta.value = heLiveConfig.baahubaliFullEmbed;
-        const th = document.getElementById("admBhFullThumb");
-        if (th) th.value = heLiveConfig.baahubaliFullThumb;
-    } else if (entry.type === "rockSong") {
-        heLiveConfig.rockSongEmbed = (item && item.embedCode) ? item.embedCode : "";
-        heLiveConfig.rockSongThumb = (item && item.thumb) ? item.thumb : "";
-        const ta = document.getElementById("admRockEmbed");
-        if (ta) ta.value = heLiveConfig.rockSongEmbed;
-        const th = document.getElementById("admRockThumb");
-        if (th) th.value = heLiveConfig.rockSongThumb;
-    } else if (entry.type === "gallery") {
-        if (typeof item._addedIdx === "number") {
-            const clean = Object.assign({}, item);
-            delete clean._addedIdx;
-            if (!Array.isArray(heLiveConfig.addedPhotos)) heLiveConfig.addedPhotos = [];
-            heLiveConfig.addedPhotos.push(clean);
-        } else {
-            const key = item._baseKey || (typeof getHePhotoKey === "function" ? getHePhotoKey(item) : "");
-            heLiveConfig.deletedPhotos = (heLiveConfig.deletedPhotos || []).filter(k => k !== key);
-        }
-    }
-
-    const restoreExtra = {
-        previewImg: getHeBinItemThumb(entry),
-        videoEmbed: (item && (item.fbEmbed || item.embedCode)) ? (item.fbEmbed || item.embedCode) : "",
-        videoType: (item && (item.fbEmbed || item.embedCode)) ? "facebook" : ((item && (item.ytId || (entry.type === "fullEp" && item.type !== "facebook" && item.id))) ? "youtube" : ""),
-        videoId: (item && (item.ytId || (entry.type === "fullEp" && item.type !== "facebook" && item.id))) ? (item.ytId || item.id) : "",
-        keywords: (item && item.keywords) ? item.keywords : ""
+    const setTip = (id, en, bn) => {
+        const el = document.getElementById(id);
+        if (el) el.title = (typeof currentLang !== "undefined" && currentLang === "BN") ? bn : en;
     };
-    bin.splice(idx, 1);
-    logHeActivity("Restored", getHeBinTypeLabel(entry.type, false), itemTitle, "Restored from Recycle Bin", restoreExtra);
-    closeHeBinActionModal();
-    applyHeLiveConfigToSite(heLiveConfig);
-    if (typeof populateAdminControls === "function") populateAdminControls();
-    if (typeof refreshOpenHePreviews === "function") refreshOpenHePreviews();
-    const ok = await saveHeLiveConfig();
-    if (typeof showHeAdminFeedback === "function") {
-        showHeAdminFeedback(ok ? (isBN ? "✅ আইটেম রিস্টোর হয়েছে!" : "✅ Item restored!") : getHeAdminLang().syncFail, ok);
-    }
-}
-function updateHeActivityAndBinLangUI() {
-    const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-    const setPh = (id, txt) => { const el = document.getElementById(id); if (el) el.placeholder = txt; };
-
-    setTxt("heTabActivityLog", isBN ? "📜 অ্যাক্টিভিটি লগ" : "📜 Activity Log");
-    setTxt("heTabRecycleBin", isBN ? "🗑️ রিসাইকেল বিন" : "🗑️ Recycle Bin");
-    setTxt("admTitleActivityLog", isBN ? "📜 অ্যাক্টিভিটি লগ" : "📜 Activity Log");
-    setTxt("admTitleRecycleBin", isBN ? "🗑️ রিসাইকেল বিন" : "🗑️ Recycle Bin");
-    const dustBtn = document.getElementById("admBtnOpenActDelete");
-    if (dustBtn) dustBtn.setAttribute("title", isBN ? "অ্যাক্টিভিটি লগ ডিলিট করুন" : "Delete Activity Log");
-    const binDustBtn = document.getElementById("admBtnOpenBinDelete");
-    if (binDustBtn) binDustBtn.setAttribute("title", isBN ? "রিসাইকেল বিন ডিলিট করুন" : "Delete Recycle Bin Items");
-
-    setTxt("heActDetailTitle", isBN ? "অ্যাক্টিভিটির বিস্তারিত" : "Activity Details");
-    setTxt("heActDetailCloseBtn", isBN ? "বন্ধ করুন" : "Close");
-
-    setTxt("heActDelTitle", isBN ? "অ্যাক্টিভিটি লগ ডিলিট" : "Delete Activity Log");
-    setTxt("heActDelSub", isBN ? "পুরোনো অ্যাক্টিভিটি মুছতে সময়সীমা বেছে নিন।" : "Choose a time range to clear older activity records.");
-    setTxt("heActDelProtectNote", isBN ? "🔒 গত ৪ ঘণ্টার ভেতরের অ্যাক্টিভিটি ডিলিট করা যাবে না।" : "🔒 Activity from the last 4 hours cannot be deleted.");
-    setTxt("heActRange5h", isBN ? "গত ৫ ঘণ্টা" : "Last 5 Hours");
-    setTxt("heActRange24h", isBN ? "গত ২৪ ঘণ্টা" : "Last 24 Hours");
-    setTxt("heActRange7d", isBN ? "গত ৭ দিন" : "Last 7 Days");
-    setTxt("heActRangeAll", isBN ? "সব সময়" : "All Time");
-    setTxt("heActRangeCustom", isBN ? "কাস্টম সময় (কমপক্ষে ৫ ঘণ্টা)" : "Custom Range (Min 5 Hours)");
-    setTxt("heActCustomLbl", isBN ? "ঘণ্টা (কমপক্ষে ৫ ঘণ্টা)" : "Hours (Minimum 5 Hours)");
-    setTxt("heActDelCancelBtn", isBN ? "বাতিল" : "Cancel");
-    setTxt("heActDelConfirmBtn", isBN ? "ডিলিট" : "Delete");
-
-    setTxt("heBinDelTitle", isBN ? "রিসাইকেল বিন ডিলিট" : "Delete Recycle Bin Items");
-    setTxt("heBinDelSub", isBN ? "পুরোনো ডিলিট করা আইটেম চিরতরে মুছতে সময়সীমা বেছে নিন।" : "Choose a time range to permanently delete older items.");
-    setTxt("heBinDelProtectNote", isBN ? "🔒 গত ৪ ঘণ্টার ভেতরে ডিলিট করা আইটেম চিরতরে মুছে ফেলা যাবে না।" : "🔒 Items deleted in the last 4 hours cannot be permanently deleted.");
-    setTxt("heBinRange5h", isBN ? "গত ৫ ঘণ্টা" : "Last 5 Hours");
-    setTxt("heBinRange24h", isBN ? "গত ২৪ ঘণ্টা" : "Last 24 Hours");
-    setTxt("heBinRange7d", isBN ? "গত ৭ দিন" : "Last 7 Days");
-    setTxt("heBinRangeAll", isBN ? "সব সময়" : "All Time");
-    setTxt("heBinRangeCustom", isBN ? "কাস্টম সময় (কমপক্ষে ৫ ঘণ্টা)" : "Custom Range (Min 5 Hours)");
-    setTxt("heBinCustomLbl", isBN ? "ঘণ্টা (কমপক্ষে ৫ ঘণ্টা)" : "Hours (Minimum 5 Hours)");
-    setTxt("heBinDelPinLbl", isBN ? "অ্যাডমিন পিন" : "Admin PIN");
-    setPh("heBinDelPinInput", isBN ? "অ্যাডমিন পিন লিখুন" : "Enter Admin PIN");
-    setTxt("heBinDelCancelBtn", isBN ? "বাতিল" : "Cancel");
-    setTxt("heBinDelConfirmBtn", isBN ? "চিরতরে ডিলিট" : "Delete Forever");
-setTxt("heBinPinLbl", isBN ? "অ্যাডমিন পিন" : "Admin PIN");
-    setPh("heBinPinInput", isBN ? "অ্যাডমিন পিন লিখুন" : "Enter Admin PIN");
-    setTxt("heBinModalCancelBtn", isBN ? "বাতিল" : "Cancel");
-
-    setTxt("heBinDetailTitle", isBN ? "রিসাইকেল বিন আইটেমের বিস্তারিত" : "Recycle Bin Item Details");
-    setTxt("heBinDetailRestoreBtn", isBN ? "♻️ রিস্টোর" : "♻️ Restore");
-    setTxt("heBinDetailPurgeBtn", isBN ? "🗑️ চিরতরে ডিলিট" : "🗑️ Delete Forever");
-    setTxt("heBinDetailCloseBtn", isBN ? "বন্ধ করুন" : "Close");
-
-    /* v3.17 loading: log/bin render on their tab, not at boot */
-    if (document.body.classList.contains("admin-panel-open")) {
-        renderHeActivityLog();
-        renderHeRecycleBin();
-    }
-}
-/* ===== AUTO-CLOSE ADMIN PANEL & PIN MODAL AFTER 5 MINUTES AWAY ===== */
-const HE_ADMIN_LEAVE_GRACE_MS = 5 * 60 * 1000;
-let heAdminHiddenAt = null;
-let heAdminLeaveTimer = null;
-
-function isHeSecurityModalOpen() {
-    const adm = document.getElementById("heAdminDashboardModal");
-    const pin = document.getElementById("hePinModal");
-    return Boolean((adm && adm.classList.contains("active")) || (pin && pin.classList.contains("active")));
-}
-
-function forceCloseHeSecurityOnLeave() {
-    const adm = document.getElementById("heAdminDashboardModal");
-    if (adm && adm.classList.contains("active")) {
-        closeHeAdminDashboard();
-    }
-    const pin = document.getElementById("hePinModal");
-    if (pin && pin.classList.contains("active")) {
-        closeHePinModal();
-    }
-    heAdminHiddenAt = null;
-    if (heAdminLeaveTimer) {
-        clearTimeout(heAdminLeaveTimer);
-        heAdminLeaveTimer = null;
+    setTxt("heTabLogo", "✨ Logo", "✨ লোগো");
+    setTip("heTabLogo", "Website Logo, Spotlight Light & 55 Animations", "ওয়েবসাইট লোগো, আলোর রশ্মি ও ৫৫টি অ্যানিমেশন");
+    setTxt("admLblLogoCropTitle", "Logo Position & Zoom (Drag to Reposition)", "লোগোর অবস্থান ও জুম (টেনে সেট করুন)");
+    setTxt("admTxtResetLogoCrop", "Reset Crop", "ক্রপ রিসেট");
+    setTxt("admLblLogoZoom", "Zoom", "জুম");
+    setTxt("admBtnSaveLogo", "Update Website Logo & Crop", "লোগো ও ক্রপ আপডেট করুন");
+    setTxt("admTitleLogoFx", "2. Logo Light, Colors & 55 Animations", "২. লোগোর আলো, রঙ ও ৫৫টি অ্যানিমেশন");
+    setTxt("admLogoFxBtnText", "Light & FX", "লাইট ও FX");
+    setTxt("admLblLogoPv", "👁️ Live Interactive Preview (Tap Logo or Replay)", "👁️ লাইভ প্রিভিউ (ট্যাপ করে অ্যানিমেশন দেখুন)");
+    setTxt("admTxtReplayLogoPv", "Test Animation", "অ্যানিমেশন দেখুন");
+    setTxt("admLblLogoLightOn", "Spotlight Light Effect ON", "লোগো আলোর ইফেক্ট চালু (ON)");
+    setTxt("admLblLogoDensity", "Light Density / Intensity", "আলোর ঘনত্ব (Density)");
+    setTxt("admLblLogoModeSelect", "Mode-Wise Light Color Settings", "মোড অনুযায়ী আলোর রঙ");
+    setTxt("heLogoModeBtnHoney", "Default", "ডিফল্ট");
+    setTxt("heLogoModeBtnDark", "🌙 Dark Mode", "🌙 ডার্ক মোড");
+    setTxt("heLogoModeBtnLight", "☀️ Light Mode", "☀️ লাইট মোড");
+    setTxt("admLblLogoModeColor", "Main Light Color (Selected Mode)", "মূল আলোর রঙ (নির্বাচিত মোড)");
+    setTxt("admLblLogoCycleOn", "Auto Color Cycling ON", "অটো রঙ পরিবর্তন চালু (ON)");
+    setTxt("admLblLogoCycleSec", "Interval (sec):", "সময় (সেকেন্ড):");
+    setTxt("admLblLogoCycleList", "Cycle Colors List (Selected Mode)", "পর্যায়ক্রমিক রঙের লিস্ট");
+    setTxt("admTxtAddCycleColor", "Add Color", "রঙ যোগ করুন");
+    setTxt("admLblLogoTplList", "55 Animation Templates (Click to Preview)", "৫৫টি অ্যানিমেশন টেমপ্লেট (চাপলেই প্রিভিউ হবে)");
+    setTxt("admLblLogoSongTitle", "🎵 Spotlight Song on Logo Click (Optional)", "🎵 লোগোতে ক্লিক করলে গান (ঐচ্ছিক)");
+    setTxt("admTxtClearLogoSong", "Remove Song", "গান মুছুন");
+    setTip("admBtnClearLogoSong", "Remove spotlight song (optional)", "স্পটলাইট গান মুছে ফেলুন (ঐচ্ছিক)");
+    setTxt("heLogoSongSrcYtBtn", "▶️ YouTube", "▶️ ইউটিউব");
+    setTip("heLogoSongSrcYtBtn", "Use YouTube song link or ID", "ইউটিউব গানের লিংক বা আইডি ব্যবহার করুন");
+    setTxt("heLogoSongSrcFbBtn", "📘 Facebook", "📘 ফেসবুক");
+    setTip("heLogoSongSrcFbBtn", "Use Facebook embed code", "ফেসবুক এম্বেড কোড ব্যবহার করুন");
+    setTxt("admLblLogoSongUrl", "YouTube Song Link or ID (Optional)", "ইউটিউব গানের লিংক বা আইডি (ঐচ্ছিক)");
+    setTip("heLogoSongUrl", "Optional YouTube song to play invisibly when logo is clicked", "লোগোতে ক্লিক করলে অদৃশ্যভাবে ইউটিউব গান বাজবে");
+    setTxt("admLblLogoSongFb", "Facebook Song Embed Code (<iframe ...>)", "ফেসবুক গানের এম্বেড কোড (<iframe ...>)");
+    setTip("heLogoSongFbEmbed", "Optional Facebook video/song embed code to play invisibly when logo is clicked", "লোগোতে ক্লিক করলে অদৃশ্যভাবে ফেসবুক গান বাজবে");
+    setTxt("admLblLogoSongStart", "Start (Sec)", "শুরু (সেকেন্ড)");
+    setTip("heLogoSongStart", "Start time in seconds", "কত সেকেন্ড থেকে শুরু হবে");
+    setTxt("admLblLogoSongEnd", "End (Sec, 0 = Full)", "শেষ (সেকেন্ড, ০ = পুরো)");
+    setTip("heLogoSongEnd", "End time in seconds (0 plays full song)", "কত সেকেন্ডে শেষ হবে (০ দিলে পুরো গান বাজবে)");
+    setTxt("admBtnSaveLogoFx", "Save Logo Effects", "লোগো ইফেক্ট সেভ করুন");
+    setTxt("admTxtResetLogoFx", "Reset Default", "ডিফল্ট রিসেট");
+    if (document.getElementById("hePaneLogo")?.classList.contains("active")) {
+        renderHeLogoAdminPanel();
     }
 }
 
-document.addEventListener("visibilitychange", () => {
-    if (document.hidden) {
-        if (!isHeSecurityModalOpen()) return;
-        if (heAdminHiddenAt === null) heAdminHiddenAt = Date.now();
-        clearTimeout(heAdminLeaveTimer);
-        heAdminLeaveTimer = setTimeout(() => {
-            if (document.hidden && isHeSecurityModalOpen()) {
-                forceCloseHeSecurityOnLeave();
+(function hookHeLogoSectionIntegrations() {
+    if (typeof window.switchHeAdminTab === "function" && !window._heLogoTabHooked) {
+        window._heLogoTabHooked = true;
+        const origSwitch = window.switchHeAdminTab;
+        window.switchHeAdminTab = function(tabName, btnEl) {
+            const res = origSwitch.apply(this, arguments);
+            if (tabName === "logo") {
+                heLogoDraftFx = normalizeHeLogoSpotlightConfig((typeof heLiveConfig !== "undefined" && heLiveConfig) ? heLiveConfig.logoSpotlight : {});
+                heLogoDraftCrop = normalizeHeLogoCrop((typeof heLiveConfig !== "undefined" && heLiveConfig) ? heLiveConfig.logoCrop : {});
+                renderHeLogoAdminPanel();
+                applyHeLogoAdminLanguageUI();
+                replayHeLogoAdminPreview(true);
+            } else {
+                stopHeLogoAdminPreviewTimer();
             }
-        }, HE_ADMIN_LEAVE_GRACE_MS);
-    } else {
-        clearTimeout(heAdminLeaveTimer);
-        heAdminLeaveTimer = null;
-        if (heAdminHiddenAt !== null && (Date.now() - heAdminHiddenAt >= HE_ADMIN_LEAVE_GRACE_MS)) {
-            forceCloseHeSecurityOnLeave();
-        }
-        heAdminHiddenAt = null;
-    }
-});
-// ===== HOOK LANGUAGE SWITCH, PHONE BACK / ESC & HOVER SOUNDS =====
-(function hookHeAdminSystem() {
-    const _origToggleLang = window.toggleLang;
-    if (typeof _origToggleLang === "function") {
-        window.toggleLang = function() {
-            _origToggleLang();
-            applyHeAdminLanguageUI();
+            return res;
         };
     }
-    const _origTooltips = window.updateAllButtonTooltips;
-    if (typeof _origTooltips === "function") {
-        window.updateAllButtonTooltips = function() {
-            _origTooltips();
-            applyHeAdminLanguageUI();
+    if (typeof window.applyHeNewTabsLangUI === "function" && !window._heLogoLangHooked) {
+        window._heLogoLangHooked = true;
+        const origLang = window.applyHeNewTabsLangUI;
+        window.applyHeNewTabsLangUI = function() {
+            const res = origLang.apply(this, arguments);
+            applyHeLogoAdminLanguageUI();
+            return res;
         };
     }
-    const _origBackAction = window.handleUniversalBackAction;
-    if (typeof _origBackAction === "function") {
-        window.handleUniversalBackAction = function() {
-            const admModal = document.getElementById("heAdminDashboardModal");
-            if (admModal && admModal.classList.contains("active")) {
-                closeHeAdminDashboard();
-                return true;
+    if (typeof window.applyHeLiveConfigToSite === "function" && !window._heLogoCfgHooked) {
+        window._heLogoCfgHooked = true;
+        const origApply = window.applyHeLiveConfigToSite;
+        window.applyHeLiveConfigToSite = function(cfg) {
+            const res = origApply.apply(this, arguments);
+            if (cfg && cfg.logoSpotlight) {
+                heLogoDraftFx = normalizeHeLogoSpotlightConfig(cfg.logoSpotlight);
+                if (document.getElementById("hePaneLogo")?.classList.contains("active")) {
+                    renderHeLogoAdminPanel();
+                    replayHeLogoAdminPreview(false);
+                }
             }
-            const pinModal = document.getElementById("hePinModal");
-            if (pinModal && pinModal.classList.contains("active")) {
-                closeHePinModal();
-                return true;
-            }
-            return _origBackAction();
+            return res;
         };
     }
-    document.addEventListener("DOMContentLoaded", () => {
-        loadHeLiveConfigOnBoot();
-        
-document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #heAdminLockBtn").forEach(btn => {
-            btn.addEventListener("mouseenter", () => {  });
-        });
-    });
 })();
 
-/* ===== v3.19: Admin panel separate-page accordion + settings search =====
-   Every section, sub-section and sub-sub-section has ONE button, named
-   after itself (Logo, Light & FX, Winter Mode …) — no separate Edit
-   button. All sections start CLOSED; the named button opens/closes,
-   and opening one closes the previously open one at the same level.
-   A settings search (Bengali / English / Roman Bengali) brings any
-   setting in front of the admin: tab switch + open chain + scroll + flash. */
-(function () {
-    "use strict";
-    function isBN318() { return (typeof currentLang !== "undefined" && currentLang === "BN"); }
+let heLogoSpotlightBusy = false;
+let heLogoSpotlightTimer = null;
+let heLogoCycleTimer = null;
+let heLogoCycleIdx = 0;
+let heLogoSpotlightOrigin = { dx: 0, dy: 0 };
+let heLogoPrevOverflow = null;
 
-    /* Short name of a section from its own title text (EN or BN):
-       "3. Mode-Wise Wallpaper & …" -> "Mode-Wise Wallpaper" */
-    function shortName318(text) {
-        var t = String(text || "").replace(/\s+/g, " ").trim();
-        t = t.replace(/^[\d০-৯\s.\-–—]+/, "");
-        t = t.replace(/^[^\p{L}\p{N}]+/u, "");
-        t = t.split(/[,(&:]/)[0].split(/\s+(after|before|when)\s+/i)[0].trim();
-        var words = t.split(" ").filter(Boolean);
-        while (words.length && /^(after|and|the|of|ও|এবং)$/i.test(words[words.length - 1])) words.pop();
-        if (words.length > 4) words = words.slice(0, 4);
-        t = words.join(" ");
-        if (t.length > 30) t = words.slice(0, 3).join(" ");
-        return t || (isBN318() ? "সেকশন" : "Section");
+function preventHeLogoBgScroll(e) {
+    const overlay = document.getElementById("heLogoSpotlightOverlay");
+    if (overlay && overlay.classList.contains("active")) {
+        e.preventDefault();
     }
-    function namedBtnTitle() {
-        return isBN318() ? "এই সেকশন খুলুন / বন্ধ করুন" : "Open / close this section";
+}
+
+function lockHeLogoScroll() {
+    if (!heLogoPrevOverflow) {
+        heLogoPrevOverflow = {
+            html: document.documentElement.style.overflow,
+            body: document.body.style.overflow
+        };
     }
-    /* Create the ONE named button for a section that has none yet.
-       Its label follows the section title element (language switch too). */
-    function makeNamedBtn(labelEl, onToggle) {
-        var b = document.createElement("button");
-        b.type = "button";
-        b.className = "he-acc-toggle-btn";
-        if (labelEl && labelEl.id) b.dataset.heLabelSrc = labelEl.id;
-        b.innerHTML = '<span class="he-acc-btn-txt">' +
-            shortName318(labelEl ? labelEl.textContent : "") +
-            '</span><span class="he-acc-chev">▼</span>';
-        b.title = namedBtnTitle();
-        b.addEventListener("click", function (e) { e.stopPropagation(); onToggle(); });
-        return b;
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    window.addEventListener("wheel", preventHeLogoBgScroll, { passive: false });
+    window.addEventListener("touchmove", preventHeLogoBgScroll, { passive: false });
+}
+
+function unlockHeLogoScroll() {
+    window.removeEventListener("wheel", preventHeLogoBgScroll);
+    window.removeEventListener("touchmove", preventHeLogoBgScroll);
+    if (heLogoPrevOverflow) {
+        document.documentElement.style.overflow = heLogoPrevOverflow.html;
+        document.body.style.overflow = heLogoPrevOverflow.body;
+        heLogoPrevOverflow = null;
+    } else {
+        document.documentElement.style.overflow = "";
+        document.body.style.overflow = "";
     }
-    /* Turn an existing named header button (Logo / Light & FX / …) into
-       the section's single toggle: its own action still runs, and the
-       accordion opens/closes with it. Any drawer inside follows. */
-    function adoptNamedBtn(btn, unit, siblingsFn) {
-        btn.classList.add("he-acc-toggle-btn");
-        if (!btn.querySelector(".he-acc-chev")) {
-            var chev = document.createElement("span");
-            chev.className = "he-acc-chev";
-            chev.textContent = "▼";
-            btn.appendChild(chev);
-        }
-        btn.addEventListener("click", function () {
-            var willOpen = accToggle(unit, siblingsFn());
-            var drawer = unit.querySelector(".he-logo-drawer");
-            if (drawer) setTimeout(function () {
-                drawer.classList.toggle("open", willOpen);
-            }, 0);
+}
+
+function applyHeSpotlightBeamColors(hex, fx) {
+    const overlay = document.getElementById("heLogoSpotlightOverlay");
+    const aura = document.getElementById("heLogoSpotlightOriginAura");
+    const card = document.getElementById("heLogoSpotlightCard");
+    const beamSvg = document.getElementById("heLogoBeamSvg");
+    const cStop0 = document.getElementById("heLogoBeamCoreStop0");
+    const cStop1 = document.getElementById("heLogoBeamCoreStop1");
+    const cStop2 = document.getElementById("heLogoBeamCoreStop2");
+    const oStop0 = document.getElementById("heLogoBeamOuterStop0");
+    const oStop1 = document.getElementById("heLogoBeamOuterStop1");
+    const oStop2 = document.getElementById("heLogoBeamOuterStop2");
+
+    const d = fx.lightEnabled ? (fx.density / 100) : 0;
+    if (beamSvg) beamSvg.style.display = fx.lightEnabled ? "block" : "none";
+    if (aura) {
+        aura.style.display = fx.lightEnabled ? "block" : "none";
+        aura.style.background = `radial-gradient(circle, rgba(255,255,255,${(0.85 * d).toFixed(2)}) 0%, ${heHexToRgba(hex, 0.5 * d)} 30%, ${heHexToRgba(hex, 0.16 * d)} 58%, ${heHexToRgba(hex, 0)} 78%)`;
+    }
+    if (cStop0) cStop0.setAttribute("stop-opacity", (0.9 * d).toFixed(2));
+    if (cStop1) { cStop1.setAttribute("stop-color", hex); cStop1.setAttribute("stop-opacity", (0.58 * d).toFixed(2)); }
+    if (cStop2) { cStop2.setAttribute("stop-color", hex); cStop2.setAttribute("stop-opacity", (0.14 * d).toFixed(2)); }
+    if (oStop0) { oStop0.setAttribute("stop-color", hex); oStop0.setAttribute("stop-opacity", (0.45 * d).toFixed(2)); }
+    if (oStop1) { oStop1.setAttribute("stop-color", hex); oStop1.setAttribute("stop-opacity", (0.28 * d).toFixed(2)); }
+    if (oStop2) { oStop2.setAttribute("stop-color", hex); oStop2.setAttribute("stop-opacity", (0.04 * d).toFixed(2)); }
+    if (overlay) overlay.style.setProperty("--he-spot-glow", heHexToRgba(hex, 0.85 * d));
+    if (card) {
+        card.style.boxShadow = fx.lightEnabled
+            ? `0 24px 65px rgba(0,0,0,0.6), 0 0 ${Math.round(52 * d)}px ${heHexToRgba(hex, 0.72 * d)}, 0 0 ${Math.round(92 * d)}px ${heHexToRgba(hex, 0.35 * d)}`
+            : "0 24px 65px rgba(0,0,0,0.6)";
+    }
+}
+
+function initHeLogoSpotlight() {
+    const logos = document.querySelectorAll(".header-wrapper:not(.he-modal-brand-header) .custom-logo-placeholder");
+    logos.forEach((logoEl) => {
+        if (logoEl.dataset.heSpotlightBound === "1") return;
+        logoEl.dataset.heSpotlightBound = "1";
+        logoEl.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            openHeLogoSpotlight(logoEl);
         });
-        return btn;
+    });
+    const overlay = document.getElementById("heLogoSpotlightOverlay");
+    if (overlay && overlay.dataset.heSpotlightBound !== "1") {
+        overlay.dataset.heSpotlightBound = "1";
+        overlay.addEventListener("click", () => closeHeLogoSpotlight());
+    }
+    applyHeLogoAdminLanguageUI();
+}
+
+function openHeLogoSpotlight(logoEl) {
+    const overlay = document.getElementById("heLogoSpotlightOverlay");
+    const aura = document.getElementById("heLogoSpotlightOriginAura");
+    const beamSvg = document.getElementById("heLogoBeamSvg");
+    const beamGradCore = document.getElementById("heLogoBeamGradCore");
+    const beamGradOuter = document.getElementById("heLogoBeamGradOuter");
+    const beamCore = document.getElementById("heLogoBeamCore");
+    const beamOuter = document.getElementById("heLogoBeamOuter");
+    const originCard = document.getElementById("heLogoSpotlightOriginCard");
+    const originImg = document.getElementById("heLogoSpotlightOriginImg");
+    const card = document.getElementById("heLogoSpotlightCard");
+    const cardImg = document.getElementById("heLogoSpotlightImg");
+    if (!overlay || !aura || !beamSvg || !beamCore || !beamOuter || !originCard || !originImg || !card || !cardImg || heLogoSpotlightBusy) return;
+
+    const srcImg = logoEl.querySelector("img");
+    if (!srcImg || !srcImg.src) return;
+
+    if (heLogoSpotlightTimer) { clearTimeout(heLogoSpotlightTimer); heLogoSpotlightTimer = null; }
+    if (heLogoCycleTimer) { clearInterval(heLogoCycleTimer); heLogoCycleTimer = null; }
+
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const rect = logoEl.getBoundingClientRect();
+    const originX = rect.left + rect.width / 2;
+    const originY = rect.top + rect.height / 2;
+    const centerX = vw / 2;
+    const centerY = vh / 2;
+    const dx = originX - centerX;
+    const dy = originY - centerY;
+
+    const safeMaxScale = Math.min(3, (Math.min(vw, vh) * 0.72) / rect.width);
+    const targetScale = Math.max(1.5, safeMaxScale);
+    const bigW = rect.width * targetScale;
+    const bigH = rect.height * targetScale;
+    const bigLeft = centerX - bigW / 2;
+    const bigRight = centerX + bigW / 2;
+    const bigTop = centerY - bigH / 2;
+    const bigBottom = centerY + bigH / 2;
+
+    // Exact corner-to-corner beam polygon (Small top-right -> Big top-right -> Big bottom-right -> Big bottom-left -> Small bottom-left)
+    const pts = `${rect.right.toFixed(1)},${rect.top.toFixed(1)} ${bigRight.toFixed(1)},${bigTop.toFixed(1)} ${bigRight.toFixed(1)},${bigBottom.toFixed(1)} ${bigLeft.toFixed(1)},${bigBottom.toFixed(1)} ${rect.left.toFixed(1)},${rect.bottom.toFixed(1)}`;
+    beamSvg.setAttribute("viewBox", `0 0 ${vw} ${vh}`);
+    beamSvg.style.transformOrigin = `${originX}px ${originY}px`;
+    beamCore.setAttribute("points", pts);
+    beamOuter.setAttribute("points", pts);
+
+    [beamGradCore, beamGradOuter].forEach(g => {
+        if (!g) return;
+        g.setAttribute("x1", originX.toFixed(1));
+        g.setAttribute("y1", originY.toFixed(1));
+        g.setAttribute("x2", centerX.toFixed(1));
+        g.setAttribute("y2", centerY.toFixed(1));
+    });
+
+    const fx = normalizeHeLogoSpotlightConfig((typeof heLiveConfig !== "undefined" && heLiveConfig) ? heLiveConfig.logoSpotlight : {});
+    const modeCfg = fx.modes[getActiveHeThemeModeKey()];
+    const tpl = HE_LOGO_TEMPLATES.find(t => t.id === fx.templateId) || HE_LOGO_TEMPLATES[0];
+
+    heLogoSpotlightOrigin = { dx, dy };
+    const computedSrcStyle = window.getComputedStyle(srcImg);
+    const imgScale = (computedSrcStyle.transform && computedSrcStyle.transform !== "none") ? computedSrcStyle.transform : "scale(1.5)";
+    const imgPos = srcImg.style.objectPosition || computedSrcStyle.objectPosition || "50% 50%";
+    const imgOrigin = srcImg.style.transformOrigin || computedSrcStyle.transformOrigin || "50% 50%";
+    const logoRadius = window.getComputedStyle(logoEl).borderRadius || "12px";
+
+    originImg.src = srcImg.src;
+    originImg.style.objectPosition = imgPos;
+    originImg.style.transformOrigin = imgOrigin;
+    originImg.style.transform = imgScale;
+    originCard.style.left = rect.left + "px";
+    originCard.style.top = rect.top + "px";
+    originCard.style.width = rect.width + "px";
+    originCard.style.height = rect.height + "px";
+    originCard.style.borderRadius = logoRadius;
+    originCard.style.opacity = "1";
+
+    aura.style.left = originX + "px";
+    aura.style.top = originY + "px";
+
+    cardImg.src = srcImg.src;
+    cardImg.style.objectPosition = imgPos;
+    cardImg.style.transformOrigin = imgOrigin;
+    cardImg.style.transform = imgScale;
+    card.style.width = rect.width + "px";
+    card.style.height = rect.height + "px";
+    card.style.marginLeft = (-rect.width / 2) + "px";
+    card.style.marginTop = (-rect.height / 2) + "px";
+    card.style.borderRadius = logoRadius;
+
+    overlay.classList.remove("visible", "he-spot-loop-float", "he-spot-loop-pulse");
+    if (tpl.loop) overlay.classList.add(tpl.loop);
+
+    heLogoCycleIdx = 0;
+    applyHeSpotlightBeamColors(modeCfg.color, fx);
+    if (fx.lightEnabled && fx.cycleEnabled && modeCfg.cycleColors.length > 1) {
+        heLogoCycleTimer = setInterval(() => {
+            heLogoCycleIdx = (heLogoCycleIdx + 1) % modeCfg.cycleColors.length;
+            applyHeSpotlightBeamColors(modeCfg.cycleColors[heLogoCycleIdx], fx);
+        }, Math.max(500, fx.cycleSec * 1000));
     }
 
-    /* Close siblings at the same level, then toggle this one. */
-    function accToggle(unit, siblings) {
-        var willOpen = !unit.classList.contains("he-acc-open");
-        siblings.forEach(function (s) { if (s !== unit) s.classList.remove("he-acc-open"); });
-        unit.classList.toggle("he-acc-open", willOpen);
-        return willOpen;
-    }
-    function siblingUnits(unit, selector) {
-        var parent = unit.parentElement;
-        if (!parent) return [unit];
-        return Array.prototype.slice.call(parent.querySelectorAll(":scope > " + selector));
-    }
+    const fromTf = tpl.from.replace(/\{DX\}/g, dx.toFixed(1)).replace(/\{DY\}/g, dy.toFixed(1));
+    card.style.transition = "none";
+    beamSvg.style.transition = "none";
+    card.style.transform = fromTf;
+    card.style.opacity = "0.9";
+    beamSvg.style.transform = "scale(0.18)";
+    beamSvg.style.opacity = "0";
 
-    function wrapBody(unit, keepEls) {
-        var body = document.createElement("div");
-        body.className = "he-acc-body";
-        var inner = document.createElement("div");
-        inner.className = "he-acc-inner";
-        body.appendChild(inner);
-        var kids = Array.prototype.slice.call(unit.childNodes);
-        kids.forEach(function (k) {
-            if (keepEls.indexOf(k) === -1) inner.appendChild(k);
+    lockHeLogoScroll();
+    overlay.classList.add("active");
+    void overlay.offsetWidth;
+
+    card.style.transition = `transform ${tpl.dur}ms ${tpl.ease}, opacity 0.42s ease, box-shadow 0.65s ease`;
+    beamSvg.style.transition = "";
+    if (typeof hePauseOtherPlayersFor === "function") hePauseOtherPlayersFor("logoSpotlight", true);
+
+    if (typeof pushHeHistoryLayer === "function") pushHeHistoryLayer();
+    if (typeof startHeLogoSpotlightSong === "function") startHeLogoSpotlightSong(fx);
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            overlay.classList.add("visible");
+            card.style.transform = `translate3d(0px, 0px, 0) scale(${targetScale})`;
+            card.style.opacity = "1";
+            beamSvg.style.transform = "scale(1)";
+            beamSvg.style.opacity = "1";
         });
-        unit.appendChild(body);
-        return body;
-    }
+    });
+}
 
-    var built318 = false;
-    function buildAccordion318() {
-        if (built318) return;
-        var modal = document.getElementById("heAdminDashboardModal");
-        if (!modal) return;
-        built318 = true;
+let heLogoYtPlayer = null;
+let heLogoYtPoll = null;
+let heLogoFbPoll = null;
+let heLogoFbController = null;
+let heLogoFbEventBound = false;
+let heLogoFbTargetRange = { start: 0, end: 0 };
 
-        /* --- sub-sub level first: New Year template bars + their grid --- */
-        modal.querySelectorAll(".he-ny-tpl-bar").forEach(function (bar) {
-            var next = bar.nextElementSibling;
-            if (!next || bar.dataset.heAcc318) return;
-            bar.dataset.heAcc318 = "1";
-            var unit = document.createElement("div");
-            unit.className = "he-acc-unit he-acc-sub2";
-            bar.parentNode.insertBefore(unit, bar);
-            unit.appendChild(bar);
-            var body = document.createElement("div");
-            body.className = "he-acc-body";
-            var inner = document.createElement("div");
-            inner.className = "he-acc-inner";
-            inner.appendChild(next);
-            body.appendChild(inner);
-            unit.appendChild(body);
-            bar.appendChild(makeNamedBtn(bar.querySelector("label, .he-ny-label, span"), function () {
-                accToggle(unit, siblingUnits(unit, ".he-acc-sub2"));
-            }));
-        });
-
-        /* --- sub level: Winter / New Year season boxes --- */
-        modal.querySelectorAll(".he-season-box").forEach(function (box) {
-            if (box.dataset.heAcc318) return;
-            box.dataset.heAcc318 = "1";
-            box.classList.add("he-acc-unit", "he-acc-sub");
-            var head = box.querySelector(":scope > .he-season-head");
-            var keep = head ? [head] : [];
-            wrapBody(box, keep);
-            if (head) head.appendChild(makeNamedBtn(head.querySelector(".he-season-name, span"), function () {
-                accToggle(box, siblingUnits(box, ".he-acc-sub"));
-            }));
-        });
-
-        /* --- top level: every admin card in every tab --- */
-        modal.querySelectorAll(".he-tab-pane").forEach(function (pane) {
-            var cards = Array.prototype.slice.call(pane.querySelectorAll(".he-admin-card"));
-            cards.forEach(function (card) {
-                if (card.dataset.heAcc318) return;
-                card.dataset.heAcc318 = "1";
-                card.classList.add("he-acc-unit", "he-acc-card");
-                var title = card.querySelector(":scope > .he-admin-card-title");
-                var head;
-                if (title && title.tagName === "DIV") {
-                    head = title;
-                    head.classList.add("he-acc-head");
-                    var firstSpan = head.querySelector(":scope > span");
-                    if (firstSpan) firstSpan.classList.add("he-acc-title");
+function ensureHeLogoFbBinding() {
+    if (heLogoFbEventBound) return;
+    if (window.FB && window.FB.Event) {
+        heLogoFbEventBound = true;
+        window.FB.Event.subscribe("xfbml.ready", function(msg) {
+            if (msg && msg.type === "video" && msg.id === "heLogoFbAudioPlayer") {
+                heLogoFbController = msg.instance;
+                const sSec = heLogoFbTargetRange.start || 0;
+                const eSec = heLogoFbTargetRange.end || 0;
+                if (typeof heBindFbAutoplayWithSound === "function") {
+                    heBindFbAutoplayWithSound(msg.instance, sSec, () => heLogoFbController === msg.instance);
                 } else {
-                    head = document.createElement("div");
-                    head.className = "he-acc-head";
-                    if (title) { title.classList.add("he-acc-title"); head.appendChild(title); }
-                    card.insertBefore(head, card.firstChild);
+                    if (sSec > 0) { try { msg.instance.seek(sSec); } catch (e) {} }
+                    try { msg.instance.play(); msg.instance.unmute(); msg.instance.setVolume(1); } catch (e) {}
                 }
-                var body = wrapBody(card, [head]);
-                /* ONE button per section, named after itself. An existing
-                   named header button (Logo / Light & FX / Wallpaper …)
-                   becomes that toggle; secondary header buttons (Reset,
-                   clear …) move inside the section body, still working. */
-                var headBtns = Array.prototype.slice.call(head.querySelectorAll("button"));
-                var primary = null;
-                headBtns.forEach(function (btn) {
-                    var t = (btn.textContent || "").trim();
-                    if (!primary && t && !/reset|✕|🗑/i.test(t)) primary = btn;
-                });
-                var extras = headBtns.filter(function (btn) { return btn !== primary; });
-                if (extras.length) {
-                    var actRow = document.createElement("div");
-                    actRow.className = "he-acc-head-actions";
-                    extras.forEach(function (btn) { actRow.appendChild(btn); });
-                    var inner = body.querySelector(".he-acc-inner");
-                    if (inner) inner.insertBefore(actRow, inner.firstChild);
-                }
-                if (primary) {
-                    adoptNamedBtn(primary, card, function () { return cards; });
-                } else {
-                    var titleEl = head.querySelector(".he-acc-title, span, label");
-                    head.appendChild(makeNamedBtn(titleEl, function () {
-                        accToggle(card, cards);
-                    }));
-                }
-                /* Default: every section starts closed. */
-                card.classList.remove("he-acc-open");
-                card.querySelectorAll(".he-logo-drawer.open").forEach(function (d) {
-                    d.classList.remove("open");
-                });
-            });
-        });
-
-        injectKeywordInputs318();
-        buildAdminSearch318();
-        refreshAdmin318Texts();
-    }
-
-    /* ===== Optional search-keyword inputs on the add forms ===== */
-    function kwField(id) {
-        var wrap = document.createElement("div");
-        wrap.className = "he-kw-add-wrap";
-        wrap.innerHTML = '<label class="he-label he-kw-add-label"></label>' +
-            '<input type="text" id="' + id + '" class="he-input he-kw-add-input" placeholder="e.g. honey, #romantic, cute">';
-        return wrap;
-    }
-    function injectKeywordInputs318() {
-        var spots = [
-            ["admShortTitle", "admShortKeywords"],
-            ["admFullEpTitle", "admFullEpKeywords"],
-            ["admBhTitle", "admBhKeywords"],
-            ["admRockNewLabelBn", "admRockNewKeywords"]
-        ];
-        spots.forEach(function (pair) {
-            var anchor = document.getElementById(pair[0]);
-            if (!anchor || document.getElementById(pair[1])) return;
-            var host = anchor.closest("div") || anchor.parentElement;
-            if (host && host.parentElement) host.parentElement.insertBefore(kwField(pair[1]), host.nextSibling);
-        });
-    }
-    /* Normalise "a, #b c" -> "a, b, c" (comma or hashtag, both fine). */
-    window.heNormalizeKeywords318 = function (raw) {
-        var seen = {}, out = [];
-        String(raw || "").split(/[,\n]+/).forEach(function (part) {
-            part.trim().split(/\s+/).forEach(function (w) {
-                var t = w.replace(/^#+/, "").trim();
-                if (!t) return;
-                var k = t.toLowerCase();
-                if (seen[k]) return;
-                seen[k] = 1; out.push(t);
-            });
-        });
-        return out.join(", ");
-    };
-    window.heReadKeywords318 = function (id) {
-        var el = document.getElementById(id);
-        return el ? window.heNormalizeKeywords318(el.value) : "";
-    };
-
-    /* ===== Admin settings search ===== */
-    /* Synonym dictionary: English + Bengali + Roman Bengali for every area. */
-    var SYN318 = [
-        ["website name title brand", "ওয়েবসাইটের নাম টাইটেল ব্র্যান্ডিং", "website er naam title branding"],
-        ["wallpaper cover slideshow background", "ওয়ালপেপার কভার স্লাইডশো ব্যাকগ্রাউন্ড ছবি", "wallpaper cover chobi background"],
-        ["seasonal winter snow snowfall", "সিজনাল শীত বরফ তুষার স্নো", "shit borof snow winter"],
-        ["new year countdown celebration fireworks greeting glass bar", "নতুন বছর নিউ ইয়ার কাউন্টডাউন উদযাপন আতশবাজি", "notun bochor new year countdown udjapon"],
-        ["logo light fx animation spotlight", "লোগো আলো অ্যানিমেশন লাইট", "logo alo animation light"],
-        ["reels short video add preview", "রিলস শর্ট ভিডিও যোগ প্রিভিউ", "reels short video jog preview"],
-        ["full episode welcome video", "ফুল এপিসোড সম্পূর্ণ পর্ব ভিডিও", "full episode sompurno porbo"],
-        ["baahubali 2d short full episode", "বাহুবলী শর্ট ফুল এপিসোড", "bahubali baahubali short"],
-        ["rock song comic video", "রক সং গান ভিডিও", "rock song gaan"],
-        ["gallery photo picture collection caption", "গ্যালারি ছবি কালেকশন ক্যাপশন", "gallery chobi caption"],
-        ["schedule scheduled publish later photo", "শিডিউল নির্ধারিত প্রকাশ পরে ছবি", "schedule pore prokash chobi"],
-        ["filter bar keyword assign create", "ফিল্টার বার কিওয়ার্ড তৈরি", "filter keyword toiri"],
-        ["button style switch label shape template", "বাটন স্টাইল সুইচ লেবেল আকার", "button style label akar"],
-        ["ui style search placeholder thank you menu", "ইউআই স্টাইল সার্চ ধন্যবাদ মেনু", "ui style search dhonnobad menu"],
-        ["font fonts typography letter", "ফন্ট লেখার স্টাইল অক্ষর", "font lekha okkhor"],
-        ["activity log history record", "অ্যাক্টিভিটি লগ ইতিহাস রেকর্ড", "activity log itihas"],
-        ["recycle bin deleted restore trash", "রিসাইকেল বিন ডিলিট ফিরিয়ে আনা", "recycle bin delete firiye"],
-        ["security pin password master key lock", "সিকিউরিটি পিন পাসওয়ার্ড মাস্টার কি লক", "security pin password lock"],
-        ["keyword keywords search tag hashtag", "কিওয়ার্ড সার্চ ট্যাগ হ্যাশট্যাগ", "keyword search tag"],
-        ["sound voice music audio", "সাউন্ড ভয়েস গান অডিও", "sound voice gaan audio"],
-        ["template style design look", "টেমপ্লেট স্টাইল ডিজাইন", "template style design"],
-        ["fullscreen cover photo right click long press", "ফুলস্ক্রিন কভার ছবি লং প্রেস", "fullscreen cover chobi"]
-    ];
-    function tokens318(text) {
-        return String(text || "").toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
-    }
-    function tokenHit318(tokens, w) {
-        return tokens.some(function (t) { return t === w || (w.length >= 4 && t.indexOf(w) === 0); });
-    }
-    function expandSyn318(text) {
-        var tokens = tokens318(text);
-        var extra = [];
-        SYN318.forEach(function (row) {
-            var hit = row.some(function (cell) {
-                return cell.split(/\s+/).some(function (w) { return w.length > 2 && tokenHit318(tokens, w); });
-            });
-            if (hit) extra.push(row.join(" "));
-        });
-        return (text + " " + extra.join(" ")).toLowerCase();
-    }
-
-    var searchIndex318 = null;
-    function buildSearchIndex318() {
-        var modal = document.getElementById("heAdminDashboardModal");
-        var entries = [];
-        modal.querySelectorAll(".he-tab-pane").forEach(function (pane) {
-            var tabBtn = document.querySelector('#heAdminTabs .he-tab-btn[onclick*="\'' + paneTabName318(pane.id) + '\'"]');
-            var tabName = tabBtn ? tabBtn.textContent.trim() : pane.id;
-            pane.querySelectorAll(".he-admin-card").forEach(function (card) {
-                var titleEl = card.querySelector(".he-admin-card-title, .he-acc-title");
-                var title = titleEl ? titleEl.textContent.replace(/✏️\s*(Edit|এডিট)\s*▼?/g, "").trim() : tabName;
-                entries.push({ label: title, tab: tabName, pane: pane, card: card, sub: null,
-                    hay: expandSyn318(title + " " + tabName) });
-                /* sub-sections + every labelled setting inside the card */
-                card.querySelectorAll(".he-season-box, .he-acc-sub2").forEach(function (sub) {
-                    var st = sub.querySelector(".he-season-name, .he-ny-label");
-                    var sTitle = st ? st.textContent.trim() : "";
-                    if (sTitle) entries.push({ label: sTitle, tab: tabName, pane: pane, card: card, sub: sub,
-                        hay: expandSyn318(sTitle + " " + title + " " + tabName) });
-                });
-                card.querySelectorAll("label, .he-ny-label").forEach(function (lab) {
-                    var lt = lab.textContent.trim().replace(/\s+/g, " ");
-                    if (lt.length < 3 || lt.length > 90) return;
-                    var sub = lab.closest(".he-season-box, .he-acc-sub2");
-                    entries.push({ label: lt, tab: tabName, pane: pane, card: card, sub: sub,
-                        hay: expandSyn318(lt + " " + title + " " + tabName) });
-                });
-            });
-        });
-        /* de-duplicate identical labels keeping the first */
-        var seen = {};
-        searchIndex318 = entries.filter(function (e) {
-            var k = e.label.toLowerCase() + "|" + e.tab;
-            if (seen[k]) return false;
-            seen[k] = 1; return true;
-        });
-        return searchIndex318;
-    }
-    function paneTabName318(paneId) {
-        var map = { hePaneBrand: "brand", hePaneLogo: "logo", hePaneVideos: "videos",
-            hePaneBaahubali: "baahubali", hePaneRockSong: "rockSong", hePaneGallery: "gallery",
-            hePaneFilters: "filters", hePaneDualBtn: "dualBtn", hePaneUiStyles: "uiStyles",
-            hePaneFonts: "fonts", hePaneActivityLog: "activityLog",
-            hePaneRecycleBin: "recycleBin", hePaneSecurity: "security" };
-        return map[paneId] || "";
-    }
-
-    function gotoSetting318(entry) {
-        var tabName = paneTabName318(entry.pane.id);
-        var btn = document.querySelector('#heAdminTabs .he-tab-btn[onclick*="\'' + tabName + '\'"]');
-        if (typeof switchHeAdminTab === "function") switchHeAdminTab(tabName, btn);
-        /* open the chain: card, then sub-section */
-        entry.pane.querySelectorAll(".he-admin-card").forEach(function (c) {
-            c.classList.toggle("he-acc-open", c === entry.card);
-        });
-        if (entry.sub) {
-            var parent = entry.sub.parentElement;
-            if (parent) parent.querySelectorAll(":scope > .he-acc-unit").forEach(function (s) {
-                s.classList.toggle("he-acc-open", s === entry.sub);
-            });
-            entry.sub.classList.add("he-acc-open");
-            /* open any drawer hiding it */
-            var drawer = entry.sub.closest(".he-logo-drawer");
-            if (drawer) drawer.classList.add("open");
-        }
-        var target = entry.sub || entry.card;
-        setTimeout(function () {
-            target.scrollIntoView({ behavior: "smooth", block: "start" });
-            target.classList.remove("he-acc-flash");
-            void target.offsetWidth;
-            target.classList.add("he-acc-flash");
-            setTimeout(function () { target.classList.remove("he-acc-flash"); }, 3200);
-        }, 120);
-        hideSearchResults318();
-    }
-
-    var resultsBox318 = null;
-    function hideSearchResults318() { if (resultsBox318) resultsBox318.style.display = "none"; }
-
-    function suggestionKeywords318() {
-        var pool = isBN318()
-            ? ["ওয়ালপেপার", "লোগো", "নতুন বছর", "বরফ", "রিলস ভিডিও", "ফুল এপিসোড", "বাহুবলী", "রক সং", "গ্যালারি ছবি", "ফিল্টার", "বাটন স্টাইল", "ফন্ট", "পাসওয়ার্ড", "কিওয়ার্ড"]
-            : ["Wallpaper", "Logo", "New Year", "Snow", "Reels Video", "Full Episode", "Baahubali", "Rock Song", "Gallery Photo", "Filter", "Button Style", "Fonts", "Password", "Keywords"];
-        var copy = pool.slice();
-        for (var i = copy.length - 1; i > 0; i--) {
-            var j = Math.floor(Math.random() * (i + 1));
-            var t = copy[i]; copy[i] = copy[j]; copy[j] = t;
-        }
-        return copy.slice(0, 3);
-    }
-
-    function runAdminSearch318(query) {
-        if (!resultsBox318) return;
-        var q = String(query || "").trim().toLowerCase();
-        if (!q) { hideSearchResults318(); return; }
-        var idx = searchIndex318 || buildSearchIndex318();
-        var words = q.split(/\s+/).filter(Boolean);
-        var scored = [];
-        idx.forEach(function (e) {
-            var score = 0;
-            var hayTokens = e.hayTokens || (e.hayTokens = tokens318(e.hay));
-            words.forEach(function (w) {
-                if (e.label.toLowerCase().indexOf(w) !== -1) score += 3;
-                else if (tokenHit318(hayTokens, w)) score += 1;
-            });
-            if (score >= words.length) scored.push({ e: e, score: score });
-        });
-        scored.sort(function (a, b) { return b.score - a.score; });
-        resultsBox318.innerHTML = "";
-        if (!scored.length) {
-            var none = document.createElement("div");
-            none.className = "he-adm-search-none";
-            none.innerHTML = (isBN318()
-                ? "আপনার search দেওয়া জিনিসটি খুঁজে পাইনি। নিচের keyword দিয়ে চেষ্টা করুন:"
-                : "Could not find what you searched for. Try one of these keywords:");
-            var chips = document.createElement("div");
-            chips.className = "he-kw-chips";
-            suggestionKeywords318().forEach(function (kw) {
-                var chip = document.createElement("button");
-                chip.type = "button";
-                chip.className = "he-kw-chip";
-                chip.textContent = kw;
-                chip.addEventListener("click", function () {
-                    var inp = document.getElementById("heAdmSearchInput");
-                    if (inp) { inp.value = kw; runAdminSearch318(kw); inp.focus(); }
-                });
-                chips.appendChild(chip);
-            });
-            none.appendChild(chips);
-            resultsBox318.appendChild(none);
-        } else {
-            scored.slice(0, 12).forEach(function (s) {
-                var item = document.createElement("button");
-                item.type = "button";
-                item.className = "he-adm-search-item";
-                item.innerHTML = "<span></span><span class=\"he-adm-search-tab\"></span>";
-                item.children[0].textContent = s.e.label;
-                item.children[1].textContent = s.e.tab;
-                item.addEventListener("click", function () { gotoSetting318(s.e); });
-                resultsBox318.appendChild(item);
-            });
-        }
-        resultsBox318.style.display = "block";
-    }
-
-    function buildAdminSearch318() {
-        if (document.getElementById("heAdmSearchInput")) return;
-        var tabs = document.getElementById("heAdminTabs");
-        if (!tabs) return;
-        var wrap = document.createElement("div");
-        wrap.className = "he-adm-search-wrap";
-        wrap.innerHTML =
-            '<div class="he-adm-search-box"><span class="he-adm-search-ico">🔍</span>' +
-            '<input type="text" id="heAdmSearchInput" autocomplete="off">' +
-            '<button type="button" class="he-adm-search-clear" id="heAdmSearchClear"></button></div>' +
-            '<div class="he-adm-search-results" id="heAdmSearchResults"></div>';
-        tabs.parentNode.insertBefore(wrap, tabs.nextSibling);
-        resultsBox318 = wrap.querySelector("#heAdmSearchResults");
-        var inp = wrap.querySelector("#heAdmSearchInput");
-        var clear = wrap.querySelector("#heAdmSearchClear");
-        var timer = null;
-        inp.addEventListener("input", function () {
-            clear.style.display = inp.value ? "block" : "none";
-            clearTimeout(timer);
-            timer = setTimeout(function () { runAdminSearch318(inp.value); }, 160);
-        });
-        inp.addEventListener("keydown", function (e) {
-            if (e.key === "Enter") {
-                var first = resultsBox318.querySelector(".he-adm-search-item");
-                if (first) first.click();
-            } else if (e.key === "Escape") { hideSearchResults318(); }
-        });
-        clear.addEventListener("click", function () {
-            inp.value = ""; clear.style.display = "none";
-            hideSearchResults318(); inp.focus();
-        });
-        document.addEventListener("click", function (e) {
-            if (!wrap.contains(e.target)) hideSearchResults318();
-        });
-    }
-
-    function refreshAdmin318Texts() {
-        var inp = document.getElementById("heAdmSearchInput");
-        if (inp) inp.placeholder = isBN318()
-            ? "সেটিং খুঁজুন… (বাংলা / English যেভাবেই লিখুন)"
-            : "Search settings… (Bengali or English)";
-        var clear = document.getElementById("heAdmSearchClear");
-        if (clear) clear.textContent = isBN318() ? "মুছুন" : "Clear";
-        document.querySelectorAll(".he-acc-toggle-btn[data-he-label-src]").forEach(function (b) {
-            var src = document.getElementById(b.dataset.heLabelSrc);
-            var txt = b.querySelector(".he-acc-btn-txt");
-            if (src && txt) txt.textContent = shortName318(src.textContent);
-            b.title = namedBtnTitle();
-        });
-        document.querySelectorAll(".he-kw-add-label").forEach(function (s) {
-            s.textContent = isBN318()
-                ? "সার্চ কিওয়ার্ড (ঐচ্ছিক — কমা বা # দিয়ে)"
-                : "Search Keywords (optional — comma or #)";
-        });
-        var kwLbl = document.getElementById("heEditKeywordsLabel");
-        if (kwLbl) kwLbl.textContent = isBN318()
-            ? "সার্চ কিওয়ার্ড (ঐচ্ছিক — কমা বা # দিয়ে, ওয়েবসাইটে দেখাবে না)"
-            : "Search Keywords (optional — comma or #, hidden on website)";
-        searchIndex318 = null; /* labels may have changed language */
-        /* v3.20: open admin-search results switch language instantly too */
-        if (resultsBox318 && resultsBox318.style.display === "block" && inp && inp.value.trim()) {
-            runAdminSearch318(inp.value);
-        }
-    }
-    window.heRefreshAdmin318Texts = refreshAdmin318Texts;
-
-    /* Build when the dashboard opens (password screen untouched). */
-    var origOpen318 = window.openHeAdminDashboard;
-    if (typeof origOpen318 === "function") {
-        window.openHeAdminDashboard = function () {
-            var r = origOpen318.apply(this, arguments);
-            try { buildAccordion318(); refreshAdmin318Texts(); } catch (e) {}
-            return r;
-        };
-    }
-    var origToggleLang318 = window.toggleLang;
-    if (typeof origToggleLang318 === "function") {
-        window.toggleLang = function () {
-            var r = origToggleLang318.apply(this, arguments);
-            setTimeout(refreshAdmin318Texts, 60);
-            return r;
-        };
-    }
-    var origLang318 = window.heAdmToggleLang;
-    if (typeof origLang318 === "function") {
-        window.heAdmToggleLang = function () {
-            var r = origLang318.apply(this, arguments);
-            setTimeout(refreshAdmin318Texts, 60);
-            return r;
-        };
-    }
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", function () { try { buildAccordion318(); } catch (e) {} });
-    } else {
-        try { buildAccordion318(); } catch (e) {}
-    }
-})();
-
-/* ===== v3.22: Scheduled photo publish =====
-   A photo added with a schedule date+time (Dhaka wall-clock) is saved in
-   addedPhotos with publishAt (epoch ms) and stays hidden from the public
-   gallery/search until that moment; then it appears automatically on every
-   device (page load after the time, or the lightweight timer below if the
-   page is already open). The optional display date/time on the photo is a
-   separate thing and is never changed by scheduling. Photos only. */
-(function () {
-    "use strict";
-    function isBN322() { return (typeof currentLang !== "undefined" && currentLang === "BN"); }
-    function esc322(s) {
-        return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-    }
-    /* "2027-01-01T19:11" (Dhaka wall-clock) -> epoch ms. Dhaka is UTC+6, no DST. */
-    window.heSchedParseDhaka322 = function (v) {
-        var m = String(v || "").match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
-        if (!m) return 0;
-        return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) - 6 * 3600000;
-    };
-    /* epoch ms -> "2027-01-01T19:11" Dhaka wall-clock (for datetime-local) */
-    function toDhakaInput322(epoch) {
-        var d = new Date(Number(epoch) + 6 * 3600000);
-        var p = function (n) { return String(n).padStart(2, "0"); };
-        return d.getUTCFullYear() + "-" + p(d.getUTCMonth() + 1) + "-" + p(d.getUTCDate()) +
-            "T" + p(d.getUTCHours()) + ":" + p(d.getUTCMinutes());
-    }
-    window.heSchedFmtDhaka322 = function (epoch) {
-        try {
-            return new Intl.DateTimeFormat(isBN322() ? "bn-BD" : "en-GB", {
-                timeZone: "Asia/Dhaka", day: "numeric", month: "short", year: "numeric",
-                hour: "numeric", minute: "2-digit", hour12: true
-            }).format(new Date(Number(epoch)));
-        } catch (e) { return new Date(Number(epoch)).toLocaleString(); }
-    };
-    function schedList322() {
-        var arr = (typeof heLiveConfig !== "undefined" && Array.isArray(heLiveConfig.addedPhotos)) ? heLiveConfig.addedPhotos : [];
-        var now = Date.now();
-        return arr.map(function (p, i) { return { p: p, i: i }; })
-            .filter(function (x) { return x.p && Number(x.p.publishAt) > now; })
-            .sort(function (a, b) { return Number(a.p.publishAt) - Number(b.p.publishAt); });
-    }
-    function filterLabels322(p) {
-        var ids = Array.isArray(p.assignedFilters) ? p.assignedFilters : [];
-        if (!ids.length) return isBN322() ? "সব ফিল্টার" : "All filters";
-        var cfg = (typeof getHeFilterBarConfig === "function") ? getHeFilterBarConfig() : [];
-        return ids.map(function (id) {
-            var f = cfg.find(function (x) { return x.id === id; });
-            return f ? (isBN322() ? (f.labelBn || f.labelEn || id) : (f.labelEn || f.labelBn || id)) : id;
-        }).join(", ");
-    }
-    window.heRenderSchedPhotos322 = function () {
-        var box = document.getElementById("heSchedList322");
-        if (!box) return;
-        var bn = isBN322();
-        var title = document.getElementById("admTitleSchedPhotos");
-        if (title) title.textContent = bn ? "৮. শিডিউল করা ছবি (এখনো প্রকাশ হয়নি)" : "8. Scheduled Photos (Not Published Yet)";
-        var lbl = document.getElementById("admLblPhotoPublishAt");
-        if (lbl) lbl.textContent = bn ? "🕒 শিডিউল প্রকাশের তারিখ ও সময় (ঐচ্ছিক — ঢাকার সময়)" : "🕒 Schedule Publish Date & Time (Optional — Dhaka time)";
-        var hint = document.getElementById("admHintPhotoPublishAt");
-        if (hint) hint.textContent = bn
-            ? "চাপ দিয়ে তারিখ ও সময় বেছে নিন — লিখতে হবে না। না দিলে এখনই প্রকাশ হবে। সময় দিলে ওই সময়ের আগে ছবি ওয়েবসাইটে দেখা যাবে না। উপরের তারিখ/সময় শুধু ছবিতে দেখানোর জন্য — শিডিউলের সাথে সম্পর্ক নেই।"
-            : "Tap to pick a date & time — no typing. Leave unset to publish now; with a time set, the photo stays hidden until then. The date/time above is only shown on the photo — separate from scheduling.";
-        var list = schedList322();
-        if (!list.length) {
-            box.innerHTML = '<div class="he-sched-empty322">' + (bn
-                ? "কোনো শিডিউল করা ছবি নেই। উপরে ছবি যোগ করার সময় শিডিউল সময় দিলে এখানে দেখা যাবে।"
-                : "No scheduled photos. Set a schedule time when adding a photo above and it will appear here.") + "</div>";
-            if (typeof window.heRenderSchedFilters325 === "function") window.heRenderSchedFilters325();
-            return;
-        }
-        box.innerHTML = list.map(function (x) {
-            var p = x.p;
-            return '<div class="he-sched-row322" data-sched-idx="' + x.i + '">' +
-                '<img class="he-sched-thumb322" src="' + esc322(p.img) + '" alt="">' +
-                '<div class="he-sched-meta322">' +
-                    '<div class="he-sched-cap322">' + esc322(p.cap || "") + "</div>" +
-                    '<div class="he-sched-state322">⏳ ' + (bn ? "এখনো প্রকাশ হয়নি" : "Not published yet") +
-                        " • " + (bn ? "প্রকাশ হবে: " : "Publishes: ") + esc322(window.heSchedFmtDhaka322(p.publishAt)) +
-                        (bn ? " (ঢাকার সময়)" : " (Dhaka time)") + "</div>" +
-                    '<div class="he-sched-sub322">' + (bn ? "ফিল্টার: " : "Filter: ") + esc322(filterLabels322(p)) +
-                        (p.date ? " • " + (bn ? "দেখানো তারিখ: " : "Display date: ") + esc322(p.date) + (p.time ? " " + esc322(p.time) : "") : "") + "</div>" +
-                    '<div class="he-sched-actions322">' +
-                        '<button type="button" class="he-sched-btn322 primary" data-act="now" title="' + (bn ? "এখনই ওয়েবসাইটে প্রকাশ করুন" : "Publish on the website right now") + '">🚀 ' + (bn ? "এখনই প্রকাশ করুন" : "Publish Now") + "</button>" +
-                        '<button type="button" class="he-sched-btn322" data-act="edit" title="' + (bn ? "শিডিউলের সময় বদলান" : "Change the scheduled time") + '">🕒 ' + (bn ? "সময় বদলান" : "Edit Time") + "</button>" +
-                        '<button type="button" class="he-sched-btn322" data-act="fulledit" title="' + (bn ? "ক্যাপশন, কিওয়ার্ড, গান, ফিল্টার, তারিখ — সব এডিট করুন" : "Edit caption, keywords, song, filter, date — everything") + '">✏️ ' + (bn ? "সব এডিট" : "Edit All") + "</button>" +
-                        '<button type="button" class="he-sched-btn322 danger" data-act="del" title="' + (bn ? "রিসাইকেল বিনে পাঠান" : "Move to Recycle Bin") + '">🗑️ ' + (bn ? "মুছুন" : "Delete") + "</button>" +
-                    "</div>" +
-                    '<div class="he-sched-edit325" data-editform></div>' +
-                "</div></div>";
-        }).join("");
-        box.querySelectorAll(".he-sched-row322").forEach(function (row) {
-            var idx = Number(row.dataset.schedIdx);
-            row.querySelectorAll("[data-act]").forEach(function (btn) {
-                btn.addEventListener("click", function () {
-                    var act = btn.dataset.act;
-                    if (act === "edit") {
-                        var cur = heLiveConfig.addedPhotos[idx];
-                        if (typeof window.heOpenDtPicker323 === "function") {
-                            window.heOpenDtPicker323({
-                                mode: "schedule",
-                                initialEpoch: cur ? Number(cur.publishAt) : 0,
-                                onConfirm: function (epoch) { heSchedEditTime322(idx, toDhakaInput322(epoch)); },
-                                onCancel: function () { heSchedPublishNow322(idx); }
-                            });
-                        }
-                    } else if (act === "now") { heSchedPublishNow322(idx); }
-                    else if (act === "fulledit") { heSchedFullEdit325(idx, row); }
-                    else if (act === "del") { heSchedDelete322(idx); }
-                });
-            });
-        });
-        if (typeof window.heRenderSchedFilters325 === "function") window.heRenderSchedFilters325();
-    };
-    async function heSchedAfterChange322(feedbackEn, feedbackBn) {
-        applyHeLiveConfigToSite(heLiveConfig);
-        var ok = await saveHeLiveConfig();
-        var bn = isBN322();
-        showHeAdminFeedback(ok ? (bn ? feedbackBn : feedbackEn) : getHeAdminLang().syncFail, ok);
-        window.heRenderSchedPhotos322();
-    }
-    async function heSchedPublishNow322(idx) {
-        var p = heLiveConfig.addedPhotos[idx];
-        if (!p) return;
-        delete p.publishAt;
-        logHeActivity("Publish Now", "Gallery", p.cap || "Photo", "Scheduled photo published immediately", { previewImg: p.img || "", keywords: p.keywords || "" });
-        await heSchedAfterChange322("✅ Photo published now!", "✅ ছবি এখনই প্রকাশ হয়েছে!");
-    }
-    async function heSchedEditTime322(idx, value) {
-        var p = heLiveConfig.addedPhotos[idx];
-        if (!p) return;
-        var epoch = window.heSchedParseDhaka322(value);
-        if (!epoch) {
-            showHeAdminFeedback(isBN322() ? "⚠️ সঠিক তারিখ ও সময় দিন।" : "⚠️ Please enter a valid date and time.", false);
-            return;
-        }
-        if (epoch <= Date.now()) {
-            delete p.publishAt;
-            logHeActivity("Publish Now", "Gallery", p.cap || "Photo", "Schedule edited to a past time — published immediately", { previewImg: p.img || "", keywords: p.keywords || "" });
-            await heSchedAfterChange322("✅ Time is in the past — photo published now!", "✅ সময় পেরিয়ে গেছে — ছবি এখনই প্রকাশ হয়েছে!");
-        } else {
-            p.publishAt = epoch;
-            logHeActivity("Schedule Edit", "Gallery", p.cap || "Photo", "Schedule changed — publishes " + window.heSchedFmtDhaka322(epoch) + " (Dhaka)", { previewImg: p.img || "", keywords: p.keywords || "" });
-            await heSchedAfterChange322("🕒 Schedule updated — publishes " + window.heSchedFmtDhaka322(epoch) + " (Dhaka time).",
-                "🕒 শিডিউল বদলানো হয়েছে — " + window.heSchedFmtDhaka322(epoch) + "-এ প্রকাশ হবে (ঢাকার সময়)।");
-        }
-    }
-    function heSchedDelete322(idx) {
-        var p = heLiveConfig.addedPhotos[idx];
-        if (!p) return;
-        var doDelete = async function () {
-            if (typeof moveItemToHeRecycleBin === "function") moveItemToHeRecycleBin("gallery", p);
-            heLiveConfig.addedPhotos.splice(idx, 1);
-            logHeActivity("Moved to Recycle Bin", "Gallery", p.cap || "Photo", "Scheduled photo moved to Recycle Bin", { previewImg: p.img || "", keywords: p.keywords || "" });
-            await heSchedAfterChange322("✅ Scheduled photo moved to Recycle Bin!", "✅ শিডিউল করা ছবি রিসাইকেল বিনে পাঠানো হয়েছে!");
-        };
-        if (typeof requestHeDeleteWithConfirm === "function") requestHeDeleteWithConfirm(doDelete);
-        else doDelete();
-    }
-    /* Lightweight auto-publish: one timer to the next due photo; when it
-       fires, re-apply config so the photo appears without refresh. */
-    var schedTimer322 = null;
-    window.heSchedArmTimer322 = function () {
-        if (schedTimer322) { clearTimeout(schedTimer322); schedTimer322 = null; }
-        var list = schedList322();
-        var fList = (typeof heLiveConfig !== "undefined" && Array.isArray(heLiveConfig.filterBar))
-            ? heLiveConfig.filterBar.filter(function (f) { return f && Number(f.publishAt) > Date.now(); }) : [];
-        var nextAt = Math.min(list.length ? Number(list[0].p.publishAt) : Infinity,
-                              fList.length ? Math.min.apply(null, fList.map(function (f) { return Number(f.publishAt); })) : Infinity);
-        if (!isFinite(nextAt)) return;
-        var delay = nextAt - Date.now();
-        if (delay <= 0) return;
-        schedTimer322 = setTimeout(function () {
-            schedTimer322 = null;
-            try { applyHeLiveConfigToSite(heLiveConfig); } catch (e) {}
-        }, Math.min(delay + 250, 2147483000));
-    };
-    document.addEventListener("visibilitychange", function () {
-        if (!document.hidden) {
-            var list = schedList322();
-            var arr = (typeof heLiveConfig !== "undefined" && Array.isArray(heLiveConfig.addedPhotos)) ? heLiveConfig.addedPhotos : [];
-            var dueHidden = arr.some(function (p) { return p && Number(p.publishAt) > 0 && Number(p.publishAt) <= Date.now() &&
-                !(window.galleryItems || []).some(function (g) { return g.img === p.img && g.cap === p.cap; }); }) ||
-                ((typeof heLiveConfig !== "undefined" && Array.isArray(heLiveConfig.filterBar)) &&
-                 heLiveConfig.filterBar.some(function (f) { return f && Number(f.publishAt) > 0 && Number(f.publishAt) <= Date.now(); }));
-            if (dueHidden) { try { applyHeLiveConfigToSite(heLiveConfig); } catch (e) {} }
-            window.heSchedArmTimer322();
-        }
-    });
-    /* Language switch: scheduled list + labels change instantly in place. */
-    ["toggleLang", "heAdmToggleLang"].forEach(function (name) {
-        var orig = window[name];
-        if (typeof orig === "function" && !orig._heSched322) {
-            var wrapped = function () {
-                var r = orig.apply(this, arguments);
-                setTimeout(function () { try { window.heRenderSchedPhotos322(); } catch (e) {} }, 80);
-                return r;
-            };
-            wrapped._heSched322 = true;
-            window[name] = wrapped;
-        }
-    });
-    var origOpen322 = window.openHeAdminDashboard;
-    if (typeof origOpen322 === "function" && !origOpen322._heSched322) {
-        var wrappedOpen = function () {
-            var r = origOpen322.apply(this, arguments);
-            setTimeout(function () { try { window.heRenderSchedPhotos322(); } catch (e) {} }, 60);
-            return r;
-        };
-        wrappedOpen._heSched322 = true;
-        window.openHeAdminDashboard = wrappedOpen;
-    }
-
-    /* ===== v3.25: full edit while scheduled + scheduled filter bar ===== */
-    function heSchedFullEdit325(idx, row) {
-        var p = heLiveConfig.addedPhotos[idx]; if (!p || !row) return;
-        var bn = isBN322();
-        var form = row.querySelector("[data-editform]");
-        if (!form) return;
-        if (form.classList.contains("open")) { form.classList.remove("open"); form.innerHTML = ""; return; }
-        var filters = (typeof getHeFilterBarConfig === "function") ? getHeFilterBarConfig().filter(function (f) { return f.id !== "all"; }) : [];
-        var assigned = Array.isArray(p.assignedFilters) ? p.assignedFilters : [];
-        form.innerHTML =
-            '<label>' + (bn ? "ক্যাপশন" : "Caption") + '</label><input data-f="cap" value="' + esc322(p.cap || "") + '">' +
-            '<label>' + (bn ? "ছবির লিংক" : "Photo URL") + '</label><input data-f="img" value="' + esc322(p.img || "") + '">' +
-            '<label>' + (bn ? "কিওয়ার্ড (কমা বা #)" : "Keywords (comma or #)") + '</label><input data-f="keywords" value="' + esc322(p.keywords || "") + '">' +
-            '<label>' + (bn ? "গানের ধরন" : "Song type") + '</label><select data-f="songSource"><option value="yt">YouTube</option><option value="fb">Facebook</option></select>' +
-            '<label>' + (bn ? "গান (YouTube ID/লিংক বা FB embed)" : "Song (YouTube ID/link or FB embed)") + '</label><input data-f="song" value="' + esc322(p.songSource === "fb" ? (p.fbEmbed || "") : (p.ytId || "")) + '">' +
-            '<label>' + (bn ? "শুরু (সেকেন্ড)" : "Start (sec)") + '</label><input data-f="start" type="number" value="' + (Number(p.start) || 0) + '">' +
-            '<label>' + (bn ? "শেষ (সেকেন্ড)" : "End (sec)") + '</label><input data-f="end" type="number" value="' + (Number(p.end) || 30) + '">' +
-            '<label>' + (bn ? "কনটেন্ট বাটন" : "Content button") + '</label><select data-f="contentBtn">' +
-              '<option value="">' + (bn ? "অটো" : "Auto") + '</option><option value="none">' + (bn ? "কোনোটা নয়" : "None") + '</option>' +
-              '<option value="fullEp">' + (bn ? "সম্পূর্ণ পর্ব" : "Full Episode") + '</option><option value="baahubali">Baahubali 2D</option><option value="rockSong">Rock Song</option></select>' +
-            '<label>' + (bn ? "ফিল্টার" : "Filters") + '</label><div data-f="filters">' +
-              filters.map(function (f) {
-                  return '<label style="display:inline-flex;gap:5px;align-items:center;margin:3px 10px 3px 0;font-weight:600"><input type="checkbox" style="width:auto" value="' + esc322(f.id) + '"' +
-                      (assigned.indexOf(f.id) >= 0 ? " checked" : "") + '>' + esc322(bn ? (f.labelBn || f.labelEn) : (f.labelEn || f.labelBn)) +
-                      (Number(f.publishAt) > Date.now() ? " 🕒" : "") + '</label>';
-              }).join("") + '</div>' +
-            '<label>' + (bn ? "দেখানো তারিখ (ঐচ্ছিক)" : "Display date (optional)") + '</label>' +
-            '<button type="button" class="he-sched-btn322" data-f="dateBtn">' + esc322(p.date || (bn ? "তারিখ বেছে নিন" : "Choose date")) + '</button>' +
-            '<label>' + (bn ? "দেখানো সময় (ঐচ্ছিক)" : "Display time (optional)") + '</label>' +
-            '<button type="button" class="he-sched-btn322" data-f="timeBtn">' + esc322(p.time || (bn ? "সময় বেছে নিন" : "Choose time")) + '</button>' +
-            '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">' +
-            '<button type="button" class="he-sched-btn322 primary" data-f="save">💾 ' + (bn ? "সেভ করুন (শিডিউলেই থাকবে)" : "Save (stays scheduled)") + '</button>' +
-            '<button type="button" class="he-sched-btn322" data-f="close">' + (bn ? "বন্ধ করুন" : "Close") + '</button></div>';
-        form.classList.add("open");
-        form.querySelector('[data-f="songSource"]').value = (p.songSource === "fb") ? "fb" : "yt";
-        form.querySelector('[data-f="contentBtn"]').value = p.contentBtn || "";
-        var newDate = p.date || "", newTime = p.time || "";
-        form.querySelector('[data-f="dateBtn"]').addEventListener("click", function () {
-            if (typeof window.heOpenDtPicker323 !== "function") return;
-            window.heOpenDtPicker323({ mode: "date", onConfirm: function (epoch, s) {
-                newDate = s.y + "-" + String(s.mo + 1).padStart(2, "0") + "-" + String(s.d).padStart(2, "0");
-                form.querySelector('[data-f="dateBtn"]').textContent = newDate;
-            }, onCancel: function () { newDate = ""; form.querySelector('[data-f="dateBtn"]').textContent = bn ? "তারিখ বেছে নিন" : "Choose date"; } });
-        });
-        form.querySelector('[data-f="timeBtn"]').addEventListener("click", function () {
-            if (typeof window.heOpenDtPicker323 !== "function") return;
-            window.heOpenDtPicker323({ mode: "time", onConfirm: function (epoch, s) {
-                var h12 = s.h % 12; if (!h12) h12 = 12;
-                newTime = h12 + ":" + String(s.mi).padStart(2, "0") + " " + (s.h >= 12 ? "PM" : "AM");
-                form.querySelector('[data-f="timeBtn"]').textContent = newTime;
-            }, onCancel: function () { newTime = ""; form.querySelector('[data-f="timeBtn"]').textContent = bn ? "সময় বেছে নিন" : "Choose time"; } });
-        });
-        form.querySelector('[data-f="close"]').addEventListener("click", function () { form.classList.remove("open"); form.innerHTML = ""; });
-        form.querySelector('[data-f="save"]').addEventListener("click", async function () {
-            var cap = form.querySelector('[data-f="cap"]').value.trim();
-            var img = form.querySelector('[data-f="img"]').value.trim();
-            if (!cap || !img) { showHeAdminFeedback(bn ? "⚠️ ক্যাপশন ও ছবির লিংক লাগবে।" : "⚠️ Caption and photo URL are required.", false); return; }
-            var src = form.querySelector('[data-f="songSource"]').value;
-            var song = form.querySelector('[data-f="song"]').value.trim();
-            p.cap = cap; p.img = img;
-            p.keywords = (typeof heNormalizeKeywords318 === "function") ? heNormalizeKeywords318(form.querySelector('[data-f="keywords"]').value) : form.querySelector('[data-f="keywords"]').value.trim();
-            p.songSource = src;
-            if (src === "fb") { p.fbEmbed = song; p.ytId = ""; }
-            else { p.ytId = (typeof extractYtIdSmart === "function") ? extractYtIdSmart(song) : song; p.fbEmbed = ""; }
-            p.start = Number(form.querySelector('[data-f="start"]').value) || 0;
-            p.end = Number(form.querySelector('[data-f="end"]').value) || 30;
-            p.contentBtn = form.querySelector('[data-f="contentBtn"]').value;
-            p.assignedFilters = Array.from(form.querySelectorAll('[data-f="filters"] input:checked')).map(function (c) { return c.value; });
-            p.date = newDate; p.time = newTime;
-            /* publishAt untouched: stays unpublished until its time */
-            logHeActivity("Schedule Edit", "Gallery", p.cap, "Scheduled photo fully edited (caption/keywords/song/filter/date) — still publishes " + window.heSchedFmtDhaka322(p.publishAt) + " (Dhaka)", { previewImg: p.img, keywords: p.keywords });
-            await heSchedAfterChange322("✅ Saved — photo stays scheduled until " + window.heSchedFmtDhaka322(p.publishAt) + ".",
-                "✅ সেভ হয়েছে — ছবি " + window.heSchedFmtDhaka322(p.publishAt) + " পর্যন্ত শিডিউলেই থাকবে।");
-        });
-    }
-
-    /* Scheduled filter bar: create now, appears publicly only at its time */
-    window.heRenderSchedFilters325 = function () {
-        var box = document.getElementById("heSchedFilter325");
-        if (!box) return;
-        var bn = isBN322();
-        var list = (typeof heLiveConfig !== "undefined" && Array.isArray(heLiveConfig.filterBar))
-            ? heLiveConfig.filterBar.map(function (f, i) { return { f: f, i: i }; })
-                .filter(function (x) { return x.f && Number(x.f.publishAt) > Date.now(); }) : [];
-        box.innerHTML = '<div class="he-sched-filt325">' +
-            '<div style="font-weight:900;margin-bottom:8px">🕒 ' + (bn ? "শিডিউল করা ফিল্টার (এখনো প্রকাশ হয়নি)" : "Scheduled filters (not published yet)") + '</div>' +
-            (list.length ? list.map(function (x) {
-                var f = x.f;
-                return '<div class="he-sched-row322" data-filt-idx="' + x.i + '"><div class="he-sched-meta322">' +
-                    '<div class="he-sched-cap322">' + esc322(bn ? (f.labelBn || f.labelEn) : (f.labelEn || f.labelBn)) + '</div>' +
-                    '<div class="he-sched-state322">⏳ ' + (bn ? "এখনো প্রকাশ হয়নি • প্রকাশ হবে: " : "Not published yet • Publishes: ") +
-                        esc322(window.heSchedFmtDhaka322(f.publishAt)) + (bn ? " (ঢাকার সময়)" : " (Dhaka time)") + '</div>' +
-                    '<div class="he-sched-edit325 open" style="border:none;padding:6px 0">' +
-                    '<label>' + (bn ? "ইংরেজি নাম" : "English name") + '</label><input data-ff="en" value="' + esc322(f.labelEn || "") + '">' +
-                    '<label>' + (bn ? "বাংলা নাম" : "Bangla name") + '</label><input data-ff="bn" value="' + esc322(f.labelBn || "") + '">' +
-                    '<label>' + (bn ? "কিওয়ার্ড" : "Keywords") + '</label><input data-ff="kw" value="' + esc322(f.keywords || "") + '">' +
-                    '<label>' + (bn ? "পজিশন (ফিল্টার বারে কোথায় থাকবে)" : "Position (where in the filter bar)") + '</label>' +
-                    '<select data-ff="pos">' + heLiveConfig.filterBar.map(function (pf, pIdx) {
-                        return '<option value="' + pIdx + '"' + (pIdx === x.i ? " selected" : "") + '>' +
-                            (bn ? "পজিশন #" : "Position #") + (pIdx + 1) + " — " + esc322(bn ? (pf.labelBn || pf.labelEn) : (pf.labelEn || pf.labelBn)) + '</option>';
-                    }).join("") + '</select>' +
-                    '<label>' + (bn ? "ছবি সিলেক্ট করুন (শিডিউল ছবিসহ)" : "Select photos (scheduled photos included)") + '</label>' +
-                    '<button type="button" class="he-sched-btn322" data-fa="photos" title="' + (bn ? "এই ফিল্টারের ছবি বেছে নিন" : "Choose photos for this filter") + '">🖼️ ' + (bn ? "ছবি সিলেক্ট" : "Select Photos") + '</button>' +
-                    '<div class="he-filt-photos327" data-filtphotos style="display:none"></div></div>' +
-                    '<div class="he-sched-actions322">' +
-                    '<button type="button" class="he-sched-btn322 primary" data-fa="now" title="' + (bn ? "এখনই প্রকাশ করুন" : "Publish right now") + '">🚀 ' + (bn ? "এখনই প্রকাশ" : "Publish Now") + '</button>' +
-                    '<button type="button" class="he-sched-btn322" data-fa="save" title="' + (bn ? "নাম/কিওয়ার্ড সেভ করুন" : "Save name/keywords") + '">💾 ' + (bn ? "সেভ" : "Save") + '</button>' +
-                    '<button type="button" class="he-sched-btn322" data-fa="time" title="' + (bn ? "সময় বদলান" : "Change time") + '">🕒 ' + (bn ? "সময় বদলান" : "Edit Time") + '</button>' +
-                    '<button type="button" class="he-sched-btn322 danger" data-fa="cancel" title="' + (bn ? "শিডিউল বাতিল করে ফিল্টার মুছুন" : "Cancel schedule and delete filter") + '">🗑️ ' + (bn ? "বাতিল" : "Cancel") + '</button>' +
-                    '</div></div></div>';
-            }).join("") : '<div class="he-sched-empty322">' + (bn ? "কোনো শিডিউল করা ফিল্টার বার নেই।" : "No scheduled filter bars.") + '</div>') +
-            '</div>';
-        box.querySelectorAll("[data-filt-idx]").forEach(function (row) {
-            var idx = Number(row.dataset.filtIdx);
-            row.querySelectorAll("[data-fa]").forEach(function (btn) {
-                btn.addEventListener("click", async function () {
-                    var f = heLiveConfig.filterBar[idx]; if (!f) return;
-                    var act = btn.dataset.fa;
-                    if (act === "now") {
-                        delete f.publishAt;
-                        logHeActivity("Publish Now", "Filter Bar", f.labelEn || f.id, "Scheduled filter bar published immediately");
-                        await heSchedAfterChange322("✅ Filter bar published now!", "✅ ফিল্টার বার এখনই প্রকাশ হয়েছে!");
-                    } else if (act === "photos") {
-                        var pbox = row.querySelector("[data-filtphotos]");
-                        if (pbox) {
-                            var showP = pbox.style.display === "none";
-                            pbox.style.display = showP ? "block" : "none";
-                            if (showP && typeof window.heRenderFilterPhotoGrid327 === "function") window.heRenderFilterPhotoGrid327(pbox, f.id);
-                        }
-                    } else if (act === "save") {
-                        f.labelEn = row.querySelector('[data-ff="en"]').value.trim() || f.labelEn;
-                        f.labelBn = row.querySelector('[data-ff="bn"]').value.trim() || f.labelBn;
-                        f.keywords = row.querySelector('[data-ff="kw"]').value.trim();
-                        var posSel = row.querySelector('[data-ff="pos"]');
-                        var wantPos = posSel ? Number(posSel.value) : idx;
-                        if (!isNaN(wantPos) && wantPos !== idx && wantPos >= 0 && wantPos < heLiveConfig.filterBar.length) {
-                            heLiveConfig.filterBar.splice(idx, 1);
-                            heLiveConfig.filterBar.splice(wantPos, 0, f);
-                        }
-                        logHeActivity("Schedule Edit", "Filter Bar", f.labelEn || f.id, "Scheduled filter bar edited — still publishes " + window.heSchedFmtDhaka322(f.publishAt) + " (Dhaka)");
-                        await heSchedAfterChange322("✅ Saved — filter stays scheduled.", "✅ সেভ হয়েছে — ফিল্টার শিডিউলেই থাকবে।");
-                    } else if (act === "time") {
-                        if (typeof window.heOpenDtPicker323 === "function") window.heOpenDtPicker323({
-                            mode: "schedule", initialEpoch: Number(f.publishAt),
-                            onConfirm: async function (epoch) {
-                                if (epoch <= Date.now()) { showHeAdminFeedback(bn ? "⚠️ ভবিষ্যতের সময় বেছে নিন।" : "⚠️ Pick a future time.", false); return; }
-                                f.publishAt = epoch;
-                                logHeActivity("Schedule Edit", "Filter Bar", f.labelEn || f.id, "Filter schedule changed — publishes " + window.heSchedFmtDhaka322(epoch) + " (Dhaka)");
-                                await heSchedAfterChange322("🕒 Filter schedule updated.", "🕒 ফিল্টারের শিডিউল বদলানো হয়েছে।");
-                            },
-                            onCancel: async function () {
-                                delete f.publishAt;
-                                logHeActivity("Publish Now", "Filter Bar", f.labelEn || f.id, "Filter schedule cancelled — published immediately");
-                                await heSchedAfterChange322("✅ Schedule cancelled — filter published now!", "✅ শিডিউল বাতিল — ফিল্টার এখনই প্রকাশ হয়েছে!");
-                            }
-                        });
-                    } else if (act === "cancel") {
-                        heLiveConfig.filterBar.splice(idx, 1);
-                        (heLiveConfig.addedPhotos || []).forEach(function (p) {
-                            if (p && Array.isArray(p.assignedFilters)) p.assignedFilters = p.assignedFilters.filter(function (id) { return id !== f.id; });
-                        });
-                        logHeActivity("Schedule Cancel", "Filter Bar", f.labelEn || f.id, "Scheduled filter bar cancelled and deleted");
-                        await heSchedAfterChange322("✅ Scheduled filter cancelled.", "✅ শিডিউল করা ফিল্টার বাতিল হয়েছে।");
-                    }
-                });
-            });
-        });
-    };
-
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", function () {
-            try { window.heRenderSchedPhotos322(); window.heSchedArmTimer322(); } catch (e) {}
-        });
-    } else {
-        try { window.heRenderSchedPhotos322(); window.heSchedArmTimer322(); } catch (e) {}
-    }
-})();
-
-
-/* ===== v3.23: Facebook-style date/time dropdown picker =====
-   No typing anywhere for date/time: tap a field, a dropdown drops down,
-   tap-tap to choose date + hour/minute/AM-PM. Schedule picker opens with
-   the current Dhaka moment pre-selected and keeps ticking up with real
-   time until the admin picks something himself. Cancel button cancels
-   the schedule (back to publish-now / clears the optional value). */
-(function () {
-    "use strict";
-    function bn323() { return (typeof currentLang !== "undefined" && currentLang === "BN"); }
-    function p2(n) { return String(n).padStart(2, "0"); }
-    /* Dhaka wall-clock parts for an epoch (UTC+6, no DST) */
-    function dhakaParts323(epoch) {
-        var d = new Date(Number(epoch) + 6 * 3600000);
-        return { y: d.getUTCFullYear(), mo: d.getUTCMonth(), d: d.getUTCDate(),
-                 h: d.getUTCHours(), mi: d.getUTCMinutes() };
-    }
-    function epochOf323(s) {
-        return Date.UTC(s.y, s.mo, s.d, s.h, s.mi) - 6 * 3600000;
-    }
-    function fmt323(epoch, mode) {
-        var bn = bn323();
-        try {
-            var o = { timeZone: "Asia/Dhaka" };
-            if (mode !== "time") { o.day = "numeric"; o.month = "short"; o.year = "numeric"; o.weekday = "short"; }
-            if (mode !== "date") { o.hour = "numeric"; o.minute = "2-digit"; o.hour12 = true; }
-            return new Intl.DateTimeFormat(bn ? "bn-BD" : "en-GB", o).format(new Date(Number(epoch)));
-        } catch (e) { return new Date(Number(epoch)).toLocaleString(); }
-    }
-    window.heDtFmt323 = fmt323;
-
-    window.heOpenDtPicker323 = function (opts) {
-        opts = opts || {};
-        var mode = opts.mode || "schedule"; /* schedule | date | time */
-        var bn = bn323();
-        var hasInitial = Number(opts.initialEpoch) > 0;
-        var sel = dhakaParts323(hasInitial ? Number(opts.initialEpoch) : Date.now());
-        var touched = hasInitial; /* ticking only while untouched */
-        var viewY = sel.y, viewMo = sel.mo;
-        var T = bn ? {
-            title: mode === "schedule" ? "শিডিউল করুন (ঢাকার সময়)" : mode === "date" ? "তারিখ বেছে নিন" : "সময় বেছে নিন",
-            cancel: mode === "schedule" ? "শিডিউল বাতিল করুন" : "বাতিল করুন",
-            ok: mode === "schedule" ? "শিডিউল করুন" : "ঠিক আছে",
-            live: "⏱️ এখনকার সময় চলছে — নিজে বেছে নিলে থেমে যাবে",
-            past: "⚠️ অতীতের সময় শিডিউল করা যাবে না — ভবিষ্যতের সময় বেছে নিন।",
-            dow: ["রবি", "সোম", "মঙ্গল", "বুধ", "বৃহঃ", "শুক্র", "শনি"],
-            months: ["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"]
-        } : {
-            title: mode === "schedule" ? "Schedule (Dhaka time)" : mode === "date" ? "Choose Date" : "Choose Time",
-            cancel: mode === "schedule" ? "Cancel Schedule" : "Cancel",
-            ok: mode === "schedule" ? "Schedule" : "Done",
-            live: "⏱️ Live current time — stops when you pick your own",
-            past: "⚠️ Cannot schedule in the past — pick a future time.",
-            dow: ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"],
-            months: ["January","February","March","April","May","June","July","August","September","October","November","December"]
-        };
-
-        var back = document.createElement("div");
-        back.className = "he-dt-back323";
-        back.innerHTML =
-            '<div class="he-dt-panel323" role="dialog" aria-modal="true">' +
-              '<div class="he-dt-title323"><span>' + T.title + '</span>' +
-              '<button type="button" class="he-dt-x323" data-dt="close" title="' + (bn ? "বন্ধ করুন" : "Close") + '">✕</button></div>' +
-              '<div class="he-dt-sum323" data-dt="sum"></div>' +
-              '<div class="he-dt-live323" data-dt="live" style="display:none;">' + T.live + '</div>' +
-              (mode !== "time" ?
-              '<div class="he-dt-row323">' +
-                '<button type="button" class="he-dt-nav323" data-dt="prev" title="' + (bn ? "আগের মাস" : "Previous month") + '">‹</button>' +
-                '<select data-dt="month" title="' + (bn ? "মাস" : "Month") + '"></select>' +
-                '<select data-dt="year" title="' + (bn ? "সাল" : "Year") + '"></select>' +
-                '<button type="button" class="he-dt-nav323" data-dt="next" title="' + (bn ? "পরের মাস" : "Next month") + '">›</button>' +
-              '</div><div class="he-dt-grid323" data-dt="grid"></div>' : "") +
-              (mode !== "date" ?
-              '<div class="he-dt-row323">' +
-                '<select data-dt="hour" title="' + (bn ? "ঘণ্টা" : "Hour") + '"></select>' +
-                '<select data-dt="minute" title="' + (bn ? "মিনিট" : "Minute") + '"></select>' +
-                '<select data-dt="ampm" title="AM/PM"><option value="AM">AM</option><option value="PM">PM</option></select>' +
-              '</div>' : "") +
-              '<div class="he-dt-err323" data-dt="err">' + T.past + '</div>' +
-              '<div class="he-dt-actions323">' +
-                '<button type="button" class="he-dt-cancel323" data-dt="cancel">' + T.cancel + '</button>' +
-                '<button type="button" class="he-dt-ok323" data-dt="ok">' + T.ok + '</button>' +
-              '</div></div>';
-        document.body.appendChild(back);
-        var q = function (n) { return back.querySelector('[data-dt="' + n + '"]'); };
-
-        var monthSel = q("month"), yearSel = q("year"), hourSel = q("hour"), minSel = q("minute"), ampmSel = q("ampm");
-        if (monthSel) T.months.forEach(function (m, i) { monthSel.add(new Option(m, i)); });
-        if (yearSel) {
-            var nowY = dhakaParts323(Date.now()).y;
-            for (var y = nowY - 30; y <= nowY + 15; y++) yearSel.add(new Option(String(y), y));
-        }
-        if (hourSel) for (var h = 1; h <= 12; h++) hourSel.add(new Option(String(h), h));
-        if (minSel) for (var mi = 0; mi < 60; mi++) minSel.add(new Option(p2(mi), mi));
-
-        function render() {
-            q("sum").textContent = fmt323(epochOf323(sel), mode) +
-                (mode === "schedule" ? (bn ? " (ঢাকার সময়)" : " (Dhaka time)") : "");
-            q("live").style.display = (!touched && mode === "schedule") ? "block" : "none";
-            if (monthSel) { monthSel.value = viewMo; yearSel.value = viewY; }
-            if (hourSel) {
-                var h12 = sel.h % 12; if (h12 === 0) h12 = 12;
-                hourSel.value = h12; minSel.value = sel.mi;
-                ampmSel.value = sel.h >= 12 ? "PM" : "AM";
-            }
-            var grid = q("grid");
-            if (grid) {
-                var today = dhakaParts323(Date.now());
-                var firstDow = new Date(Date.UTC(viewY, viewMo, 1)).getUTCDay();
-                var days = new Date(Date.UTC(viewY, viewMo + 1, 0)).getUTCDate();
-                var html = T.dow.map(function (d) { return '<div class="he-dt-dow323">' + d + "</div>"; }).join("");
-                for (var b = 0; b < firstDow; b++) html += '<button type="button" class="he-dt-day323 blank" disabled></button>';
-                for (var d = 1; d <= days; d++) {
-                    var isSel = (d === sel.d && viewMo === sel.mo && viewY === sel.y);
-                    var isToday = (d === today.d && viewMo === today.mo && viewY === today.y);
-                    var pastDay = mode === "schedule" &&
-                        (viewY < today.y || (viewY === today.y && (viewMo < today.mo || (viewMo === today.mo && d < today.d))));
-                    html += '<button type="button" class="he-dt-day323' + (isSel ? " sel" : "") +
-                        (isToday ? " today" : "") + '" data-day="' + d + '"' + (pastDay ? " disabled" : "") + ">" + d + "</button>";
-                }
-                grid.innerHTML = html;
-                grid.querySelectorAll("[data-day]").forEach(function (btn) {
-                    btn.addEventListener("click", function () {
-                        touched = true;
-                        sel.y = viewY; sel.mo = viewMo; sel.d = Number(btn.dataset.day);
-                        q("err").style.display = "none"; render();
+                try {
+                    msg.instance.subscribe("finishedPlaying", function() {
+                        if (heLogoFbController !== msg.instance) return;
+                        try { msg.instance.seek(sSec); msg.instance.play(); } catch (e) {}
                     });
-                });
+                } catch (e) {}
+                if (heLogoFbPoll) clearInterval(heLogoFbPoll);
+                if (eSec > sSec) {
+                    heLogoFbPoll = setInterval(() => {
+                        if (heLogoFbController !== msg.instance) return;
+                        try {
+                            const pos = msg.instance.getCurrentPosition();
+                            if (typeof pos === "number" && pos >= eSec) {
+                                msg.instance.seek(sSec);
+                                msg.instance.play();
+                            }
+                        } catch (e) {}
+                    }, 350);
+                }
             }
-        }
-        function touch() { touched = true; q("err").style.display = "none"; }
-        if (monthSel) monthSel.addEventListener("change", function () { touch(); viewMo = Number(monthSel.value); render(); });
-        if (yearSel) yearSel.addEventListener("change", function () { touch(); viewY = Number(yearSel.value); render(); });
-        if (hourSel) {
-            var timeChange = function () {
-                touch();
-                var h12 = Number(hourSel.value) % 12;
-                sel.h = h12 + (ampmSel.value === "PM" ? 12 : 0);
-                sel.mi = Number(minSel.value);
-                render();
-            };
-            hourSel.addEventListener("change", timeChange);
-            minSel.addEventListener("change", timeChange);
-            ampmSel.addEventListener("change", timeChange);
-        }
-        var prev = q("prev"), next = q("next");
-        if (prev) prev.addEventListener("click", function () {
-            touch(); viewMo--; if (viewMo < 0) { viewMo = 11; viewY--; } render();
         });
-        if (next) next.addEventListener("click", function () {
-            touch(); viewMo++; if (viewMo > 11) { viewMo = 0; viewY++; } render();
-        });
-
-        /* Live ticking default: until the admin picks his own time, the
-           pre-selected moment keeps moving up with real time. */
-        var timer = null;
-        if (mode === "schedule" && !touched) {
-            timer = setInterval(function () {
-                if (touched) { clearInterval(timer); timer = null; render(); return; }
-                sel = dhakaParts323(Date.now());
-                viewY = sel.y; viewMo = sel.mo;
-                render();
-            }, 1000);
-        }
-        function close() {
-            if (timer) clearInterval(timer);
-            document.removeEventListener("keydown", onKey, true);
-            back.remove();
-        }
-        function onKey(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
-        document.addEventListener("keydown", onKey, true);
-        back.addEventListener("click", function (e) { if (e.target === back) close(); });
-        q("close").addEventListener("click", close);
-        q("cancel").addEventListener("click", function () {
-            close();
-            if (typeof opts.onCancel === "function") opts.onCancel();
-        });
-        q("ok").addEventListener("click", function () {
-            var epoch = epochOf323(sel);
-            if (mode === "schedule" && epoch <= Date.now()) { /* v3.25: ticking default is start of current minute (past) — never confirm it */
-                q("err").style.display = "block";
-                return;
-            }
-            close();
-            if (typeof opts.onConfirm === "function") opts.onConfirm(epoch, sel);
-        });
-        render();
-        return { close: close };
-    };
-
-    /* Wire the add-photo fields: button shows value, hidden input keeps
-       the exact value format the existing save code expects. */
-    function refreshBtn323(btn) {
-        var target = document.getElementById(btn.dataset.dtTarget);
-        var val = target ? target.value : "";
-        var mode = btn.dataset.dtMode, bn = bn323();
-        var label;
-        if (!val) {
-            label = mode === "schedule" ? (bn ? "শিডিউল নেই — এখনই প্রকাশ হবে" : "No schedule — publish now")
-                  : mode === "date" ? (bn ? "তারিখ বেছে নিন (ঐচ্ছিক)" : "Choose date (optional)")
-                  : (bn ? "সময় বেছে নিন (ঐচ্ছিক)" : "Choose time (optional)");
-        } else if (mode === "schedule") {
-            label = fmt323(window.heSchedParseDhaka322(val), "schedule") + (bn ? " (ঢাকার সময়)" : " (Dhaka time)");
-        } else if (mode === "date") {
-            var p = val.split("-");
-            label = fmt323(Date.UTC(+p[0], +p[1] - 1, +p[2], 6, 0) - 6 * 3600000, "date");
-        } else label = val;
-        btn.querySelector(".he-dt-val323").textContent = label;
-        btn.title = mode === "schedule"
-            ? (bn ? "চাপ দিয়ে শিডিউলের তারিখ ও সময় বেছে নিন" : "Tap to choose schedule date & time")
-            : (bn ? "চাপ দিয়ে বেছে নিন" : "Tap to choose");
     }
-    window.heRefreshDtBtns323 = function () {
-        document.querySelectorAll(".he-dt-btn323").forEach(refreshBtn323);
-    };
-    function wire323() {
-        document.querySelectorAll(".he-dt-btn323").forEach(function (btn) {
-            if (btn.dataset.dtWired) { refreshBtn323(btn); return; }
-            btn.dataset.dtWired = "1";
-            refreshBtn323(btn);
-            btn.addEventListener("click", function () {
-                var target = document.getElementById(btn.dataset.dtTarget);
-                var mode = btn.dataset.dtMode, val = target ? target.value : "";
-                var initial = 0;
-                if (val && mode === "schedule") initial = window.heSchedParseDhaka322(val);
-                else if (val && mode === "date") {
-                    var p = val.split("-");
-                    initial = Date.UTC(+p[0], +p[1] - 1, +p[2], 6, 0) - 6 * 3600000;
-                } else if (val && mode === "time") {
-                    var m = val.match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
-                    if (m) {
-                        var now = dhakaParts323(Date.now());
-                        var hh = Number(m[1]) % 12 + ((m[3] || "").toUpperCase() === "PM" ? 12 : 0);
-                        initial = epochOf323({ y: now.y, mo: now.mo, d: now.d, h: hh, mi: Number(m[2]) });
+}
+
+function startHeLogoSpotlightSong(fx) {
+    stopHeLogoSpotlightSong();
+    const song = fx && fx.song;
+    if (!song) return;
+    const srcType = (song.source === "fb") ? "fb" : "yt";
+    const startSec = Math.max(0, parseInt(song.start, 10) || 0);
+    const endSec = Math.max(0, parseInt(song.end, 10) || 0);
+
+    if (srcType === "fb") {
+        if (!song.fbEmbed) return;
+        const videoHref = (typeof extractFbVideoHref === "function") ? extractFbVideoHref(song.fbEmbed) : "";
+        if (!videoHref) return;
+        const wave = document.getElementById("heLogoSoundWave");
+        if (wave) wave.classList.add("active");
+        const fbHost = document.getElementById("heLogoFbPlayerHost");
+        if (!fbHost) return;
+        heLogoFbTargetRange = { start: startSec, end: endSec };
+        if (window.FB && window.FB.XFBML) {
+            ensureHeLogoFbBinding();
+            fbHost.innerHTML = `<div class="fb-video" id="heLogoFbAudioPlayer" data-href="${videoHref}" data-width="320" data-autoplay="true" data-allowfullscreen="false" data-show-text="false" data-lazy="false"></div>`;
+            try {
+                window.FB.XFBML.parse(fbHost);
+            } catch (e) {
+                fbHost.innerHTML = (typeof prepareFacebookEmbedHtml === "function") ? prepareFacebookEmbedHtml(song.fbEmbed) : "";
+            }
+        } else {
+            fbHost.innerHTML = (typeof prepareFacebookEmbedHtml === "function") ? prepareFacebookEmbedHtml(song.fbEmbed) : "";
+        }
+        return;
+    }
+
+    if (!song.ytId) return;
+    const wave = document.getElementById("heLogoSoundWave");
+    if (wave) wave.classList.add("active");
+    const host = document.getElementById("heLogoYtPlayerHost");
+    if (!host) return;
+
+    const playViaApi = () => {
+        if (heLogoYtPlayer && typeof heLogoYtPlayer.loadVideoById === "function") {
+            try {
+                heLogoYtPlayer.loadVideoById({ videoId: song.ytId, startSeconds: startSec });
+                heLogoYtPlayer.playVideo();
+            } catch (e) {}
+        } else if (window.YT && window.YT.Player && location.protocol !== "file:") {
+            host.innerHTML = '<div id="heLogoYtInner"></div>';
+            heLogoYtPlayer = new window.YT.Player("heLogoYtInner", {
+                height: "1",
+                width: "1",
+                videoId: song.ytId,
+                playerVars: { autoplay: 1, controls: 0, start: startSec, playsinline: 1, rel: 0 },
+                events: {
+                    onReady: (ev) => { try { ev.target.setVolume(100); ev.target.playVideo(); } catch (e) {} },
+                    onStateChange: (ev) => {
+                        if (ev.data === window.YT.PlayerState.ENDED) {
+                            try { ev.target.seekTo(startSec, true); ev.target.playVideo(); } catch (e) {}
+                        }
                     }
                 }
-                window.heOpenDtPicker323({
-                    mode: mode,
-                    initialEpoch: initial,
-                    onConfirm: function (epoch, s) {
-                        if (!target) return;
-                        if (mode === "schedule") {
-                            target.value = s.y + "-" + p2(s.mo + 1) + "-" + p2(s.d) + "T" + p2(s.h) + ":" + p2(s.mi);
-                        } else if (mode === "date") {
-                            target.value = s.y + "-" + p2(s.mo + 1) + "-" + p2(s.d);
-                        } else {
-                            var h12 = s.h % 12; if (h12 === 0) h12 = 12;
-                            target.value = h12 + ":" + p2(s.mi) + " " + (s.h >= 12 ? "PM" : "AM");
-                        }
-                        refreshBtn323(btn);
-                        if (mode !== "schedule" && typeof updateHeGalleryLiveCardPreview === "function") {
-                            try { updateHeGalleryLiveCardPreview(); } catch (e) {}
-                        }
-                    },
-                    onCancel: function () {
-                        if (target) target.value = "";
-                        refreshBtn323(btn);
-                        if (mode !== "schedule" && typeof updateHeGalleryLiveCardPreview === "function") {
-                            try { updateHeGalleryLiveCardPreview(); } catch (e) {}
-                        }
-                    }
-                });
             });
-        });
-    }
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wire323);
-    else wire323();
-    /* Language switch: button labels follow instantly */
-    if (typeof window.setHeLanguage === "function" && !window.__heDtLang323) {
-        window.__heDtLang323 = true;
-        var origLang323 = window.setHeLanguage;
-        window.setHeLanguage = function () {
-            var r = origLang323.apply(this, arguments);
-            setTimeout(window.heRefreshDtBtns323, 60);
-            return r;
-        };
-    }
-})();
-
-/* ===== v3.28 Honey Adventure game settings (stored in customTitles) ===== */
-function heGameCfg(){ if(!heLiveConfig.customTitles||typeof heLiveConfig.customTitles!=="object")heLiveConfig.customTitles={}; return heLiveConfig.customTitles; }
-function heGameRefreshCard(){
-    var c=heGameCfg(), bn=(typeof currentLang!=="undefined"&&currentLang==="BN");
-    var set=function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;};
-    set("admGameTitle",bn?"🎮 Star Run গেম":"🎮 Star Run Game");
-    set("admGameLblPoster",bn?"অ্যাড পোস্টার ছবির URL (খালি = ডিফল্ট গেম পোস্টার)":"Ad Poster Image URL (empty = default game poster)");
-    set("admGameLblUpload",bn?"অথবা পোস্টার ছবি আপলোড করুন":"Or upload poster image");
-    set("admGameLblAd",bn?"ওয়েবসাইটে ঢুকলে ৩ সেকেন্ডের গেম অ্যাড দেখাও":"Show 3-second game ad on website entry");
-    set("admGameLblOn",bn?"গেম চালু রাখো":"Game enabled");
-    set("admGameSaveBtn",bn?"গেম সেটিংস সেভ করুন":"Save Game Settings");
-    set("admGameLblKw",bn?"সার্চ কিওয়ার্ড (কমা/হ্যাশট্যাগ) — এগুলো লিখলে সার্চে গেম পোস্টার আসবে":"Search keywords (comma/hashtag) — typing these shows the game poster in search");
-    var kw=document.getElementById("admGameKeywords"); if(kw&&document.activeElement!==kw)kw.value=c.gameKeywords||"game, গেম, play, খেলা, star run";
-    var cardEl=document.getElementById("admGameCard");
-    if(cardEl&&cardEl.classList.contains("he-acc-open")&&window._heGameCardInit) return;
-    window._heGameCardInit=true;
-    var u=document.getElementById("admGamePosterUrl"); if(u&&document.activeElement!==u)u.value=c.gamePoster&&String(c.gamePoster).indexOf("data:")!==0?c.gamePoster:"";
-    var ad=document.getElementById("admGameAdEnable"); if(ad)ad.checked=c.gameAdEnabled!==false;
-    var on=document.getElementById("admGameEnable"); if(on)on.checked=c.gameEnabled!==false;
-    var prev=document.getElementById("admGamePosterPrev");
-    if(prev){ prev.innerHTML=c.gamePoster?'<img src="'+String(c.gamePoster).replace(/"/g,"&quot;")+'" style="max-width:180px;border-radius:12px;display:block;margin-top:8px">':""; }
-}
-function admGamePosterFile(input){
-    var f=input&&input.files&&input.files[0]; if(!f)return;
-    var reader=new FileReader();
-    reader.onload=function(){
-        var img=new Image();
-        img.onload=function(){
-            var max=720,sc=Math.min(1,max/Math.max(img.width,img.height));
-            var cv=document.createElement("canvas"); cv.width=Math.round(img.width*sc); cv.height=Math.round(img.height*sc);
-            cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
-            heGameCfg().gamePoster=cv.toDataURL("image/jpeg",0.82);
-            heGameRefreshCard();
-        };
-        img.src=reader.result;
+        } else {
+            host.innerHTML = `<iframe width="1" height="1" src="https://www.youtube.com/embed/${encodeURIComponent(song.ytId)}?autoplay=1&start=${startSec}&loop=1&playlist=${encodeURIComponent(song.ytId)}" allow="autoplay"></iframe>`;
+        }
+        if (endSec > startSec) {
+            heLogoYtPoll = setInterval(() => {
+                if (heLogoYtPlayer && typeof heLogoYtPlayer.getCurrentTime === "function") {
+                    try {
+                        if (heLogoYtPlayer.getCurrentTime() >= endSec) {
+                            heLogoYtPlayer.seekTo(startSec, true);
+                        }
+                    } catch (e) {}
+                }
+            }, 350);
+        }
     };
-    reader.readAsDataURL(f);
+    playViaApi();
 }
-async function admSaveGameSettings(){
-    var c=heGameCfg();
-    var u=document.getElementById("admGamePosterUrl");
-    if(u&&u.value.trim()) c.gamePoster=u.value.trim();
-    else if(u&&!u.value.trim()&&c.gamePoster&&String(c.gamePoster).indexOf("data:")!==0) c.gamePoster="";
-    var kwEl=document.getElementById("admGameKeywords"); if(kwEl)c.gameKeywords=kwEl.value.trim();
-    c.gameAdEnabled=!!(document.getElementById("admGameAdEnable")||{}).checked;
-    c.gameEnabled=!!(document.getElementById("admGameEnable")||{}).checked;
-    if(typeof logHeActivity==="function")logHeActivity("🎮 Game Settings","Game","Star Run","Poster/ad/game settings updated");
-    await saveHeLiveConfig();
-    heGameRefreshCard();
-}
-setInterval(function(){ try{ if(document.getElementById("admGameTitle")) heGameRefreshCard(); }catch(e){} },1600);
 
+function stopHeLogoSpotlightSong() {
+    if (heLogoYtPoll) { clearInterval(heLogoYtPoll); heLogoYtPoll = null; }
+    if (heLogoFbPoll) { clearInterval(heLogoFbPoll); heLogoFbPoll = null; }
+    const wave = document.getElementById("heLogoSoundWave");
+    if (wave) wave.classList.remove("active");
+    if (heLogoYtPlayer && typeof heLogoYtPlayer.stopVideo === "function") {
+        try { heLogoYtPlayer.stopVideo(); } catch (e) {}
+    } else {
+        const host = document.getElementById("heLogoYtPlayerHost");
+        if (host) host.innerHTML = "";
+    }
+    if (heLogoFbController) {
+        try { heLogoFbController.pause(); } catch (e) {}
+        heLogoFbController = null;
+    }
+    const fbHost = document.getElementById("heLogoFbPlayerHost");
+    if (fbHost) fbHost.innerHTML = "";
+}
+function closeHeLogoSpotlight() {
+    const overlay = document.getElementById("heLogoSpotlightOverlay");
+    const beamSvg = document.getElementById("heLogoBeamSvg");
+    const originCard = document.getElementById("heLogoSpotlightOriginCard");
+    const card = document.getElementById("heLogoSpotlightCard");
+    if (!overlay || !overlay.classList.contains("active") || heLogoSpotlightBusy) return;
+
+    heLogoSpotlightBusy = true;
+    if (heLogoCycleTimer) { clearInterval(heLogoCycleTimer); heLogoCycleTimer = null; }
+    stopHeLogoSpotlightSong();
+    
+    const { dx, dy } = heLogoSpotlightOrigin;
+    overlay.classList.remove("visible", "he-spot-loop-float", "he-spot-loop-pulse");
+    if (card) {
+        card.style.transition = "transform 0.56s cubic-bezier(0.22,1,0.36,1), opacity 0.42s ease";
+        card.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1)`;
+        card.style.opacity = "0";
+    }
+    if (beamSvg) {
+        beamSvg.style.transform = "scale(0.18)";
+        beamSvg.style.opacity = "0";
+    }
+    if (originCard) originCard.style.opacity = "0";
+heLogoSpotlightTimer = setTimeout(() => {
+        overlay.classList.remove("active");
+        unlockHeLogoScroll();
+        heLogoSpotlightBusy = false;
+        heLogoSpotlightTimer = null;
+        if (typeof popHeHistoryIfManual === "function") popHeHistoryIfManual();
+        if (typeof heResumeInterruptedPopup === "function") heResumeInterruptedPopup("logoSpotlight");
+    }, 600);
+}
