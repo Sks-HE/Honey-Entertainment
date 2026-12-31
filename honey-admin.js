@@ -1,7 +1,7 @@
     // ===== HONEY ENTERTAINMENT ADMIN, BILINGUAL I18N, LOCKOUT, FONTS & CLOUD SYNC ENGINE =====
 /* ===== WEBSITE VERSION — প্রতিটা নতুন update-এ শুধু এই এক জায়গা বদলালেই
    admin panel-এ Cloud Sync-এর পাশে নতুন version automatic দেখাবে ===== */
-const HE_WEBSITE_VERSION = "v3.26";
+const HE_WEBSITE_VERSION = "v3.27";
 window.HE_WEBSITE_VERSION = HE_WEBSITE_VERSION;
 function heRenderVersionPill320() {
     var sync = document.getElementById("heSyncStatusPill");
@@ -7204,7 +7204,15 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
                     '<div class="he-sched-edit325 open" style="border:none;padding:6px 0">' +
                     '<label>' + (bn ? "ইংরেজি নাম" : "English name") + '</label><input data-ff="en" value="' + esc322(f.labelEn || "") + '">' +
                     '<label>' + (bn ? "বাংলা নাম" : "Bangla name") + '</label><input data-ff="bn" value="' + esc322(f.labelBn || "") + '">' +
-                    '<label>' + (bn ? "কিওয়ার্ড" : "Keywords") + '</label><input data-ff="kw" value="' + esc322(f.keywords || "") + '"></div>' +
+                    '<label>' + (bn ? "কিওয়ার্ড" : "Keywords") + '</label><input data-ff="kw" value="' + esc322(f.keywords || "") + '">' +
+                    '<label>' + (bn ? "পজিশন (ফিল্টার বারে কোথায় থাকবে)" : "Position (where in the filter bar)") + '</label>' +
+                    '<select data-ff="pos">' + heLiveConfig.filterBar.map(function (pf, pIdx) {
+                        return '<option value="' + pIdx + '"' + (pIdx === x.i ? " selected" : "") + '>' +
+                            (bn ? "পজিশন #" : "Position #") + (pIdx + 1) + " — " + esc322(bn ? (pf.labelBn || pf.labelEn) : (pf.labelEn || pf.labelBn)) + '</option>';
+                    }).join("") + '</select>' +
+                    '<label>' + (bn ? "ছবি সিলেক্ট করুন (শিডিউল ছবিসহ)" : "Select photos (scheduled photos included)") + '</label>' +
+                    '<button type="button" class="he-sched-btn322" data-fa="photos" title="' + (bn ? "এই ফিল্টারের ছবি বেছে নিন" : "Choose photos for this filter") + '">🖼️ ' + (bn ? "ছবি সিলেক্ট" : "Select Photos") + '</button>' +
+                    '<div class="he-filt-photos327" data-filtphotos style="display:none"></div></div>' +
                     '<div class="he-sched-actions322">' +
                     '<button type="button" class="he-sched-btn322 primary" data-fa="now" title="' + (bn ? "এখনই প্রকাশ করুন" : "Publish right now") + '">🚀 ' + (bn ? "এখনই প্রকাশ" : "Publish Now") + '</button>' +
                     '<button type="button" class="he-sched-btn322" data-fa="save" title="' + (bn ? "নাম/কিওয়ার্ড সেভ করুন" : "Save name/keywords") + '">💾 ' + (bn ? "সেভ" : "Save") + '</button>' +
@@ -7223,10 +7231,23 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
                         delete f.publishAt;
                         logHeActivity("Publish Now", "Filter Bar", f.labelEn || f.id, "Scheduled filter bar published immediately");
                         await heSchedAfterChange322("✅ Filter bar published now!", "✅ ফিল্টার বার এখনই প্রকাশ হয়েছে!");
+                    } else if (act === "photos") {
+                        var pbox = row.querySelector("[data-filtphotos]");
+                        if (pbox) {
+                            var showP = pbox.style.display === "none";
+                            pbox.style.display = showP ? "block" : "none";
+                            if (showP && typeof window.heRenderFilterPhotoGrid327 === "function") window.heRenderFilterPhotoGrid327(pbox, f.id);
+                        }
                     } else if (act === "save") {
                         f.labelEn = row.querySelector('[data-ff="en"]').value.trim() || f.labelEn;
                         f.labelBn = row.querySelector('[data-ff="bn"]').value.trim() || f.labelBn;
                         f.keywords = row.querySelector('[data-ff="kw"]').value.trim();
+                        var posSel = row.querySelector('[data-ff="pos"]');
+                        var wantPos = posSel ? Number(posSel.value) : idx;
+                        if (!isNaN(wantPos) && wantPos !== idx && wantPos >= 0 && wantPos < heLiveConfig.filterBar.length) {
+                            heLiveConfig.filterBar.splice(idx, 1);
+                            heLiveConfig.filterBar.splice(wantPos, 0, f);
+                        }
                         logHeActivity("Schedule Edit", "Filter Bar", f.labelEn || f.id, "Scheduled filter bar edited — still publishes " + window.heSchedFmtDhaka322(f.publishAt) + " (Dhaka)");
                         await heSchedAfterChange322("✅ Saved — filter stays scheduled.", "✅ সেভ হয়েছে — ফিল্টার শিডিউলেই থাকবে।");
                     } else if (act === "time") {
