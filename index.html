@@ -9345,6 +9345,67 @@ body.he-mood-animating{transition:background-color 1.05s cubic-bezier(.4,0,.2,1)
 @media (prefers-reduced-motion:reduce){.he-mt-moon,.he-mt-sun,.he-mt-track::before{transition-duration:.15s}.he-mood-toggle[data-state="dark"] .he-mt-stars{animation:none}}
 
 
+
+/* ===== v3.26: 3-in-1 mood pill + EN/বাংলা pill + beautiful three-dot menu ===== */
+.he-mood3{position:relative;display:inline-flex;flex-shrink:0;padding:3px;border-radius:999px;overflow:hidden;
+ background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,.45));border:1px solid rgba(0,0,0,.14);
+ box-shadow:inset 0 2px 7px rgba(15,23,42,.18),0 4px 14px rgba(15,23,42,.14);transition:opacity .3s ease}
+.he-mood3::before{content:"";position:absolute;inset:0;opacity:0;transition:opacity .95s ease;
+ background:radial-gradient(120% 180% at 84% 50%,#1b2748 0%,#0a0f24 55%,#04060f 100%)}
+.he-mood3[data-state="dark"]::before{opacity:1}
+.he-mood3[data-state="dark"]{border-color:rgba(255,255,255,.3);box-shadow:inset 0 2px 9px rgba(0,0,0,.7),0 0 16px rgba(147,197,253,.35)}
+.he-mood3[data-state="light"]{border-color:rgba(245,158,11,.65);box-shadow:inset 0 2px 7px rgba(180,83,9,.15),0 0 18px rgba(251,191,36,.55)}
+.he-mood3-knob{position:absolute;top:3px;left:3px;width:calc((100% - 6px)/3);height:calc(100% - 6px);border-radius:999px;z-index:1;
+ background:linear-gradient(145deg,#fff7e0,#fde68a);border:1px solid rgba(217,119,6,.45);
+ box-shadow:0 3px 10px rgba(217,119,6,.35),inset 0 1px 0 #fff;
+ transition:transform .65s cubic-bezier(.65,0,.25,1)}
+.he-mood3[data-state="light"] .he-mood3-knob{transform:translateX(100%);background:linear-gradient(145deg,#fffbe6,#fde047);border-color:rgba(245,158,11,.7);box-shadow:0 0 16px 3px rgba(250,204,21,.75),0 3px 10px rgba(245,158,11,.4)}
+.he-mood3[data-state="dark"] .he-mood3-knob{transform:translateX(200%);background:linear-gradient(145deg,#1e293b,#0f172a);border-color:rgba(226,232,240,.8);box-shadow:0 0 14px 2px rgba(191,219,254,.6),inset 0 1px 0 rgba(255,255,255,.25)}
+.he-mood3-stars{position:absolute;inset:0;opacity:0;transition:opacity 1s ease .15s;pointer-events:none;z-index:1}
+.he-mood3[data-state="dark"] .he-mood3-stars{opacity:1;animation:heMtSpin 18s linear infinite}
+.he-mood3-stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;box-shadow:0 0 4px 1px rgba(191,219,254,.9)}
+.he-mood3-stars i:nth-child(1){left:8%;top:24%}.he-mood3-stars i:nth-child(2){left:22%;top:68%}
+.he-mood3-stars i:nth-child(3){left:38%;top:18%}.he-mood3-stars i:nth-child(4){left:52%;top:74%}
+.he-mood3-stars i:nth-child(5){left:64%;top:26%}.he-mood3-stars i:nth-child(6){left:78%;top:62%}
+.he-mood3-stars i:nth-child(7){left:90%;top:22%}.he-mood3-stars i:nth-child(8){left:46%;top:46%}
+.he-mood3-seg{position:relative;z-index:2;flex:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+ min-width:74px;padding:8px 10px;border:none;background:none;cursor:pointer;border-radius:999px;
+ font-size:11.5px;font-weight:800;letter-spacing:.3px;color:#475569;-webkit-tap-highlight-color:transparent;
+ transition:color .5s ease}
+.he-mood3-seg.is-active{color:#92400e}
+.he-mood3[data-state="light"] .he-mood3-seg.is-active{color:#b45309}
+.he-mood3[data-state="dark"] .he-mood3-seg{color:#94a3b8}
+.he-mood3[data-state="dark"] .he-mood3-seg.is-active{color:#e0f2fe}
+.he-mood3-ico{width:15px;height:15px;border-radius:50%;flex-shrink:0;transition:transform .65s cubic-bezier(.65,0,.25,1),opacity .6s ease}
+.he-mood3-drop{background:radial-gradient(circle at 38% 32%,#fef3c7,#f59e0b 70%,#d97706);box-shadow:0 1px 5px rgba(217,119,6,.5)}
+.he-mood3-sun{background:radial-gradient(circle at 42% 38%,#fffbe6,#fef08a 45%,#facc15 78%,#f59e0b);box-shadow:0 0 8px 2px rgba(250,204,21,.7)}
+.he-mood3-moon{background:radial-gradient(circle at 34% 34%,rgba(0,0,0,.2) 0 2px,transparent 3px),radial-gradient(circle at 38% 34%,#f8fafc,#cbd5e1 48%,#94a3b8 82%,#64748b);box-shadow:inset -2px -2px 4px rgba(15,23,42,.35)}
+.he-mood3-seg:not(.is-active) .he-mood3-ico{filter:grayscale(.75);opacity:.55;transform:scale(.88)}
+.he-mood3-seg.is-active .he-mood3-ico{transform:scale(1.18)}
+.he-lang-pill{position:relative;display:inline-flex;flex-shrink:0;padding:3px;border-radius:999px;overflow:hidden;
+ background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,.45));border:1px solid rgba(0,0,0,.14);
+ box-shadow:inset 0 2px 7px rgba(15,23,42,.16),0 4px 14px rgba(15,23,42,.12);transition:opacity .3s ease}
+body.dark-mode .he-lang-pill{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.06));border-color:rgba(255,255,255,.28)}
+.he-lang-knob{position:absolute;top:3px;left:3px;width:calc((100% - 6px)/2);height:calc(100% - 6px);border-radius:999px;z-index:1;
+ background:linear-gradient(145deg,var(--accent),#fb923c);box-shadow:0 3px 10px var(--glow-color),inset 0 1px 0 rgba(255,255,255,.5);
+ transition:transform .55s cubic-bezier(.65,0,.25,1)}
+.he-lang-pill[data-lang="BN"] .he-lang-knob{transform:translateX(100%)}
+.he-lang-seg{position:relative;z-index:2;flex:1;min-width:52px;padding:8px 12px;border:none;background:none;cursor:pointer;border-radius:999px;
+ font-size:12px;font-weight:800;letter-spacing:.3px;color:#475569;-webkit-tap-highlight-color:transparent;transition:color .45s ease}
+body.dark-mode .he-lang-seg{color:#cbd5e1}
+.he-lang-seg.is-active{color:#fff}
+/* three-dot MENU only (button untouched): smooth professional glass sheet */
+.dropdown-menu{border-radius:0 0 26px 26px;gap:10px;padding:16px 98px 18px 18px;justify-content:flex-start;
+ transition:transform .55s cubic-bezier(.22,1,.36,1),opacity .45s ease}
+.dropdown-menu .menu-h-btn{border-radius:999px}
+.dropdown-menu .menu-divider{flex-basis:100%;height:1px;margin:2px 6px;
+ background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:.35;border:none}
+.dropdown-menu .menu-h-social{border-radius:50%;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.dropdown-menu .menu-h-social:hover{transform:translateY(-3px) scale(1.08);box-shadow:0 8px 18px rgba(0,0,0,.22),0 0 12px var(--glow-color)}
+@media (max-width:560px){.he-mood3-seg{min-width:62px;padding:7px 6px;font-size:10.5px}.he-lang-seg{min-width:46px;padding:7px 8px}
+ .dropdown-menu{padding:14px 94px 16px 12px;gap:8px}}
+@media (prefers-reduced-motion:reduce){.he-mood3-knob,.he-lang-knob,.he-mood3-ico{transition-duration:.15s}.he-mood3[data-state="dark"] .he-mood3-stars{animation:none}}
+
 /* ===== v3.24: simple professional date/time dropdown picker =====
    Clean neutral surface like Facebook's schedule menu: white panel in
    Default/Light, dark grey in Dark, plain grey borders, ONE restrained
@@ -9593,8 +9654,7 @@ body.dark-mode .he-dt-cancel323:hover{background:#4e4f50}
 <!-- ===== END OFFLINE OVERLAY ===== -->
 <div class="glass-overlay"></div>
 <div class="cursor-glow" id="cursorGlow"></div>
-<div class="sound-visualizer" id="soundVisualizer">
-<div class="bar-viz"></div>
+
 <div class="bar-viz"></div>
 <div class="bar-viz"></div>
 <div class="bar-viz"></div>
@@ -9779,14 +9839,9 @@ body.dark-mode .he-dt-cancel323:hover{background:#4e4f50}
 <div class="bar"></div>
 </button>
 <div class="dropdown-menu" id="dropdown">
-    <button class="menu-h-btn honey" id="heDefaultModeBtn" onclick="heMoodDefault(event)">Default</button>
-    <button type="button" class="he-mood-toggle" id="heMoodToggle" data-state="default" aria-pressed="false" title="White Mode" onclick="heMoodCycle(event)"><span class="he-mt-track"><span class="he-mt-stars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="he-mt-sun"></span><span class="he-mt-moon"></span></span></button>
+    <div class="he-mood3" data-state="default" role="group" title="White Mode"><span class="he-mood3-knob"></span><span class="he-mood3-stars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><button type="button" class="he-mood3-seg" data-mood="honey" onclick="heMoodSeg(event,'honey')"><span class="he-mood3-ico he-mood3-drop"></span><span class="he-mood3-lbl">Default</span></button><button type="button" class="he-mood3-seg" data-mood="light" onclick="heMoodSeg(event,'light')"><span class="he-mood3-ico he-mood3-sun"></span><span class="he-mood3-lbl">White</span></button><button type="button" class="he-mood3-seg" data-mood="dark" onclick="heMoodSeg(event,'dark')"><span class="he-mood3-ico he-mood3-moon"></span><span class="he-mood3-lbl">Dark</span></button></div>
    
-    <button class="menu-h-btn" id="soundToggleItem" onclick="toggleSound(); event.stopPropagation()">
-        <span id="soundToggleLabel">🔇</span>
-    </button>
-   
-    <button class="menu-h-btn" onclick="toggleLang()" id="langBtn">EN 🇬🇧</button>
+    <div class="he-lang-pill" data-lang="EN" role="group" title="Language / ভাষা"><span class="he-lang-knob"></span><button type="button" class="he-lang-seg" data-lang="EN" onclick="heLangSeg(event,'EN')">EN</button><button type="button" class="he-lang-seg" data-lang="BN" onclick="heLangSeg(event,'BN')">বাংলা</button></div>
     <button class="menu-h-btn" id="heAdminLockBtn" onclick="openHePinModal(); event.stopPropagation()" title="Admin Access">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
     </button>
@@ -10457,7 +10512,7 @@ function openVideoFeed(indexOrId) {
     }
 
     loadFeedVideo(currentFeedIndex);
-    if (typeof SOUNDS !== 'undefined') SOUNDS.imageOpen();
+    
 }
 
 function openCurrentVideoInFB() {
@@ -10484,7 +10539,7 @@ function closeVideoFeed() {
     document.body.style.overflow = '';
 startFeedAutoScroll();
     if (typeof heResumeInterruptedPopup === 'function') heResumeInterruptedPopup('feedReels');
-    if (typeof SOUNDS !== 'undefined') SOUNDS.imageClose();
+    
 }
 let isFeedNavigating = false;
 function navigateFeedVideo(direction) {
@@ -10495,7 +10550,7 @@ function navigateFeedVideo(direction) {
     if (newIndex < 0) newIndex = originalFeedData.length - 1;
     if (newIndex >= originalFeedData.length) newIndex = 0;
 
-    if (typeof SOUNDS !== 'undefined') SOUNDS.navigate();
+    
 
     const container = document.getElementById('videoFeedIframeContainer');
     if (container) {
@@ -11115,7 +11170,7 @@ function toggleYtPlayPause() {
             }
         } catch (e) {}
         updatePlayPauseUI();
-        if (typeof SOUNDS !== 'undefined') SOUNDS.click();
+        
         return;
     }
     if (!ytPlayer || typeof ytPlayer.getPlayerState !== 'function') return;
@@ -11128,7 +11183,7 @@ function toggleYtPlayPause() {
         isYtPlaying = true;
     }
     updatePlayPauseUI();
-    if (typeof SOUNDS !== 'undefined') SOUNDS.click();
+    
 }
 function updatePlayPauseUI() {
     const label = document.getElementById('playPauseValue');
@@ -11251,179 +11306,12 @@ dragTitle: 'সরাতে টেনে নিন',
 menuFbGroup: 'ফেসবুক গ্রুপ',menuOwnerProfile: 'Owner Profile',menuYoutube: 'ইউটিউব চ্যানেল',menuFbPage: 'ফেসবুক পেজ',menuTiktok: 'Tiktok',menuInstagram: 'Instagram',
 }
 };
-let audioCtx = null;
-let soundEnabled = false;
-let masterGain = null;
-let convolverNode = null;
-let compressorNode = null;
-let reverbGain = null;
-let dryGain = null;
-function initAudio() {
-if (audioCtx) return;
-try {
-audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-compressorNode = audioCtx.createDynamicsCompressor();
-compressorNode.threshold.value = -12;
-compressorNode.knee.value = 6;
-compressorNode.ratio.value = 4;
-compressorNode.attack.value = 0.003;
-compressorNode.release.value = 0.15;
-compressorNode.connect(audioCtx.destination);
-masterGain = audioCtx.createGain();
-masterGain.gain.value = 0.65;
-dryGain = audioCtx.createGain();
-dryGain.gain.value = 0.85;
-masterGain.connect(dryGain);
-dryGain.connect(compressorNode);
-reverbGain = audioCtx.createGain();
-reverbGain.gain.value = 0.15;
-masterGain.connect(reverbGain);
-createReverb();
-} catch (e) { console.warn('Audio not supported'); }
-}
-function createReverb() {
-if (!audioCtx) return;
-const sampleRate = audioCtx.sampleRate;
-const length = sampleRate * 1.2;
-const impulse = audioCtx.createBuffer(2, length, sampleRate);
-for (let channel = 0; channel < 2; channel++) {
-const channelData = impulse.getChannelData(channel);
-for (let i = 0; i < length; i++) {
-const decay = Math.exp(-i / (sampleRate * 0.3));
-channelData[i] = (Math.random() * 2 - 1) * decay;
-}
-}
-convolverNode = audioCtx.createConvolver();
-convolverNode.buffer = impulse;
-reverbGain.connect(convolverNode);
-convolverNode.connect(compressorNode);
-}
-function resumeAudio() {
-if (audioCtx && audioCtx.state === 'suspended') { audioCtx.resume(); }
-}
-['click', 'touchstart', 'keydown'].forEach(evt => {
-document.addEventListener(evt, () => {
-if (soundEnabled) { initAudio(); resumeAudio(); }
-}, { once: false, passive: true });
-});
-function playTone({ freq = 440, type = 'sine', duration = 0.15, volume = 0.5, attack = 0.005, release = 0.15, freqEnd = null, harmonics = [], pan = 0, detune = 0 }) {
-if (!soundEnabled || !audioCtx) return;
-const now = audioCtx.currentTime;
-const osc = audioCtx.createOscillator();
-osc.type = type;
-osc.frequency.setValueAtTime(freq, now);
-osc.detune.value = detune;
-if (freqEnd !== null) { osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration); }
-const gain = audioCtx.createGain();
-gain.gain.setValueAtTime(0, now);
-gain.gain.linearRampToValueAtTime(volume, now + attack);
-gain.gain.setValueAtTime(volume * 0.8, now + attack + 0.01);
-gain.gain.exponentialRampToValueAtTime(0.001, now + duration + release);
-osc.connect(gain);
-gain.connect(masterGain);
-osc.start(now);
-osc.stop(now + duration + release + 0.1);
-harmonics.forEach((h, idx) => {
-const hOsc = audioCtx.createOscillator();
-const hGain = audioCtx.createGain();
-hOsc.type = h.type || 'sine';
-hOsc.frequency.setValueAtTime(freq * (h.ratio || (idx + 2)), now);
-if (freqEnd !== null) { hOsc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd * (h.ratio || (idx + 2))), now + duration); }
-hGain.gain.setValueAtTime(0, now);
-hGain.gain.linearRampToValueAtTime(volume * (h.volume || 0.15), now + attack);
-hGain.gain.exponentialRampToValueAtTime(0.001, now + duration + release * 0.7);
-hOsc.connect(hGain);
-hGain.connect(masterGain);
-hOsc.start(now);
-hOsc.stop(now + duration + release + 0.1);
-});
-}
-function playChord({ freqs = [440, 554, 659], type = 'sine', duration = 0.4, volume = 0.3, stagger = 25 }) {
-if (!soundEnabled || !audioCtx) return;
-freqs.forEach((f, i) => {
-setTimeout(() => {
-playTone({ freq: f, type, duration, volume: volume * 0.7, attack: 0.01, release: duration * 0.6, harmonics: [{ ratio: 2, volume: 0.08, type: 'sine' }] });
-}, i * stagger);
-});
-}
-function playNoise({ duration = 0.04, volume = 0.15, filterFreq = 3000, filterType = 'highpass' }) {
-if (!soundEnabled || !audioCtx) return;
-const now = audioCtx.currentTime;
-const bufferSize = audioCtx.sampleRate * duration;
-const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-const data = buffer.getChannelData(0);
-for (let i = 0; i < bufferSize; i++) { data[i] = Math.random() * 2 - 1; }
-const source = audioCtx.createBufferSource();
-source.buffer = buffer;
-const filter = audioCtx.createBiquadFilter();
-filter.type = filterType;
-filter.frequency.value = filterFreq;
-filter.Q.value = 1;
-const gain = audioCtx.createGain();
-gain.gain.setValueAtTime(volume, now);
-gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-source.connect(filter);
-filter.connect(gain);
-gain.connect(masterGain);
-source.start(now);
-}
-const SOUNDS = {
-click: () => { playNoise({ duration: 0.03, volume: 0.2, filterFreq: 4000 }); playTone({ freq: 1200, type: 'sine', duration: 0.04, volume: 0.35, freqEnd: 800, attack: 0.002, release: 0.03 }); },
-hover: () => { playTone({ freq: 1800, type: 'sine', duration: 0.025, volume: 0.12, attack: 0.001, release: 0.02 }); },
-menuOpen: () => { playChord({ freqs: [523.25, 659.25, 783.99, 1046.5], type: 'sine', duration: 0.3, volume: 0.25, stagger: 30 }); playTone({ freq: 1568, type: 'triangle', duration: 0.15, volume: 0.1, attack: 0.01, release: 0.1 }); },
-menuClose: () => { playTone({ freq: 784, type: 'sine', duration: 0.12, volume: 0.3, freqEnd: 392, attack: 0.005, release: 0.08 }); playTone({ freq: 523, type: 'triangle', duration: 0.1, volume: 0.15, freqEnd: 262, attack: 0.005, release: 0.06 }); },
-modeChange: () => { playTone({ freq: 392, type: 'sine', duration: 0.12, volume: 0.4, freqEnd: 784, attack: 0.005, release: 0.08, harmonics: [{ ratio: 1.5, volume: 0.1 }] }); setTimeout(() => { playTone({ freq: 784, type: 'sine', duration: 0.18, volume: 0.35, freqEnd: 1047, attack: 0.005, release: 0.12, harmonics: [{ ratio: 2, volume: 0.08 }] }); }, 90); setTimeout(() => { playTone({ freq: 1047, type: 'triangle', duration: 0.2, volume: 0.2, attack: 0.01, release: 0.15 }); }, 180); },
-imageOpen: () => { playTone({ freq: 220, type: 'sine', duration: 0.3, volume: 0.35, freqEnd: 440, attack: 0.01, release: 0.2, harmonics: [{ ratio: 1.5, volume: 0.12 }, { ratio: 2, volume: 0.08 }] }); setTimeout(() => { playTone({ freq: 440, type: 'triangle', duration: 0.25, volume: 0.25, freqEnd: 880, attack: 0.008, release: 0.15, harmonics: [{ ratio: 2, volume: 0.06 }] }); }, 100); setTimeout(() => { playTone({ freq: 660, type: 'sine', duration: 0.2, volume: 0.18, attack: 0.005, release: 0.12 }); }, 180); },
-imageClose: () => { playTone({ freq: 880, type: 'sine', duration: 0.2, volume: 0.3, freqEnd: 220, attack: 0.005, release: 0.15, harmonics: [{ ratio: 0.5, volume: 0.1 }] }); playNoise({ duration: 0.06, volume: 0.08, filterFreq: 2000 }); },
-navigate: () => { playTone({ freq: 660, type: 'sine', duration: 0.08, volume: 0.4, freqEnd: 990, attack: 0.003, release: 0.05, harmonics: [{ ratio: 2, volume: 0.1 }] }); playNoise({ duration: 0.02, volume: 0.1, filterFreq: 5000 }); },
-caption: () => { playTone({ freq: 1047, type: 'sine', duration: 0.06, volume: 0.3, attack: 0.002, release: 0.04 }); playTone({ freq: 1319, type: 'sine', duration: 0.06, volume: 0.2, attack: 0.002, release: 0.04 }); },
-success: () => { const notes = [523.25, 659.25, 783.99, 1046.5]; notes.forEach((freq, i) => { setTimeout(() => { playTone({ freq, type: 'sine', duration: 0.2 - (i * 0.02), volume: 0.35, attack: 0.005, release: 0.15, harmonics: [{ ratio: 2, volume: 0.08 }] }); }, i * 80); }); setTimeout(() => { playTone({ freq: 1568, type: 'triangle', duration: 0.3, volume: 0.15, attack: 0.01, release: 0.25 }); }, 350); },
-toggle: () => { playTone({ freq: 1200, type: 'square', duration: 0.04, volume: 0.2, freqEnd: 1600, attack: 0.002, release: 0.03 }); setTimeout(() => { playTone({ freq: 1600, type: 'square', duration: 0.04, volume: 0.15, freqEnd: 2000, attack: 0.002, release: 0.03 }); }, 50); },
-thankYou: () => { playChord({ freqs: [523.25, 659.25, 783.99, 1046.5, 1318.5], type: 'sine', duration: 0.6, volume: 0.2, stagger: 40 }); setTimeout(() => { playTone({ freq: 2093, type: 'sine', duration: 0.3, volume: 0.12, attack: 0.01, release: 0.25 }); }, 250); setTimeout(() => { playTone({ freq: 2637, type: 'triangle', duration: 0.25, volume: 0.08, attack: 0.01, release: 0.2 }); }, 350); },
-download: () => { playTone({ freq: 880, type: 'sine', duration: 0.08, volume: 0.35, freqEnd: 440, attack: 0.003, release: 0.05 }); setTimeout(() => { playTone({ freq: 440, type: 'sine', duration: 0.15, volume: 0.3, freqEnd: 330, attack: 0.005, release: 0.1, harmonics: [{ ratio: 1.5, volume: 0.08 }] }); }, 80); },
-langSwitch: () => { playTone({ freq: 880, type: 'triangle', duration: 0.07, volume: 0.3, attack: 0.003, release: 0.04 }); setTimeout(() => { playTone({ freq: 1100, type: 'triangle', duration: 0.08, volume: 0.25, attack: 0.003, release: 0.05 }); }, 50); setTimeout(() => { playTone({ freq: 1320, type: 'sine', duration: 0.1, volume: 0.2, attack: 0.005, release: 0.08 }); }, 100); },
-scrollTop: () => { playTone({ freq: 440, type: 'sine', duration: 0.1, volume: 0.3, freqEnd: 880, attack: 0.003, release: 0.08, harmonics: [{ ratio: 2, volume: 0.08 }] }); setTimeout(() => { playTone({ freq: 880, type: 'triangle', duration: 0.12, volume: 0.2, attack: 0.005, release: 0.1 }); }, 80); },
-zoomIn: () => { playTone({ freq: 800, type: 'sine', duration: 0.08, volume: 0.25, freqEnd: 1600, attack: 0.003, release: 0.05, harmonics: [{ ratio: 2, volume: 0.08 }] }); },
-zoomOut: () => { playTone({ freq: 1600, type: 'sine', duration: 0.08, volume: 0.25, freqEnd: 800, attack: 0.003, release: 0.05, harmonics: [{ ratio: 0.5, volume: 0.08 }] }); }
-};
-function toggleSound() {
-soundEnabled = !soundEnabled;
-const item = document.getElementById('soundToggleItem');
-const label = document.getElementById('soundToggleLabel');
-const visualizer = document.getElementById('soundVisualizer');
-const t = translations[currentLang];
-if (soundEnabled) { item.classList.add('sound-on'); label.innerText = t.soundOn; visualizer.classList.add('active'); initAudio(); resumeAudio(); setTimeout(() => SOUNDS.toggle(), 50); }
-else { item.classList.remove('sound-on'); label.innerText = t.soundOff; visualizer.classList.remove('active'); }
-try { localStorage.setItem('honeySound', soundEnabled ? '1' : '0'); } catch(e) {}
-event.stopPropagation();
-}
-try {
-const saved = localStorage.getItem('honeySound');
-if (saved === '1') {
-soundEnabled = true;
-setTimeout(() => {
-const item = document.getElementById('soundToggleItem');
-const label = document.getElementById('soundToggleLabel');
-const visualizer = document.getElementById('soundVisualizer');
-if (item) item.classList.add('sound-on');
-if (label) label.innerText = translations[currentLang].soundOn;
-if (visualizer) visualizer.classList.add('active');
-}, 0);
-} else {
-soundEnabled = false;
-setTimeout(() => {
-const item = document.getElementById('soundToggleItem');
-const label = document.getElementById('soundToggleLabel');
-if (item) item.classList.remove('sound-on');
-if (label) label.innerText = translations[currentLang].soundOff;
-}, 0);
-}
-} catch(e) { soundEnabled = false; }
+/* v3.26: UI click/tap sounds and the sound button removed (স্যারের নির্দেশ). Video/song/New Year content sounds untouched. */
 function toggleCaption(element, event) {
 event.stopPropagation();
 const isActive = element.classList.contains('caption-active');
 document.querySelectorAll('.post-caption').forEach(cap => cap.classList.remove('caption-active'));
-if (!isActive) { element.classList.add('caption-active'); SOUNDS.caption(); }
+if (!isActive) { element.classList.add('caption-active');  }
 }
 function resetAllCaptions(event) {
 if (!event.target.closest('.post-caption')) {
@@ -11455,7 +11343,7 @@ navigator.clipboard.writeText(url).then(() => {
 if (typeof showToast === 'function') {
 showToast(shareMsg + '\n' + url, 3000);
 }
-if (typeof SOUNDS !== 'undefined' && SOUNDS.success) SOUNDS.success();
+
 }).catch(() => {
 fallbackCopy(url, shareMsg);
 });
@@ -11478,7 +11366,7 @@ document.execCommand('copy');
 if (typeof showToast === 'function') {
 showToast(msg + '\n' + text, 3000);
 }
-if (typeof SOUNDS !== 'undefined' && SOUNDS.success) SOUNDS.success();
+
 } catch (err) {
 if (typeof showToast === 'function') {
 showToast(currentLang === 'BN' ? '❌ কপি ব্যর্থ' : '❌ Copy failed', 2500);
@@ -11507,9 +11395,6 @@ document.body.style.overflow = 'hidden';
 isOfflineOverlayShown = true;
 updateOfflineText();
 // সাউন্ড প্লে করা (যদি সাউন্ড অন থাকে)
-if (typeof SOUNDS !== 'undefined' && SOUNDS.imageClose) {
-try { SOUNDS.imageClose(); } catch(e) {}
-}
 }
 
 function hideOfflineOverlay() {
@@ -11519,9 +11404,6 @@ overlay.classList.remove('active');
 document.body.style.overflow = '';
 isOfflineOverlayShown = false;
 // সাউন্ড প্লে করা
-if (typeof SOUNDS !== 'undefined' && SOUNDS.success) {
-try { SOUNDS.success(); } catch(e) {}
-}
 }
 
 function checkOnlineStatus() {
@@ -11583,12 +11465,10 @@ function toggleMenu() {
     menuBtn.classList.toggle('active');
    
     if (!isOpen) {
-        SOUNDS.menuOpen();
         resetMenuTimer();
         dropdown.onmousemove = resetMenuTimer;
         dropdown.ontouchstart = resetMenuTimer;
     } else {
-        SOUNDS.menuClose();
         clearTimeout(menuAutoCloseTimer);
         dropdown.onmousemove = null;
         dropdown.ontouchstart = null;
@@ -11613,19 +11493,42 @@ function heCurrentMood() {
 function heSyncMoodToggle() {
     var mode = heCurrentMood();
     var state = mode === 'dark' ? 'dark' : (mode === 'light' ? 'light' : 'default');
-    document.querySelectorAll('.he-mood-toggle').forEach(function (btn) {
-        btn.setAttribute('data-state', state);
-        btn.setAttribute('aria-pressed', state === 'default' ? 'false' : 'true');
-    });
-    var defBtn = document.getElementById('heDefaultModeBtn');
-    if (defBtn) defBtn.classList.toggle('he-mood-current', state === 'default');
     var bn = (typeof currentLang !== 'undefined' && currentLang === 'BN');
+    var labels = bn ? { honey: 'ডিফল্ট', light: 'হোয়াইট', dark: 'ডার্ক' } : { honey: 'Default', light: 'White', dark: 'Dark' };
     var tip = state === 'light'
         ? (bn ? 'হোয়াইট মোড — ডার্ক মোডের জন্য চাপ দিন' : 'White Mode — tap for Dark Mode')
         : (state === 'dark'
             ? (bn ? 'ডার্ক মোড — ডিফল্ট মোডের জন্য চাপ দিন' : 'Dark Mode — tap for Default Mode')
-            : (bn ? 'হোয়াইট মোডের জন্য চাপ দিন' : 'Tap for White Mode'));
-    document.querySelectorAll('.he-mood-toggle').forEach(function (btn) { btn.setAttribute('title', tip); });
+            : (bn ? 'ডিফল্ট মোড — হোয়াইট মোডের জন্য চাপ দিন' : 'Default Mode — tap for White Mode'));
+    document.querySelectorAll('.he-mood3').forEach(function (pill) {
+        pill.setAttribute('data-state', state);
+        pill.setAttribute('title', tip);
+        pill.querySelectorAll('.he-mood3-seg').forEach(function (seg) {
+            var m = seg.getAttribute('data-mood');
+            seg.classList.toggle('is-active', m === mode);
+            var lbl = seg.querySelector('.he-mood3-lbl');
+            if (lbl) lbl.textContent = labels[m];
+            seg.setAttribute('title', labels[m] + (bn ? ' মোড' : ' Mode'));
+        });
+    });
+}
+function heSyncLangPill326() {
+    var lang = (typeof currentLang !== 'undefined' && currentLang === 'BN') ? 'BN' : 'EN';
+    document.querySelectorAll('.he-lang-pill').forEach(function (pill) {
+        pill.setAttribute('data-lang', lang);
+        pill.querySelectorAll('.he-lang-seg').forEach(function (seg) {
+            seg.classList.toggle('is-active', seg.getAttribute('data-lang') === lang);
+        });
+    });
+}
+function heLangSeg(event, lang) {
+    if (event) event.stopPropagation();
+    if (typeof resetMenuTimer === 'function') resetMenuTimer();
+    if (typeof resetHeAdmSettingsTimer === 'function') { try { resetHeAdmSettingsTimer(); } catch (e) {} }
+    if ((typeof currentLang !== 'undefined' ? currentLang : 'EN') === lang) return;
+    window.heSkipNextMenuToggle = true;
+    if (typeof toggleLang === 'function') toggleLang();
+    heSyncLangPill326();
 }
 function heApplyMood(mode) {
     document.body.classList.add('he-mood-animating');
@@ -11636,36 +11539,42 @@ function heApplyMood(mode) {
     heSyncMoodToggle();
     setTimeout(function () { document.body.classList.remove('he-mood-animating'); }, 1150);
 }
-/* v3.21: Default -> White -> Dark -> Default. No sound, menu stays open
-   so the moon/sun animation and background change are visible. */
-function heMoodCycle(event) {
-    if (event) event.stopPropagation();
-    if (typeof resetMenuTimer === 'function') resetMenuTimer();
-    var cur = heCurrentMood();
-    var next = cur === 'honey' ? 'light' : (cur === 'light' ? 'dark' : 'honey');
-    document.querySelectorAll('.he-mood-toggle').forEach(function (btn) {
-        btn.classList.remove('he-mt-burst');
-        void btn.offsetWidth;
-        btn.classList.add('he-mt-burst');
-        setTimeout(function () { btn.classList.remove('he-mt-burst'); }, 950);
-    });
+/* v3.26: unique 3-in-1 mood pill — Default | White (sun) | Dark (moon).
+   Tap a segment to jump straight there; tap the active segment to cycle
+   Default -> White -> Dark -> Default. No sound, menu stays open. */
+function heMoodGo326(next) {
     var veil = document.getElementById('heMoodVeil');
     if (!veil) { veil = document.createElement('div'); veil.id = 'heMoodVeil'; document.body.appendChild(veil); }
     veil.style.background = next === 'dark' ? '#05070f' : (next === 'light' ? '#ffffff' : '#fdf2f2');
     veil.style.opacity = '0.55';
     setTimeout(function () { veil.style.opacity = '0'; }, 420);
     heApplyMood(next);
+    if (typeof syncHeAdmQuickControls === 'function') { try { syncHeAdmQuickControls(); } catch (e) {} }
+}
+function heMoodSeg(event, mode) {
+    if (event) event.stopPropagation();
+    if (typeof resetMenuTimer === 'function') resetMenuTimer();
+    if (typeof resetHeAdmSettingsTimer === 'function') { try { resetHeAdmSettingsTimer(); } catch (e) {} }
+    var cur = heCurrentMood();
+    var next = (mode === cur) ? (cur === 'honey' ? 'light' : (cur === 'light' ? 'dark' : 'honey')) : mode;
+    heMoodGo326(next);
+}
+function heMoodCycle(event) {
+    if (event) event.stopPropagation();
+    if (typeof resetMenuTimer === 'function') resetMenuTimer();
+    var cur = heCurrentMood();
+    heMoodGo326(cur === 'honey' ? 'light' : (cur === 'light' ? 'dark' : 'honey'));
 }
 function heMoodDefault(event) {
     if (event) event.stopPropagation();
     if (typeof resetMenuTimer === 'function') resetMenuTimer();
-    heApplyMood('honey');
+    heMoodGo326('honey');
 }
 function setMode(mode) {
     heApplyMood(mode);
     toggleMenu();
 }
-document.addEventListener('DOMContentLoaded', heSyncMoodToggle);
+document.addEventListener('DOMContentLoaded', function () { heSyncMoodToggle(); heSyncLangPill326(); });
 // ===== WELCOME PAGE VIDEO GRID SYSTEM (YOUTUBE UNLISTED) =====
 // ✅ ১ লাইন = ১ ভিডিও। যত খুশি লাইন যোগ করুন।
 // YouTube Video ID কোথায় পাবেন?
@@ -12332,7 +12241,7 @@ function openWelcomeVideoModal(index) {
         if (typeof heFbSandboxRawEmbed === 'function') heFbSandboxRawEmbed(slot);
         const cbEl = document.getElementById('welcomeProCenterPlayBtn'); if (cbEl) cbEl.style.display = 'none';
     }
-    if (typeof SOUNDS !== 'undefined' && SOUNDS.imageOpen) SOUNDS.imageOpen();
+    
 }
 
 function closeWelcomeVideoModal() {
@@ -12367,7 +12276,7 @@ function closeWelcomeVideoModal() {
     document.body.style.overflow = '';
 
     if (typeof heResumeInterruptedPopup === 'function') heResumeInterruptedPopup('welcomeModal');
-    if (typeof SOUNDS !== 'undefined' && SOUNDS.imageClose) SOUNDS.imageClose();
+    
 }
 function toggleWelcomeVideoPopup() {
     const modal = document.getElementById('welcomeVideoModal');
@@ -12413,7 +12322,7 @@ const wIframe = document.querySelector('#welcomeIframeHolder iframe');
         }, 120);
     }
     updateWelcomeModalTooltips();
-    if (typeof SOUNDS !== 'undefined' && SOUNDS.click) SOUNDS.click();
+    
 }
 function toggleWelcomeVideoFullscreen() {
     const modal = document.getElementById('welcomeVideoModal');
@@ -12446,7 +12355,7 @@ function toggleWelcomeVideoFullscreen() {
             try { wIframe.contentWindow.postMessage('{"event":"command","func":"playVideo","args":""}', '*'); } catch(e) {}
         }, 150);
     }
-    if (typeof SOUNDS !== 'undefined' && SOUNDS.click) SOUNDS.click();
+    
 }
 document.addEventListener('fullscreenchange', () => {
     if (!document.fullscreenElement) {
@@ -12599,9 +12508,6 @@ function showWelcomePage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
    
     // সাউন্ড প্লে করুন
-    if (typeof SOUNDS !== 'undefined' && SOUNDS.imageOpen) {
-        SOUNDS.imageOpen();
-    }
 }
 function showMainPage() {
     const mainContent = document.getElementById('mainContent');
@@ -12627,9 +12533,6 @@ function showMainPage() {
     }
    
     // সাউন্ড প্লে করুন
-    if (typeof SOUNDS !== 'undefined' && SOUNDS.imageClose) {
-        SOUNDS.imageClose();
-    }
 }
 // ===== END WELCOME PAGE NAVIGATION =====
 function toggleLang() {
@@ -12658,8 +12561,7 @@ function toggleLang() {
     setHtml('collTxt', `<span>▶</span> ${t.coll}`);
     setTxt('joinBtnText', t.join);
     setTxt('watchBtnText', t.watchNow);
-    setTxt('langBtn', t.lang);
-    setTxt('heDefaultModeBtn', currentLang === 'BN' ? 'ডিফল্ট' : 'Default');
+    if (typeof heSyncLangPill326 === 'function') heSyncLangPill326();
     if (typeof heSyncMoodToggle === 'function') heSyncMoodToggle();
     setTxt('thankYouTxt', t.thanks);
     setTxt('photoDetailsHeaderText', t.photoDetails);
@@ -12683,10 +12585,8 @@ function toggleLang() {
     const noResultSubtitleEl = document.getElementById('noResultSubtitle');
     if (noResultTitleEl) noResultTitleEl.textContent = currentLang === 'BN' ? 'পাওয়া যায়নি' : 'No Found';
     if (noResultSubtitleEl) noResultSubtitleEl.textContent = currentLang === 'BN' ? 'অন্য কিছু দিয়ে চেষ্টা করুন' : 'Try searching with something else';
-    const soundLabel = document.getElementById('soundToggleLabel');
-    if (soundLabel) soundLabel.innerText = soundEnabled ? t.soundOn : t.soundOff;
     if (typeof updateSearchPlaceholder === 'function') updateSearchPlaceholder();
-    if (typeof SOUNDS !== 'undefined' && SOUNDS.langSwitch) SOUNDS.langSwitch();
+    
     if (window.heSkipNextMenuToggle) {
         window.heSkipNextMenuToggle = false;
     } else if (typeof toggleMenu === 'function') {
@@ -13029,9 +12929,7 @@ fullImgElement.addEventListener('touchmove', function(e) {
         const now = Date.now();
         if (now - lastZoomSoundTime > 200) {
             if (currentZoom > prevZoom && currentZoom < ZOOM_MAX) {
-                SOUNDS.zoomIn();
             } else if (currentZoom < prevZoom && currentZoom > ZOOM_MIN) {
-                SOUNDS.zoomOut();
             }
             lastZoomSoundTime = now;
         }
@@ -13113,7 +13011,6 @@ hePreloadAdjacentGalleryImages(index);
 loadAndPlayYt(index);
 document.body.style.overflow = 'hidden';
 document.body.classList.add('fullscreen-active');
-SOUNDS.imageOpen();
 startSwipeHintTimer();
 
 // Start zoom hint cycle for this image
@@ -13135,7 +13032,6 @@ resetZoomLevel();
 resetZoomHintCycle();
 
 if (typeof heResumeInterruptedPopup === 'function') heResumeInterruptedPopup('fullPhoto');
-SOUNDS.imageClose();
 resetSwipeHintTimers();
 }
 function handleOverlayClick(event) {
@@ -13175,7 +13071,6 @@ loadAndPlayYt(currentGalleryIndex);
 animateCaption(item.cap);
 updatePhotoDetails(item);
 closePhotoMenu();
-SOUNDS.navigate();
 startSwipeHintTimer();
 
 // Start zoom hint cycle for new image
@@ -13288,7 +13183,6 @@ async function downloadImg() {
     }
     fileName = `${fileName}_${Date.now()}.jpg`;
    
-    SOUNDS.download();
     showDownloadProgress(t.loading || 'Downloading...', 10);
 
     try {
@@ -13311,7 +13205,7 @@ const blob = await response.blob();
         showDownloadProgress('✓ Download Complete!', 100);
         setTimeout(() => hideDownloadProgress(), 2500);
         setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
-        setTimeout(() => SOUNDS.success(), 300);
+        
        
     } catch (error) {
 console.error('Download failed:', error);
@@ -13384,7 +13278,6 @@ menu.classList.add('active');
 backdrop.classList.add('active');
 const items = menu.querySelectorAll('.detail-item');
 items.forEach(item => { item.style.animation = 'none'; item.offsetHeight; item.style.animation = ''; });
-SOUNDS.menuOpen();
 }
 }
 function closePhotoMenu() {
@@ -13393,7 +13286,6 @@ const backdrop = document.getElementById('menuBackdrop');
 if (menu.classList.contains('active') && !menu.classList.contains('closing')) {
 menu.classList.add('closing');
 backdrop.classList.remove('active');
-SOUNDS.menuClose();
 setTimeout(() => { menu.classList.remove('active', 'closing'); }, 300);
 }
 }
@@ -13460,7 +13352,6 @@ if (document.getElementById('fullscreenOverlay').style.display === 'flex') {
 if (e.key === 'ArrowLeft') { e.preventDefault(); navigateImage(-1); }
 if (e.key === 'ArrowRight') { e.preventDefault(); navigateImage(1); }
 if (e.key === 'Escape') { closeFull(); }
-if (e.key === 'm' || e.key === 'M') { toggleSound(); }
 // + / - keys for zoom
 if (e.key === '+' || e.key === '=') {
     e.preventDefault();
@@ -13504,7 +13395,6 @@ function createBubbles() {
 }
 setInterval(createBubbles, window.innerWidth <= 768 ? 9000 : 6000); createBubbles();
 function triggerEffect(e) {
-SOUNDS.thankYou();
 const colors = ['#f472b6', '#fb923c', '#d97706', '#ffffff'];
 for (let i = 0; i < 30; i++) {
 const p = document.createElement('div');
@@ -13559,7 +13449,7 @@ if (!ticking) { requestAnimationFrame(updateBackToTopButton); ticking = true; }
 }, { passive: true });
 backToTopBtn.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (typeof SOUNDS !== 'undefined' && SOUNDS.scrollTop) SOUNDS.scrollTop();
+    
     window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 function initScrollReveal() {
@@ -13783,7 +13673,7 @@ if (query && isSpecialSearch(query)) {
     resultInfo.innerHTML = specialText;
 
     // সাউন্ড প্লে করো
-    if (typeof SOUNDS !== 'undefined' && SOUNDS.success) SOUNDS.success();
+    
 
     return;
 } else {
@@ -13946,7 +13836,7 @@ searchTimeout = setTimeout(performSearch, 300);
 searchBtn.addEventListener('click', () => {
 performSearch();
 searchInput.blur();
-if (typeof SOUNDS !== 'undefined' && SOUNDS.click) SOUNDS.click();
+
 });
 // Clear button click
 searchClearBtn.addEventListener('click', () => {
@@ -13954,14 +13844,14 @@ searchInput.value = '';
 currentSearchQuery = '';
 performSearch();
 searchInput.focus();
-if (typeof SOUNDS !== 'undefined' && SOUNDS.click) SOUNDS.click();
+
 });
 // Enter key press
 searchInput.addEventListener('keypress', (e) => {
 if (e.key === 'Enter') {
 performSearch();
 searchInput.blur();
-if (typeof SOUNDS !== 'undefined' && SOUNDS.click) SOUNDS.click();
+
 }
 });
 // Update search placeholder based on language
@@ -14004,7 +13894,7 @@ function applyFilter(filterType, btnElement) {
    
     document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
     btnElement.classList.add('active');
-    if (typeof SOUNDS !== 'undefined' && SOUNDS.click) SOUNDS.click();
+    
    
     const grid = document.getElementById('galleryGrid') || document.querySelector('.collection-grid');
     const items = document.querySelectorAll('.gallery-item-wrapper');
@@ -14082,29 +13972,19 @@ document.addEventListener('DOMContentLoaded', () => {
         renderWelcomeVideoGrid();
     }
 document.querySelectorAll('.btn-premium').forEach(btn => {
-btn.addEventListener('mouseenter', () => SOUNDS.hover());
-btn.addEventListener('click', () => SOUNDS.click());
 });
 document.querySelectorAll('.social-box').forEach(box => {
-box.addEventListener('mouseenter', () => SOUNDS.hover());
 });
 document.querySelectorAll('.collection-card').forEach(card => {
-card.addEventListener('mouseenter', () => SOUNDS.hover());
 });
 document.querySelectorAll('.menu-item').forEach(item => {
-item.addEventListener('mouseenter', () => SOUNDS.hover());
 });
 document.querySelectorAll('.nav-btn, .close-btn, .three-dot-btn').forEach(btn => {
-btn.addEventListener('mouseenter', () => SOUNDS.hover());
 });
 document.querySelectorAll('.filter-btn').forEach(btn => {
-btn.addEventListener('mouseenter', () => SOUNDS.hover());
 });
 const thankYouBar = document.getElementById('thankYouBar');
-if (thankYouBar) { thankYouBar.addEventListener('mouseenter', () => SOUNDS.hover()); }
 const logo = document.querySelector('.custom-logo-placeholder');
-if (logo) { logo.addEventListener('mouseenter', () => SOUNDS.hover()); }
-backToTopBtn.addEventListener('mouseenter', () => SOUNDS.hover());
 });
 </script>
 <script>
@@ -14167,7 +14047,6 @@ function updateAllButtonTooltips() {
             ? ['Dark Mode — tap for Default Mode', 'ডার্ক মোড — ডিফল্ট মোডের জন্য চাপ দিন']
             : ['Tap for White Mode', 'হোয়াইট মোডের জন্য চাপ দিন']);
     setTip('.he-mood-toggle', _mtTip[0], _mtTip[1]);
-    setTip('#soundToggleItem', soundEnabled ? 'Mute Sound' : 'Turn On Sound', soundEnabled ? 'সাউন্ড বন্ধ করুন' : 'সাউন্ড চালু করুন');
     setTip('#langBtn', 'Switch Language (Bangla / English)', 'ভাষা পরিবর্তন করুন (বাংলা / ইংরেজি)');
     setTip('.menu-h-btn.share-btn', 'Share Website Link', 'ওয়েবসাইটের লিঙ্ক শেয়ার করুন');
 
@@ -14387,13 +14266,6 @@ function popHeHistoryIfManual() {
     if (typeof _origToggleLang === 'function') {
         window.toggleLang = function() {
             _origToggleLang();
-            updateAllButtonTooltips();
-        };
-    }
-    const _origToggleSound = window.toggleSound;
-    if (typeof _origToggleSound === 'function') {
-        window.toggleSound = function() {
-            _origToggleSound();
             updateAllButtonTooltips();
         };
     }
@@ -14701,19 +14573,7 @@ document.addEventListener('keydown', function(e) {
   }
 
   function lagDomReady() {
-    /* sound bars: frozen while the indicator is fully faded out */
-    var sv = document.getElementById('soundVisualizer'), svT = null;
-    if (sv && 'MutationObserver' in window) {
-      var svSync = function () {
-        clearTimeout(svT);
-        if (sv.classList.contains('active')) { lagSetOff(sv, false); return; }
-        svT = setTimeout(function () {
-          if (!sv.classList.contains('active') && getComputedStyle(sv).opacity === '0') lagSetOff(sv, true);
-        }, 600);
-      };
-      new MutationObserver(svSync).observe(sv, { attributes: true, attributeFilter: ['class'] });
-      svSync();
-    }
+    /* v3.26: sound visualizer removed */
     var adm = document.getElementById('heAdminDashboardModal');
     if (adm && 'MutationObserver' in window) {
       new MutationObserver(function () { if (adm.classList.contains('active')) lagFlushFonts(); })
@@ -16453,7 +16313,7 @@ function openRockSongPage() {
     renderRockSongSection();
     window.scrollTo(0, 0);
     if (typeof pushHeHistoryLayer === 'function') pushHeHistoryLayer('rockSongPage');
-    if (typeof SOUNDS !== 'undefined' && SOUNDS.imageOpen) SOUNDS.imageOpen();
+    
 }
 function hideRockSongPage() {
     const mainContent = document.getElementById('mainContent');
@@ -16476,7 +16336,7 @@ function hideRockSongPage() {
         document.body.style.overflow = '';
         window.scrollTo({ top: rockSourceScrollY || 0, behavior: 'instant' });
     }
-    if (typeof SOUNDS !== 'undefined' && SOUNDS.imageClose) SOUNDS.imageClose();
+    
 }
 (function initRockPopupWatchers() {
     document.addEventListener('DOMContentLoaded', () => {
@@ -16750,9 +16610,6 @@ function showBaahubaliPage() {
     if (typeof pushHeHistoryLayer === 'function') {
         pushHeHistoryLayer('baahubaliPage');
     }
-    if (typeof SOUNDS !== 'undefined' && SOUNDS.imageOpen) {
-        SOUNDS.imageOpen();
-    }
 }
 
 function hideBaahubaliPage() {
@@ -16786,9 +16643,6 @@ const box = document.getElementById('baahubaliFullEpContainer');
         window.scrollTo({ top: savedHomeScrollY, behavior: 'instant' });
     }
 
-    if (typeof SOUNDS !== 'undefined' && SOUNDS.imageClose) {
-        SOUNDS.imageClose();
-    }
 }
 
 // =========================================================================
@@ -16861,7 +16715,7 @@ function startBh50SecondSwipePrompt() {
     bh50sTimer = setTimeout(() => {
         if (promptEl && isBhReelsOverlayOpen) {
             promptEl.classList.add('visible');
-            if (typeof SOUNDS !== 'undefined' && SOUNDS.caption) SOUNDS.caption();
+            
         }
     }, 50000);
 }
@@ -16972,7 +16826,7 @@ function openBaahubaliReels(startIndex = 0) {
     if (typeof pushHeHistoryLayer === 'function') {
         pushHeHistoryLayer('baahubaliReelsOverlay');
     }
-    if (typeof SOUNDS !== 'undefined' && SOUNDS.imageOpen) SOUNDS.imageOpen();
+    
 }
 
 function closeBaahubaliReels() {
@@ -16991,11 +16845,11 @@ function closeBaahubaliReels() {
         popHeHistoryIfManual();
     }
     if (typeof heResumeInterruptedPopup === 'function') heResumeInterruptedPopup('bhReels');
-    if (typeof SOUNDS !== 'undefined' && SOUNDS.imageClose) SOUNDS.imageClose();
+    
 }
 function changeBaahubaliReel(direction) {
     if (isBhReelAnimating || baahubaliFbShortsList.length <= 1) return;
-    if (typeof SOUNDS !== 'undefined' && SOUNDS.navigate) SOUNDS.navigate();
+    
     loadBaahubaliReelSlide(currentBhReelIndex + direction, direction);
 }
 
@@ -17021,8 +16875,8 @@ document.addEventListener('DOMContentLoaded', function() {
     ['baahubali2dBtn', 'homeBaahubaliMainBtn', 'baahubaliShortsStack'].forEach(id => {
         const el = document.getElementById(id);
         if (el) {
-            el.addEventListener('mouseenter', () => { if (typeof SOUNDS !== 'undefined' && SOUNDS.hover) SOUNDS.hover(); });
-            el.addEventListener('click', () => { if (typeof SOUNDS !== 'undefined' && SOUNDS.click) SOUNDS.click(); });
+            el.addEventListener('mouseenter', () => {  });
+            el.addEventListener('click', () => {  });
         }
     });
 
@@ -17275,10 +17129,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
         <!-- সেটিংস আইকনে চাপ দিলে এই ৬টি কুইক বাটন খুলে আসবে -->
         <div class="he-admin-quickbar" id="heAdmQuickbar" onmousemove="resetHeAdmSettingsTimer()" ontouchstart="resetHeAdmSettingsTimer()">
-            <button type="button" class="he-quick-btn honey" id="heAdmQuickHoney" onclick="heAdmSetMode('honey'); resetHeAdmSettingsTimer();">Default</button>
-            <button type="button" class="he-mood-toggle" id="heAdmMoodToggle" data-state="default" aria-pressed="false" title="White Mode" onclick="heMoodCycle(event); resetHeAdmSettingsTimer()"><span class="he-mt-track"><span class="he-mt-stars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="he-mt-sun"></span><span class="he-mt-moon"></span></span></button>
-            <button type="button" class="he-quick-btn" id="heAdmSoundBtn" onclick="toggleSound(); syncHeAdmQuickControls(); resetHeAdmSettingsTimer(); event.stopPropagation();">🔇</button>
-           <button type="button" class="he-quick-btn" id="heAdmLangBtn" onclick="heAdmToggleLang(); resetHeAdmSettingsTimer(); event.stopPropagation();">🌐🇬🇧</button>
+            <div class="he-mood3" data-state="default" role="group" title="White Mode"><span class="he-mood3-knob"></span><span class="he-mood3-stars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><button type="button" class="he-mood3-seg" data-mood="honey" onclick="heMoodSeg(event,'honey')"><span class="he-mood3-ico he-mood3-drop"></span><span class="he-mood3-lbl">Default</span></button><button type="button" class="he-mood3-seg" data-mood="light" onclick="heMoodSeg(event,'light')"><span class="he-mood3-ico he-mood3-sun"></span><span class="he-mood3-lbl">White</span></button><button type="button" class="he-mood3-seg" data-mood="dark" onclick="heMoodSeg(event,'dark')"><span class="he-mood3-ico he-mood3-moon"></span><span class="he-mood3-lbl">Dark</span></button></div>
+           <div class="he-lang-pill" data-lang="EN" role="group" title="Language / ভাষা"><span class="he-lang-knob"></span><button type="button" class="he-lang-seg" data-lang="EN" onclick="heLangSeg(event,'EN')">EN</button><button type="button" class="he-lang-seg" data-lang="BN" onclick="heLangSeg(event,'BN')">বাংলা</button></div>
             <button type="button" class="he-quick-btn share" id="heAdmShareBtn" onclick="shareWebsite(); resetHeAdmSettingsTimer(); event.stopPropagation();">🔗 <span id="heAdmShareText">Share</span></button>
         </div>
 <!-- ৮টি ক্যাটাগরি ট্যাব -->
@@ -18109,6 +17961,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                 <button type="button" class="he-mini-btn" onclick="goHeWizStep(3)" title="Back to Step 3">← Back</button>
                             </div>
                             <select id="heWizPositionSelect" class="he-select" style="margin-top:8px;"></select>
+                            <button type="button" class="he-mini-btn" id="heWizSchedBtn326" style="margin-top:10px;width:100%;padding:10px;" onclick="heWizPickSched326()" title="Optional schedule: no time = live immediately">🕒 Schedule (optional) — set a time to go live then</button>
                             <div class="he-action-btn-row" style="margin-top:16px;justify-content:flex-end;">
                                 <button type="button" class="he-ok-apply-btn" id="heWizPublishBtn" onclick="publishHeWizardFilter()" title="Publish new filter globally">Publish &amp; Done ✓</button>
                             </div>
@@ -18560,7 +18413,7 @@ document.addEventListener('DOMContentLoaded', function() {
             previewUrl: URL.createObjectURL(file)
         };
         updateHeImgbbPreview(id);
-        if (typeof SOUNDS !== "undefined" && SOUNDS.click) SOUNDS.click();
+        
     }
 
     function confirmAndUploadToImgbb(id) {
@@ -18615,7 +18468,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     inp.dispatchEvent(new Event("input", { bubbles: true }));
                     inp.dispatchEvent(new Event("change", { bubbles: true }));
                     updateHeImgbbPreview(id);
-                    if (typeof SOUNDS !== "undefined" && SOUNDS.success) SOUNDS.success();
+                    
                     setTimeout(() => {
                         if (progText.classList.contains("is-done")) {
                             progWrap.style.display = "none";
@@ -18748,10 +18601,10 @@ xhr.send(formData);
             tickBtn.setAttribute("title", t.tickTipDisabled);
             tickBtn.innerHTML = '<span>✓</span>';
             pickBtn.addEventListener("mouseenter", () => {
-                if (typeof SOUNDS !== "undefined" && SOUNDS.hover) SOUNDS.hover();
+                
             });
             pickBtn.addEventListener("click", () => {
-                if (typeof SOUNDS !== "undefined" && SOUNDS.click) SOUNDS.click();
+                
                 fileInp.value = "";
                 fileInp.click();
             });
@@ -18761,7 +18614,7 @@ xhr.send(formData);
                 }
             });
             tickBtn.addEventListener("mouseenter", () => {
-                if (!tickBtn.disabled && typeof SOUNDS !== "undefined" && SOUNDS.hover) SOUNDS.hover();
+                
             });
             tickBtn.addEventListener("click", () => {
                 confirmAndUploadToImgbb(id);
@@ -18803,7 +18656,7 @@ const prevWrap = document.createElement("div");
             clearBtn.setAttribute("title", t.clearTip);
             clearBtn.addEventListener("click", (e) => {
                 e.stopPropagation();
-                if (typeof SOUNDS !== "undefined" && SOUNDS.click) SOUNDS.click();
+                
                 if (pendingStagedFiles[id] && pendingStagedFiles[id].previewUrl) {
                     try { URL.revokeObjectURL(pendingStagedFiles[id].previewUrl); } catch (err) {}
                     delete pendingStagedFiles[id];
