@@ -1,7 +1,7 @@
     // ===== HONEY ENTERTAINMENT ADMIN, BILINGUAL I18N, LOCKOUT, FONTS & CLOUD SYNC ENGINE =====
 /* ===== WEBSITE VERSION — প্রতিটা নতুন update-এ শুধু এই এক জায়গা বদলালেই
    admin panel-এ Cloud Sync-এর পাশে নতুন version automatic দেখাবে ===== */
-const HE_WEBSITE_VERSION = "v3.30";
+const HE_WEBSITE_VERSION = "v3.31";
 window.HE_WEBSITE_VERSION = HE_WEBSITE_VERSION;
 function heRenderVersionPill320() {
     var sync = document.getElementById("heSyncStatusPill");
@@ -404,7 +404,8 @@ const HE_FONT_CATEGORIES = [
     { key: "toast", en: "Notification & Toast Messages", bn: "নোটিফিকেশন ও মেসেজ (Toast)" },
     { key: "admin", en: "Admin Panel & PIN Box", bn: "অ্যাডমিন প্যানেল ও পিন বক্স" },
     { key: "activityLog", en: "Admin Activity Log", bn: "অ্যাডমিন অ্যাক্টিভিটি লগ" },
-    { key: "recycleBin", en: "Admin Recycle Bin", bn: "অ্যাডমিন রিসাইকেল বিন" }
+    { key: "recycleBin", en: "Admin Recycle Bin", bn: "অ্যাডমিন রিসাইকেল বিন" },
+    { key: "game", en: "Run Game Text (English)", bn: "Run গেমের লেখা (বাংলা)" }
 ];
 
 let heFontEditLang = "EN";
@@ -7566,19 +7567,19 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
     }
 })();
 
-/* ===== v3.28 Honey Adventure game settings (stored in customTitles) ===== */
+/* ===== Run game settings (stored in customTitles, synced to all devices) ===== */
 function heGameCfg(){ if(!heLiveConfig.customTitles||typeof heLiveConfig.customTitles!=="object")heLiveConfig.customTitles={}; return heLiveConfig.customTitles; }
 function heGameRefreshCard(){
     var c=heGameCfg(), bn=(typeof currentLang!=="undefined"&&currentLang==="BN");
     var set=function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;};
-    set("admGameTitle",bn?"Star Run গেম":"Star Run Game");
+    set("admGameTitle",bn?"Run গেম":"Run Game");
     set("admGameLblPoster",bn?"অ্যাড পোস্টার ছবির URL (খালি = ডিফল্ট গেম পোস্টার)":"Ad Poster Image URL (empty = default game poster)");
     set("admGameLblUpload",bn?"অথবা পোস্টার ছবি আপলোড করুন":"Or upload poster image");
     set("admGameLblAd",bn?"ওয়েবসাইটে ঢুকলে ৩ সেকেন্ডের গেম অ্যাড দেখাও":"Show 3-second game ad on website entry");
     set("admGameLblOn",bn?"গেম চালু রাখো":"Game enabled");
     set("admGameSaveBtn",bn?"গেম সেটিংস সেভ করুন":"Save Game Settings");
     set("admGameLblKw",bn?"সার্চ কিওয়ার্ড (কমা/হ্যাশট্যাগ) — এগুলো লিখলে সার্চে গেম পোস্টার আসবে":"Search keywords (comma/hashtag) — typing these shows the game poster in search");
-    var kw=document.getElementById("admGameKeywords"); if(kw&&document.activeElement!==kw)kw.value=c.gameKeywords||"game, গেম, play, খেলা, star run";
+    var kw=document.getElementById("admGameKeywords"); if(kw&&document.activeElement!==kw)kw.value=c.gameKeywords||"game, গেম, play, খেলা, run";
     var cardEl=document.getElementById("admGameCard");
     if(cardEl&&cardEl.classList.contains("he-acc-open")&&window._heGameCardInit) return;
     window._heGameCardInit=true;
@@ -7612,9 +7613,71 @@ async function admSaveGameSettings(){
     var kwEl=document.getElementById("admGameKeywords"); if(kwEl)c.gameKeywords=kwEl.value.trim();
     c.gameAdEnabled=!!(document.getElementById("admGameAdEnable")||{}).checked;
     c.gameEnabled=!!(document.getElementById("admGameEnable")||{}).checked;
-    if(typeof logHeActivity==="function")logHeActivity("🎮 Game Settings","Game","Star Run","Poster/ad/game settings updated");
-    await saveHeLiveConfig();
+    if(typeof logHeActivity==="function")logHeActivity("🎮 Game Settings","Game","Run","Poster/ad/game settings updated");
+    var ok=await saveHeLiveConfig();
     heGameRefreshCard();
+    if(typeof showHeAdminFeedback==="function")showHeAdminFeedback(ok?(typeof currentLang!=="undefined"&&currentLang==="BN"?"✅ গেম সেটিংস সেভ হয়েছে — সব ডিভাইসে পৌঁছাবে":"✅ Game settings saved — will reach all devices"):(typeof currentLang!=="undefined"&&currentLang==="BN"?"❌ সেভ হয়নি — ইন্টারনেট দেখুন":"❌ Save failed — check internet"),ok);
 }
-setInterval(function(){ try{ if(document.getElementById("admGameTitle")) heGameRefreshCard(); }catch(e){} },1600);
+
+/* ===== v3.31 Run game City billboards (customTitles.gameBillboards) =====
+   Staged in _heBbPending, written only on Save -> saveHeLiveConfig() PUTs the
+   whole config to Firebase, so every device reads the same list. */
+var _heBbPending=null, _heBbSig="";
+function heBbList(){ var c=heGameCfg(); return Array.isArray(c.gameBillboards)?c.gameBillboards.filter(function(x){return typeof x==="string"&&x;}):[]; }
+function heBbBn(){ return (typeof currentLang!=="undefined"&&currentLang==="BN"); }
+function heGameBbRefresh(){
+    var bn=heBbBn(), set=function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;};
+    set("admGameBbTitle",bn?"Run গেমের বিলবোর্ড":"Run Game Billboards");
+    set("admGameBbHint",bn?"এই ছবিগুলো Run গেমের City ওয়ার্ল্ডের বিলবোর্ডে একটার পর একটা ঘুরে দেখাবে। সর্বোচ্চ ১২টা ছবি।":"These images appear on the billboards inside the City world of the Run game, cycling one after another. Maximum 12 images.");
+    set("admGameBbLblUrl",bn?"বিলবোর্ড ছবির URL":"Billboard Image URL");
+    set("admGameBbAddUrlBtn",bn?"ছবির URL যোগ করুন":"Add Image URL");
+    set("admGameBbLblUpload",bn?"অথবা বিলবোর্ড ছবি আপলোড করুন":"Or upload billboard image");
+    set("admGameBbSaveBtn",bn?"বিলবোর্ড সেভ করুন":"Save Billboards");
+    if(_heBbPending===null)_heBbPending=heBbList();
+    var sig=JSON.stringify(_heBbPending)+"|"+(bn?"BN":"EN");
+    if(sig===_heBbSig)return; _heBbSig=sig;
+    var host=document.getElementById("admGameBbList"); if(!host)return;
+    if(!_heBbPending.length){ host.innerHTML='<span style="opacity:.8;font-size:13px">'+(bn?"এখনো কোনো বিলবোর্ড ছবি নেই — ডিফল্ট বিলবোর্ড দেখাবে।":"No billboard images yet — the default billboards will show.")+'</span>'; return; }
+    host.innerHTML=_heBbPending.map(function(u,i){
+        return '<span style="position:relative;display:inline-block"><img src="'+String(u).replace(/"/g,"&quot;")+'" style="width:104px;height:66px;object-fit:cover;border-radius:10px;border:2px solid var(--accent);display:block">'
+        +'<button type="button" onclick="admGameBbRemove('+i+')" title="'+(bn?"এই ছবি বাদ দিন":"Remove this image")+'" style="position:absolute;top:-8px;right:-8px;width:24px;height:24px;border-radius:50%;border:1px solid var(--accent);background:var(--card-bg,#111);color:inherit;cursor:pointer;font-weight:900;line-height:1">✕</button></span>';
+    }).join("");
+}
+function admGameBbRemove(i){ if(_heBbPending===null)_heBbPending=heBbList(); _heBbPending.splice(i,1); _heBbSig=""; heGameBbRefresh(); }
+function admGameBbAddUrl(){
+    var bn=heBbBn(), inp=document.getElementById("admGameBbUrl"), u=inp?inp.value.trim():"";
+    if(_heBbPending===null)_heBbPending=heBbList();
+    if(!u||!/^(https?:\/\/|data:image\/)/i.test(u)){ if(typeof showHeAdminFeedback==="function")showHeAdminFeedback(bn?"❌ সঠিক ছবির URL দিন":"❌ Enter a valid image URL",false); return; }
+    if(_heBbPending.length>=12){ if(typeof showHeAdminFeedback==="function")showHeAdminFeedback(bn?"❌ সর্বোচ্চ ১২টা ছবি":"❌ Maximum 12 images",false); return; }
+    _heBbPending.push(u); if(inp)inp.value=""; _heBbSig=""; heGameBbRefresh();
+    if(typeof showHeAdminFeedback==="function")showHeAdminFeedback(bn?"ছবি যোগ হয়েছে — নিচে ‘বিলবোর্ড সেভ করুন’ চাপ দিন":"Image added — press Save Billboards below",true);
+}
+function admGameBbFile(input){
+    var f=input&&input.files&&input.files[0]; if(!f)return;
+    var reader=new FileReader();
+    reader.onload=function(){
+        var img=new Image();
+        img.onload=function(){
+            if(_heBbPending===null)_heBbPending=heBbList();
+            if(_heBbPending.length>=12){ if(typeof showHeAdminFeedback==="function")showHeAdminFeedback(heBbBn()?"❌ সর্বোচ্চ ১২টা ছবি":"❌ Maximum 12 images",false); return; }
+            var max=900,sc=Math.min(1,max/Math.max(img.width,img.height));
+            var cv=document.createElement("canvas"); cv.width=Math.round(img.width*sc); cv.height=Math.round(img.height*sc);
+            cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+            _heBbPending.push(cv.toDataURL("image/jpeg",0.82)); _heBbSig=""; heGameBbRefresh();
+            if(typeof showHeAdminFeedback==="function")showHeAdminFeedback(heBbBn()?"ছবি যোগ হয়েছে — নিচে ‘বিলবোর্ড সেভ করুন’ চাপ দিন":"Image added — press Save Billboards below",true);
+        };
+        img.src=reader.result;
+    };
+    reader.readAsDataURL(f); input.value="";
+}
+async function admSaveGameBillboards(){
+    var bn=heBbBn();
+    if(_heBbPending===null)_heBbPending=heBbList();
+    heGameCfg().gameBillboards=_heBbPending.slice(0,12);
+    if(typeof logHeActivity==="function")logHeActivity("🖼️ Game Billboards","Game","Run","City billboard images updated ("+heGameCfg().gameBillboards.length+")");
+    var ok=await saveHeLiveConfig();
+    _heBbPending=heBbList(); _heBbSig=""; heGameBbRefresh();
+    if(typeof showHeAdminFeedback==="function")showHeAdminFeedback(ok?(bn?"✅ বিলবোর্ড সেভ হয়েছে — সব ডিভাইসে পৌঁছাবে":"✅ Billboards saved — will reach all devices"):(bn?"❌ সেভ হয়নি — ইন্টারনেট দেখুন":"❌ Save failed — check internet"),ok);
+}
+setInterval(function(){ try{ if(document.getElementById("admGameTitle")) heGameRefreshCard(); if(document.getElementById("admGameBbTitle")) heGameBbRefresh(); }catch(e){} },1600);
 
