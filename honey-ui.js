@@ -320,14 +320,32 @@ async function heResetFilterCaptionStyle() {
 
 /* ===== STEP-BY-STEP ADD NEW FILTER WIZARD (+) ===== */
 let heWizPickedPhotos = new Set();
+let heWizSchedAt326 = 0;
+function heWizSchedBtn326() {
+    const b = document.getElementById("heWizSchedBtn326");
+    if (!b) return;
+    const bn = (typeof currentLang !== "undefined" && currentLang === "BN");
+    b.textContent = heWizSchedAt326
+        ? ("🕒 " + (window.heSchedFmtDhaka322 ? window.heSchedFmtDhaka322(heWizSchedAt326) : "") + (bn ? " (ঢাকার সময়) — বদলাতে চাপ দিন" : " (Dhaka time) — tap to change"))
+        : (bn ? "🕒 শিডিউল (ঐচ্ছিক) — টাইম দিলে ওই সময়ে লাইভ হবে" : "🕒 Schedule (optional) — set a time to go live then");
+    b.title = bn ? "ঐচ্ছিক শিডিউল: টাইম না দিলে এখনই লাইভ হবে" : "Optional schedule: no time = live immediately";
+}
+function heWizPickSched326() {
+    if (typeof window.heOpenDtPicker323 !== "function") return;
+    window.heOpenDtPicker323({ mode: "schedule", initialEpoch: heWizSchedAt326 || 0,
+        onConfirm: function (epoch) { heWizSchedAt326 = epoch; heWizSchedBtn326(); },
+        onCancel: function () { heWizSchedAt326 = 0; heWizSchedBtn326(); } });
+}
 function openHeFilterWizard() {
     heWizPickedPhotos = new Set();
+    heWizSchedAt326 = 0;
     const m = document.getElementById("heFilterWizardModal");
     if (!m) return;
     document.getElementById("heWizNameEn").value = "";
     document.getElementById("heWizNameBn").value = "";
     document.getElementById("heWizKeywords").value = "";
     goHeWizStep(1);
+    heWizSchedBtn326();
     m.classList.add("active");
 }
 function closeHeFilterWizard() {
@@ -355,6 +373,7 @@ function goHeWizStep(step, isSkipKw) {
         const el = document.getElementById(`heWizStep${n}`);
         if (el) el.style.display = (n === step) ? "block" : "none";
     });
+    heWizSchedBtn326();
     const tEl = document.getElementById("heWizTitle");
     if (tEl) tEl.textContent = isBN ? `➕ নতুন ফিল্টার তৈরি করুন (ধাপ ${step}/৪)` : `➕ Create New Filter (Step ${step}/4)`;
 }
@@ -390,6 +409,12 @@ async function publishHeWizardFilter() {
     const baseName = en || bn;
     const slug = "custom-" + baseName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now().toString(36).slice(-4);
     const newFilter = { id: slug, labelEn: en || bn, labelBn: bn || en, keywords: kw, builtin: false, visible: true };
+    if (heWizSchedAt326 > Date.now()) newFilter.publishAt = heWizSchedAt326;
+    else if (heWizSchedAt326 > 0) {
+        return showHeAdminFeedback((typeof currentLang !== "undefined" && currentLang === "BN")
+            ? "⚠️ শিডিউলের সময় অতীতে — ভবিষ্যতের সময় বেছে নিন, ফিল্টার প্রকাশ হয়নি।"
+            : "⚠️ Schedule time is in the past — pick a future time. Filter was NOT published.", false);
+    }
     const insertAt = (!isNaN(pos) && pos >= 0 && pos <= heLiveConfig.filterBar.length) ? pos : heLiveConfig.filterBar.length;
     heLiveConfig.filterBar.splice(insertAt, 0, newFilter);
 
@@ -413,13 +438,23 @@ async function publishHeWizardFilter() {
     }
 
     if (typeof logHeActivity === "function") {
-        logHeActivity("Add", "Filter Bar (Wizard)", newFilter.labelEn, `Added at #${insertAt + 1} with ${heWizPickedPhotos.size} photo(s)`);
+        logHeActivity(newFilter.publishAt ? "Schedule" : "Add", "Filter Bar (Wizard)", newFilter.labelEn,
+            newFilter.publishAt
+                ? `Scheduled at #${insertAt + 1} with ${heWizPickedPhotos.size} photo(s) — publishes ${window.heSchedFmtDhaka322 ? window.heSchedFmtDhaka322(newFilter.publishAt) : ""} (Dhaka)`
+                : `Added at #${insertAt + 1} with ${heWizPickedPhotos.size} photo(s)`);
     }
     closeHeFilterWizard();
     applyHeLiveConfigToSite(heLiveConfig);
     renderHeFiltersManager();
     const ok = await saveHeLiveConfig();
-    showHeAdminFeedback(ok ? "✅ New filter published globally!" : getHeAdminLang().syncFail, ok);
+    const bn326 = (typeof currentLang !== "undefined" && currentLang === "BN");
+    showHeAdminFeedback(ok
+        ? (newFilter.publishAt
+            ? (bn326 ? `🕒 ফিল্টার শিডিউল হয়েছে — ${window.heSchedFmtDhaka322(newFilter.publishAt)}-এ লাইভ হবে (ঢাকার সময়)।` : `🕒 Filter scheduled — goes live ${window.heSchedFmtDhaka322(newFilter.publishAt)} (Dhaka time).`)
+            : "✅ New filter published globally!")
+        : getHeAdminLang().syncFail, ok);
+    if (typeof window.heRenderSchedFilters325 === "function") window.heRenderSchedFilters325();
+    if (typeof window.heSchedArmTimer322 === "function") window.heSchedArmTimer322();
 }
 
 /* ===== EXISTING FILTER ROW MANAGEMENT ===== */
@@ -3461,7 +3496,7 @@ function openHeLogoSpotlight(logoEl) {
     card.style.transition = `transform ${tpl.dur}ms ${tpl.ease}, opacity 0.42s ease, box-shadow 0.65s ease`;
     beamSvg.style.transition = "";
     if (typeof hePauseOtherPlayersFor === "function") hePauseOtherPlayersFor("logoSpotlight", true);
-if (typeof SOUNDS !== "undefined" && SOUNDS.imageOpen) SOUNDS.imageOpen();
+
     if (typeof pushHeHistoryLayer === "function") pushHeHistoryLayer();
     if (typeof startHeLogoSpotlightSong === "function") startHeLogoSpotlightSong(fx);
     requestAnimationFrame(() => {
@@ -3626,7 +3661,7 @@ function closeHeLogoSpotlight() {
     heLogoSpotlightBusy = true;
     if (heLogoCycleTimer) { clearInterval(heLogoCycleTimer); heLogoCycleTimer = null; }
     stopHeLogoSpotlightSong();
-    if (typeof SOUNDS !== "undefined" && SOUNDS.imageClose) SOUNDS.imageClose();
+    
     const { dx, dy } = heLogoSpotlightOrigin;
     overlay.classList.remove("visible", "he-spot-loop-float", "he-spot-loop-pulse");
     if (card) {
