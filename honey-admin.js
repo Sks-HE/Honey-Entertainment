@@ -1,7 +1,7 @@
     // ===== HONEY ENTERTAINMENT ADMIN, BILINGUAL I18N, LOCKOUT, FONTS & CLOUD SYNC ENGINE =====
 /* ===== WEBSITE VERSION — প্রতিটা নতুন update-এ শুধু এই এক জায়গা বদলালেই
    admin panel-এ Cloud Sync-এর পাশে নতুন version automatic দেখাবে ===== */
-const HE_WEBSITE_VERSION = "v3.24";
+const HE_WEBSITE_VERSION = "v3.25";
 window.HE_WEBSITE_VERSION = HE_WEBSITE_VERSION;
 function heRenderVersionPill320() {
     var sync = document.getElementById("heSyncStatusPill");
@@ -4361,6 +4361,12 @@ async function admAddNewPhoto() {
         time = `${h}:${min} ${ampm}`;
     }
     const newPhoto322 = { img, cap, date, time, songSource: isFbSong ? "fb" : "yt", ytId, fbEmbed, start, end, keywords, contentBtn, assignedFilters };
+    if (publishAt > 0 && publishAt <= Date.now()) {
+        /* v3.25: a set schedule in the past must NEVER silently publish now */
+        return showHeAdminFeedback((typeof currentLang !== "undefined" && currentLang === "BN")
+            ? "⚠️ শিডিউলের সময় পেরিয়ে গেছে — ভবিষ্যতের সময় বেছে নিন। ছবি প্রকাশ হয়নি।"
+            : "⚠️ Schedule time is in the past — pick a future time. Photo was NOT published.", false);
+    }
     if (publishAt > Date.now()) newPhoto322.publishAt = publishAt;
     heLiveConfig.addedPhotos.unshift(newPhoto322);
     closeHeGalleryStep2();
@@ -6977,6 +6983,7 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
             box.innerHTML = '<div class="he-sched-empty322">' + (bn
                 ? "কোনো শিডিউল করা ছবি নেই। উপরে ছবি যোগ করার সময় শিডিউল সময় দিলে এখানে দেখা যাবে।"
                 : "No scheduled photos. Set a schedule time when adding a photo above and it will appear here.") + "</div>";
+            if (typeof window.heRenderSchedFilters325 === "function") window.heRenderSchedFilters325();
             return;
         }
         box.innerHTML = list.map(function (x) {
@@ -6993,9 +7000,10 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
                     '<div class="he-sched-actions322">' +
                         '<button type="button" class="he-sched-btn322 primary" data-act="now" title="' + (bn ? "এখনই ওয়েবসাইটে প্রকাশ করুন" : "Publish on the website right now") + '">🚀 ' + (bn ? "এখনই প্রকাশ করুন" : "Publish Now") + "</button>" +
                         '<button type="button" class="he-sched-btn322" data-act="edit" title="' + (bn ? "শিডিউলের সময় বদলান" : "Change the scheduled time") + '">🕒 ' + (bn ? "সময় বদলান" : "Edit Time") + "</button>" +
+                        '<button type="button" class="he-sched-btn322" data-act="fulledit" title="' + (bn ? "ক্যাপশন, কিওয়ার্ড, গান, ফিল্টার, তারিখ — সব এডিট করুন" : "Edit caption, keywords, song, filter, date — everything") + '">✏️ ' + (bn ? "সব এডিট" : "Edit All") + "</button>" +
                         '<button type="button" class="he-sched-btn322 danger" data-act="del" title="' + (bn ? "রিসাইকেল বিনে পাঠান" : "Move to Recycle Bin") + '">🗑️ ' + (bn ? "মুছুন" : "Delete") + "</button>" +
                     "</div>" +
-'' +
+                    '<div class="he-sched-edit325" data-editform></div>' +
                 "</div></div>";
         }).join("");
         box.querySelectorAll(".he-sched-row322").forEach(function (row) {
@@ -7014,10 +7022,12 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
                             });
                         }
                     } else if (act === "now") { heSchedPublishNow322(idx); }
+                    else if (act === "fulledit") { heSchedFullEdit325(idx, row); }
                     else if (act === "del") { heSchedDelete322(idx); }
                 });
             });
         });
+        if (typeof window.heRenderSchedFilters325 === "function") window.heRenderSchedFilters325();
     };
     async function heSchedAfterChange322(feedbackEn, feedbackBn) {
         applyHeLiveConfigToSite(heLiveConfig);
@@ -7070,8 +7080,12 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
     window.heSchedArmTimer322 = function () {
         if (schedTimer322) { clearTimeout(schedTimer322); schedTimer322 = null; }
         var list = schedList322();
-        if (!list.length) return;
-        var delay = Number(list[0].p.publishAt) - Date.now();
+        var fList = (typeof heLiveConfig !== "undefined" && Array.isArray(heLiveConfig.filterBar))
+            ? heLiveConfig.filterBar.filter(function (f) { return f && Number(f.publishAt) > Date.now(); }) : [];
+        var nextAt = Math.min(list.length ? Number(list[0].p.publishAt) : Infinity,
+                              fList.length ? Math.min.apply(null, fList.map(function (f) { return Number(f.publishAt); })) : Infinity);
+        if (!isFinite(nextAt)) return;
+        var delay = nextAt - Date.now();
         if (delay <= 0) return;
         schedTimer322 = setTimeout(function () {
             schedTimer322 = null;
@@ -7083,7 +7097,9 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
             var list = schedList322();
             var arr = (typeof heLiveConfig !== "undefined" && Array.isArray(heLiveConfig.addedPhotos)) ? heLiveConfig.addedPhotos : [];
             var dueHidden = arr.some(function (p) { return p && Number(p.publishAt) > 0 && Number(p.publishAt) <= Date.now() &&
-                !(window.galleryItems || []).some(function (g) { return g.img === p.img && g.cap === p.cap; }); });
+                !(window.galleryItems || []).some(function (g) { return g.img === p.img && g.cap === p.cap; }); }) ||
+                ((typeof heLiveConfig !== "undefined" && Array.isArray(heLiveConfig.filterBar)) &&
+                 heLiveConfig.filterBar.some(function (f) { return f && Number(f.publishAt) > 0 && Number(f.publishAt) <= Date.now(); }));
             if (dueHidden) { try { applyHeLiveConfigToSite(heLiveConfig); } catch (e) {} }
             window.heSchedArmTimer322();
         }
@@ -7111,6 +7127,192 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
         wrappedOpen._heSched322 = true;
         window.openHeAdminDashboard = wrappedOpen;
     }
+
+    /* ===== v3.25: full edit while scheduled + scheduled filter bar ===== */
+    function heSchedFullEdit325(idx, row) {
+        var p = heLiveConfig.addedPhotos[idx]; if (!p || !row) return;
+        var bn = isBN322();
+        var form = row.querySelector("[data-editform]");
+        if (!form) return;
+        if (form.classList.contains("open")) { form.classList.remove("open"); form.innerHTML = ""; return; }
+        var filters = (typeof getHeFilterBarConfig === "function") ? getHeFilterBarConfig().filter(function (f) { return f.id !== "all"; }) : [];
+        var assigned = Array.isArray(p.assignedFilters) ? p.assignedFilters : [];
+        form.innerHTML =
+            '<label>' + (bn ? "ক্যাপশন" : "Caption") + '</label><input data-f="cap" value="' + esc322(p.cap || "") + '">' +
+            '<label>' + (bn ? "ছবির লিংক" : "Photo URL") + '</label><input data-f="img" value="' + esc322(p.img || "") + '">' +
+            '<label>' + (bn ? "কিওয়ার্ড (কমা বা #)" : "Keywords (comma or #)") + '</label><input data-f="keywords" value="' + esc322(p.keywords || "") + '">' +
+            '<label>' + (bn ? "গানের ধরন" : "Song type") + '</label><select data-f="songSource"><option value="yt">YouTube</option><option value="fb">Facebook</option></select>' +
+            '<label>' + (bn ? "গান (YouTube ID/লিংক বা FB embed)" : "Song (YouTube ID/link or FB embed)") + '</label><input data-f="song" value="' + esc322(p.songSource === "fb" ? (p.fbEmbed || "") : (p.ytId || "")) + '">' +
+            '<label>' + (bn ? "শুরু (সেকেন্ড)" : "Start (sec)") + '</label><input data-f="start" type="number" value="' + (Number(p.start) || 0) + '">' +
+            '<label>' + (bn ? "শেষ (সেকেন্ড)" : "End (sec)") + '</label><input data-f="end" type="number" value="' + (Number(p.end) || 30) + '">' +
+            '<label>' + (bn ? "কনটেন্ট বাটন" : "Content button") + '</label><select data-f="contentBtn">' +
+              '<option value="">' + (bn ? "অটো" : "Auto") + '</option><option value="none">' + (bn ? "কোনোটা নয়" : "None") + '</option>' +
+              '<option value="fullEp">' + (bn ? "সম্পূর্ণ পর্ব" : "Full Episode") + '</option><option value="baahubali">Baahubali 2D</option><option value="rockSong">Rock Song</option></select>' +
+            '<label>' + (bn ? "ফিল্টার" : "Filters") + '</label><div data-f="filters">' +
+              filters.map(function (f) {
+                  return '<label style="display:inline-flex;gap:5px;align-items:center;margin:3px 10px 3px 0;font-weight:600"><input type="checkbox" style="width:auto" value="' + esc322(f.id) + '"' +
+                      (assigned.indexOf(f.id) >= 0 ? " checked" : "") + '>' + esc322(bn ? (f.labelBn || f.labelEn) : (f.labelEn || f.labelBn)) +
+                      (Number(f.publishAt) > Date.now() ? " 🕒" : "") + '</label>';
+              }).join("") + '</div>' +
+            '<label>' + (bn ? "দেখানো তারিখ (ঐচ্ছিক)" : "Display date (optional)") + '</label>' +
+            '<button type="button" class="he-sched-btn322" data-f="dateBtn">' + esc322(p.date || (bn ? "তারিখ বেছে নিন" : "Choose date")) + '</button>' +
+            '<label>' + (bn ? "দেখানো সময় (ঐচ্ছিক)" : "Display time (optional)") + '</label>' +
+            '<button type="button" class="he-sched-btn322" data-f="timeBtn">' + esc322(p.time || (bn ? "সময় বেছে নিন" : "Choose time")) + '</button>' +
+            '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">' +
+            '<button type="button" class="he-sched-btn322 primary" data-f="save">💾 ' + (bn ? "সেভ করুন (শিডিউলেই থাকবে)" : "Save (stays scheduled)") + '</button>' +
+            '<button type="button" class="he-sched-btn322" data-f="close">' + (bn ? "বন্ধ করুন" : "Close") + '</button></div>';
+        form.classList.add("open");
+        form.querySelector('[data-f="songSource"]').value = (p.songSource === "fb") ? "fb" : "yt";
+        form.querySelector('[data-f="contentBtn"]').value = p.contentBtn || "";
+        var newDate = p.date || "", newTime = p.time || "";
+        form.querySelector('[data-f="dateBtn"]').addEventListener("click", function () {
+            if (typeof window.heOpenDtPicker323 !== "function") return;
+            window.heOpenDtPicker323({ mode: "date", onConfirm: function (epoch, s) {
+                newDate = s.y + "-" + String(s.mo + 1).padStart(2, "0") + "-" + String(s.d).padStart(2, "0");
+                form.querySelector('[data-f="dateBtn"]').textContent = newDate;
+            }, onCancel: function () { newDate = ""; form.querySelector('[data-f="dateBtn"]').textContent = bn ? "তারিখ বেছে নিন" : "Choose date"; } });
+        });
+        form.querySelector('[data-f="timeBtn"]').addEventListener("click", function () {
+            if (typeof window.heOpenDtPicker323 !== "function") return;
+            window.heOpenDtPicker323({ mode: "time", onConfirm: function (epoch, s) {
+                var h12 = s.h % 12; if (!h12) h12 = 12;
+                newTime = h12 + ":" + String(s.mi).padStart(2, "0") + " " + (s.h >= 12 ? "PM" : "AM");
+                form.querySelector('[data-f="timeBtn"]').textContent = newTime;
+            }, onCancel: function () { newTime = ""; form.querySelector('[data-f="timeBtn"]').textContent = bn ? "সময় বেছে নিন" : "Choose time"; } });
+        });
+        form.querySelector('[data-f="close"]').addEventListener("click", function () { form.classList.remove("open"); form.innerHTML = ""; });
+        form.querySelector('[data-f="save"]').addEventListener("click", async function () {
+            var cap = form.querySelector('[data-f="cap"]').value.trim();
+            var img = form.querySelector('[data-f="img"]').value.trim();
+            if (!cap || !img) { showHeAdminFeedback(bn ? "⚠️ ক্যাপশন ও ছবির লিংক লাগবে।" : "⚠️ Caption and photo URL are required.", false); return; }
+            var src = form.querySelector('[data-f="songSource"]').value;
+            var song = form.querySelector('[data-f="song"]').value.trim();
+            p.cap = cap; p.img = img;
+            p.keywords = (typeof heNormalizeKeywords318 === "function") ? heNormalizeKeywords318(form.querySelector('[data-f="keywords"]').value) : form.querySelector('[data-f="keywords"]').value.trim();
+            p.songSource = src;
+            if (src === "fb") { p.fbEmbed = song; p.ytId = ""; }
+            else { p.ytId = (typeof extractYtIdSmart === "function") ? extractYtIdSmart(song) : song; p.fbEmbed = ""; }
+            p.start = Number(form.querySelector('[data-f="start"]').value) || 0;
+            p.end = Number(form.querySelector('[data-f="end"]').value) || 30;
+            p.contentBtn = form.querySelector('[data-f="contentBtn"]').value;
+            p.assignedFilters = Array.from(form.querySelectorAll('[data-f="filters"] input:checked')).map(function (c) { return c.value; });
+            p.date = newDate; p.time = newTime;
+            /* publishAt untouched: stays unpublished until its time */
+            logHeActivity("Schedule Edit", "Gallery", p.cap, "Scheduled photo fully edited (caption/keywords/song/filter/date) — still publishes " + window.heSchedFmtDhaka322(p.publishAt) + " (Dhaka)", { previewImg: p.img, keywords: p.keywords });
+            await heSchedAfterChange322("✅ Saved — photo stays scheduled until " + window.heSchedFmtDhaka322(p.publishAt) + ".",
+                "✅ সেভ হয়েছে — ছবি " + window.heSchedFmtDhaka322(p.publishAt) + " পর্যন্ত শিডিউলেই থাকবে।");
+        });
+    }
+
+    /* Scheduled filter bar: create now, appears publicly only at its time */
+    var schedFilterAt325 = 0;
+    window.heRenderSchedFilters325 = function () {
+        var box = document.getElementById("heSchedFilter325");
+        if (!box) return;
+        var bn = isBN322();
+        var list = (typeof heLiveConfig !== "undefined" && Array.isArray(heLiveConfig.filterBar))
+            ? heLiveConfig.filterBar.map(function (f, i) { return { f: f, i: i }; })
+                .filter(function (x) { return x.f && Number(x.f.publishAt) > Date.now(); }) : [];
+        box.innerHTML = '<div class="he-sched-filt325">' +
+            '<div style="font-weight:900;margin-bottom:8px">🕒 ' + (bn ? "শিডিউল করা ফিল্টার বার (এখনো প্রকাশ হয়নি)" : "Scheduled Filter Bar (Not Published Yet)") + '</div>' +
+            (list.length ? list.map(function (x) {
+                var f = x.f;
+                return '<div class="he-sched-row322" data-filt-idx="' + x.i + '"><div class="he-sched-meta322">' +
+                    '<div class="he-sched-cap322">' + esc322(bn ? (f.labelBn || f.labelEn) : (f.labelEn || f.labelBn)) + '</div>' +
+                    '<div class="he-sched-state322">⏳ ' + (bn ? "এখনো প্রকাশ হয়নি • প্রকাশ হবে: " : "Not published yet • Publishes: ") +
+                        esc322(window.heSchedFmtDhaka322(f.publishAt)) + (bn ? " (ঢাকার সময়)" : " (Dhaka time)") + '</div>' +
+                    '<div class="he-sched-edit325 open" style="border:none;padding:6px 0">' +
+                    '<label>' + (bn ? "ইংরেজি নাম" : "English name") + '</label><input data-ff="en" value="' + esc322(f.labelEn || "") + '">' +
+                    '<label>' + (bn ? "বাংলা নাম" : "Bangla name") + '</label><input data-ff="bn" value="' + esc322(f.labelBn || "") + '">' +
+                    '<label>' + (bn ? "কিওয়ার্ড" : "Keywords") + '</label><input data-ff="kw" value="' + esc322(f.keywords || "") + '"></div>' +
+                    '<div class="he-sched-actions322">' +
+                    '<button type="button" class="he-sched-btn322 primary" data-fa="now" title="' + (bn ? "এখনই প্রকাশ করুন" : "Publish right now") + '">🚀 ' + (bn ? "এখনই প্রকাশ" : "Publish Now") + '</button>' +
+                    '<button type="button" class="he-sched-btn322" data-fa="save" title="' + (bn ? "নাম/কিওয়ার্ড সেভ করুন" : "Save name/keywords") + '">💾 ' + (bn ? "সেভ" : "Save") + '</button>' +
+                    '<button type="button" class="he-sched-btn322" data-fa="time" title="' + (bn ? "সময় বদলান" : "Change time") + '">🕒 ' + (bn ? "সময় বদলান" : "Edit Time") + '</button>' +
+                    '<button type="button" class="he-sched-btn322 danger" data-fa="cancel" title="' + (bn ? "শিডিউল বাতিল করে ফিল্টার মুছুন" : "Cancel schedule and delete filter") + '">🗑️ ' + (bn ? "বাতিল" : "Cancel") + '</button>' +
+                    '</div></div></div>';
+            }).join("") : '<div class="he-sched-empty322">' + (bn ? "কোনো শিডিউল করা ফিল্টার বার নেই।" : "No scheduled filter bars.") + '</div>') +
+            '<div class="he-sched-edit325 open">' +
+            '<div style="font-weight:900">' + (bn ? "নতুন ফিল্টার বার শিডিউল করুন" : "Schedule a New Filter Bar") + '</div>' +
+            '<label>' + (bn ? "ইংরেজি নাম" : "English name") + '</label><input id="heSchedFiltEn325" placeholder="e.g. New Year Special">' +
+            '<label>' + (bn ? "বাংলা নাম" : "Bangla name") + '</label><input id="heSchedFiltBn325" placeholder="যেমন: নিউ ইয়ার স্পেশাল">' +
+            '<label>' + (bn ? "কিওয়ার্ড (কমা বা #)" : "Keywords (comma or #)") + '</label><input id="heSchedFiltKw325">' +
+            '<label>' + (bn ? "প্রকাশের সময় (ঢাকার সময়)" : "Publish time (Dhaka time)") + '</label>' +
+            '<button type="button" class="he-sched-btn322" id="heSchedFiltTimeBtn325">' + (schedFilterAt325 ? esc322(window.heSchedFmtDhaka322(schedFilterAt325)) : (bn ? "🕒 সময় বেছে নিন" : "🕒 Choose time")) + '</button>' +
+            '<div style="margin-top:10px"><button type="button" class="he-sched-btn322 primary" id="heSchedFiltAdd325">🕒 ' + (bn ? "ফিল্টার বার শিডিউল করুন" : "Schedule Filter Bar") + '</button></div>' +
+            '</div></div>';
+        box.querySelectorAll("[data-filt-idx]").forEach(function (row) {
+            var idx = Number(row.dataset.filtIdx);
+            row.querySelectorAll("[data-fa]").forEach(function (btn) {
+                btn.addEventListener("click", async function () {
+                    var f = heLiveConfig.filterBar[idx]; if (!f) return;
+                    var act = btn.dataset.fa;
+                    if (act === "now") {
+                        delete f.publishAt;
+                        logHeActivity("Publish Now", "Filter Bar", f.labelEn || f.id, "Scheduled filter bar published immediately");
+                        await heSchedAfterChange322("✅ Filter bar published now!", "✅ ফিল্টার বার এখনই প্রকাশ হয়েছে!");
+                    } else if (act === "save") {
+                        f.labelEn = row.querySelector('[data-ff="en"]').value.trim() || f.labelEn;
+                        f.labelBn = row.querySelector('[data-ff="bn"]').value.trim() || f.labelBn;
+                        f.keywords = row.querySelector('[data-ff="kw"]').value.trim();
+                        logHeActivity("Schedule Edit", "Filter Bar", f.labelEn || f.id, "Scheduled filter bar edited — still publishes " + window.heSchedFmtDhaka322(f.publishAt) + " (Dhaka)");
+                        await heSchedAfterChange322("✅ Saved — filter stays scheduled.", "✅ সেভ হয়েছে — ফিল্টার শিডিউলেই থাকবে।");
+                    } else if (act === "time") {
+                        if (typeof window.heOpenDtPicker323 === "function") window.heOpenDtPicker323({
+                            mode: "schedule", initialEpoch: Number(f.publishAt),
+                            onConfirm: async function (epoch) {
+                                if (epoch <= Date.now()) { showHeAdminFeedback(bn ? "⚠️ ভবিষ্যতের সময় বেছে নিন।" : "⚠️ Pick a future time.", false); return; }
+                                f.publishAt = epoch;
+                                logHeActivity("Schedule Edit", "Filter Bar", f.labelEn || f.id, "Filter schedule changed — publishes " + window.heSchedFmtDhaka322(epoch) + " (Dhaka)");
+                                await heSchedAfterChange322("🕒 Filter schedule updated.", "🕒 ফিল্টারের শিডিউল বদলানো হয়েছে।");
+                            },
+                            onCancel: async function () {
+                                delete f.publishAt;
+                                logHeActivity("Publish Now", "Filter Bar", f.labelEn || f.id, "Filter schedule cancelled — published immediately");
+                                await heSchedAfterChange322("✅ Schedule cancelled — filter published now!", "✅ শিডিউল বাতিল — ফিল্টার এখনই প্রকাশ হয়েছে!");
+                            }
+                        });
+                    } else if (act === "cancel") {
+                        heLiveConfig.filterBar.splice(idx, 1);
+                        (heLiveConfig.addedPhotos || []).forEach(function (p) {
+                            if (p && Array.isArray(p.assignedFilters)) p.assignedFilters = p.assignedFilters.filter(function (id) { return id !== f.id; });
+                        });
+                        logHeActivity("Schedule Cancel", "Filter Bar", f.labelEn || f.id, "Scheduled filter bar cancelled and deleted");
+                        await heSchedAfterChange322("✅ Scheduled filter cancelled.", "✅ শিডিউল করা ফিল্টার বাতিল হয়েছে।");
+                    }
+                });
+            });
+        });
+        var timeBtn = document.getElementById("heSchedFiltTimeBtn325");
+        if (timeBtn) timeBtn.addEventListener("click", function () {
+            if (typeof window.heOpenDtPicker323 !== "function") return;
+            window.heOpenDtPicker323({ mode: "schedule", initialEpoch: schedFilterAt325 || 0,
+                onConfirm: function (epoch) { schedFilterAt325 = epoch; window.heRenderSchedFilters325(); },
+                onCancel: function () { schedFilterAt325 = 0; window.heRenderSchedFilters325(); } });
+        });
+        var addBtn = document.getElementById("heSchedFiltAdd325");
+        if (addBtn) addBtn.addEventListener("click", async function () {
+            var en = document.getElementById("heSchedFiltEn325").value.trim();
+            var bnn = document.getElementById("heSchedFiltBn325").value.trim();
+            var kw = document.getElementById("heSchedFiltKw325").value.trim();
+            if (!en && !bnn) { showHeAdminFeedback(bn ? "⚠️ ফিল্টারের নাম দিন।" : "⚠️ Give the filter a name.", false); return; }
+            if (!schedFilterAt325 || schedFilterAt325 <= Date.now()) {
+                showHeAdminFeedback(bn ? "⚠️ ভবিষ্যতের প্রকাশের সময় বেছে নিন। ফিল্টার প্রকাশ হয়নি।" : "⚠️ Choose a future publish time. Filter was NOT published.", false); return;
+            }
+            if (!Array.isArray(heLiveConfig.filterBar) || !heLiveConfig.filterBar.length) {
+                heLiveConfig.filterBar = (typeof HE_DEFAULT_FILTERS !== "undefined") ? HE_DEFAULT_FILTERS.map(function (x) { return Object.assign({}, x); }) : [];
+            }
+            var base = en || bnn;
+            var slug = "custom-" + base.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now().toString(36).slice(-4);
+            if (!slug.replace("custom-", "")) slug = "custom-filter-" + Date.now().toString(36);
+            heLiveConfig.filterBar.push({ id: slug, labelEn: en || bnn, labelBn: bnn || en, keywords: kw, builtin: false, visible: true, publishAt: schedFilterAt325 });
+            logHeActivity("Schedule", "Filter Bar", en || bnn, "Filter bar scheduled — publishes " + window.heSchedFmtDhaka322(schedFilterAt325) + " (Dhaka)");
+            var at = schedFilterAt325; schedFilterAt325 = 0;
+            await heSchedAfterChange322("🕒 Filter bar scheduled — publishes " + window.heSchedFmtDhaka322(at) + " (Dhaka time). Hidden until then.",
+                "🕒 ফিল্টার বার শিডিউল হয়েছে — " + window.heSchedFmtDhaka322(at) + "-এ প্রকাশ হবে (ঢাকার সময়)। ততক্ষণ লুকানো থাকবে।");
+        });
+    };
+
     if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", function () {
             try { window.heRenderSchedPhotos322(); window.heSchedArmTimer322(); } catch (e) {}
@@ -7299,7 +7501,7 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
         });
         q("ok").addEventListener("click", function () {
             var epoch = epochOf323(sel);
-            if (mode === "schedule" && touched && epoch <= Date.now()) {
+            if (mode === "schedule" && epoch <= Date.now()) { /* v3.25: ticking default is start of current minute (past) — never confirm it */
                 q("err").style.display = "block";
                 return;
             }
