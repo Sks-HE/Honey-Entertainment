@@ -1,7 +1,7 @@
     // ===== HONEY ENTERTAINMENT ADMIN, BILINGUAL I18N, LOCKOUT, FONTS & CLOUD SYNC ENGINE =====
 /* ===== WEBSITE VERSION — প্রতিটা নতুন update-এ শুধু এই এক জায়গা বদলালেই
    admin panel-এ Cloud Sync-এর পাশে নতুন version automatic দেখাবে ===== */
-const HE_WEBSITE_VERSION = "v3.27";
+const HE_WEBSITE_VERSION = "v3.29";
 window.HE_WEBSITE_VERSION = HE_WEBSITE_VERSION;
 function heRenderVersionPill320() {
     var sync = document.getElementById("heSyncStatusPill");
@@ -7565,3 +7565,56 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
         };
     }
 })();
+
+/* ===== v3.28 Honey Adventure game settings (stored in customTitles) ===== */
+function heGameCfg(){ if(!heLiveConfig.customTitles||typeof heLiveConfig.customTitles!=="object")heLiveConfig.customTitles={}; return heLiveConfig.customTitles; }
+function heGameRefreshCard(){
+    var c=heGameCfg(), bn=(typeof currentLang!=="undefined"&&currentLang==="BN");
+    var set=function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;};
+    set("admGameTitle",bn?"🎮 Star Run গেম":"🎮 Star Run Game");
+    set("admGameLblPoster",bn?"অ্যাড পোস্টার ছবির URL (খালি = ডিফল্ট গেম পোস্টার)":"Ad Poster Image URL (empty = default game poster)");
+    set("admGameLblUpload",bn?"অথবা পোস্টার ছবি আপলোড করুন":"Or upload poster image");
+    set("admGameLblAd",bn?"ওয়েবসাইটে ঢুকলে ৩ সেকেন্ডের গেম অ্যাড দেখাও":"Show 3-second game ad on website entry");
+    set("admGameLblOn",bn?"গেম চালু রাখো":"Game enabled");
+    set("admGameSaveBtn",bn?"গেম সেটিংস সেভ করুন":"Save Game Settings");
+    set("admGameLblKw",bn?"সার্চ কিওয়ার্ড (কমা/হ্যাশট্যাগ) — এগুলো লিখলে সার্চে গেম পোস্টার আসবে":"Search keywords (comma/hashtag) — typing these shows the game poster in search");
+    var kw=document.getElementById("admGameKeywords"); if(kw&&document.activeElement!==kw)kw.value=c.gameKeywords||"game, গেম, play, খেলা, star run";
+    var cardEl=document.getElementById("admGameCard");
+    if(cardEl&&cardEl.classList.contains("he-acc-open")&&window._heGameCardInit) return;
+    window._heGameCardInit=true;
+    var u=document.getElementById("admGamePosterUrl"); if(u&&document.activeElement!==u)u.value=c.gamePoster&&String(c.gamePoster).indexOf("data:")!==0?c.gamePoster:"";
+    var ad=document.getElementById("admGameAdEnable"); if(ad)ad.checked=c.gameAdEnabled!==false;
+    var on=document.getElementById("admGameEnable"); if(on)on.checked=c.gameEnabled!==false;
+    var prev=document.getElementById("admGamePosterPrev");
+    if(prev){ prev.innerHTML=c.gamePoster?'<img src="'+String(c.gamePoster).replace(/"/g,"&quot;")+'" style="max-width:180px;border-radius:12px;display:block;margin-top:8px">':""; }
+}
+function admGamePosterFile(input){
+    var f=input&&input.files&&input.files[0]; if(!f)return;
+    var reader=new FileReader();
+    reader.onload=function(){
+        var img=new Image();
+        img.onload=function(){
+            var max=720,sc=Math.min(1,max/Math.max(img.width,img.height));
+            var cv=document.createElement("canvas"); cv.width=Math.round(img.width*sc); cv.height=Math.round(img.height*sc);
+            cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+            heGameCfg().gamePoster=cv.toDataURL("image/jpeg",0.82);
+            heGameRefreshCard();
+        };
+        img.src=reader.result;
+    };
+    reader.readAsDataURL(f);
+}
+async function admSaveGameSettings(){
+    var c=heGameCfg();
+    var u=document.getElementById("admGamePosterUrl");
+    if(u&&u.value.trim()) c.gamePoster=u.value.trim();
+    else if(u&&!u.value.trim()&&c.gamePoster&&String(c.gamePoster).indexOf("data:")!==0) c.gamePoster="";
+    var kwEl=document.getElementById("admGameKeywords"); if(kwEl)c.gameKeywords=kwEl.value.trim();
+    c.gameAdEnabled=!!(document.getElementById("admGameAdEnable")||{}).checked;
+    c.gameEnabled=!!(document.getElementById("admGameEnable")||{}).checked;
+    if(typeof logHeActivity==="function")logHeActivity("🎮 Game Settings","Game","Star Run","Poster/ad/game settings updated");
+    await saveHeLiveConfig();
+    heGameRefreshCard();
+}
+setInterval(function(){ try{ if(document.getElementById("admGameTitle")) heGameRefreshCard(); }catch(e){} },1600);
+
