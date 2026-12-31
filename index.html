@@ -9953,10 +9953,10 @@ body.dark-mode .he-dt-cancel323:hover{background:#4e4f50}
                 <span class="he-switch-dot"></span>
             </span>
         </button>
-        <button type="button" class="he-game-row-btn" id="heGameRowBtn330" onclick="heOpenGame328()" title="Play Star Run Game" aria-label="Play Star Run Game">
+        <button type="button" class="he-game-row-btn" id="heGameRowBtn330" onclick="heOpenGame328()" title="Play Run" aria-label="Play Run">
             <span class="he-switch-main-row">
-                <svg class="he-game-logo330" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="heGameGrad330" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2dd4bf"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs><circle cx="24" cy="24" r="21" fill="none" stroke="url(#heGameGrad330)" stroke-width="3.5"/><path d="M24 10l3.6 7.6 8.4 1.1-6.1 5.8 1.5 8.3L24 28.7l-7.4 4.1 1.5-8.3-6.1-5.8 8.4-1.1z" fill="url(#heGameGrad330)"/><path d="M13 38c5-2.4 17-2.4 22 0" fill="none" stroke="#f5c451" stroke-width="3" stroke-linecap="round"/></svg>
-                <span id="heGameRowBtnText">Star Run Game</span>
+                <svg class="he-game-logo330" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="heGameGrad330" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2dd4bf"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs><circle cx="24" cy="24" r="21" fill="none" stroke="url(#heGameGrad330)" stroke-width="3.5"/><path d="M7 18h8M5 25h9M8 32h7" stroke="#f5c451" stroke-width="3" stroke-linecap="round"/><path d="M20 15l13 9-13 9z" fill="url(#heGameGrad330)"/></svg>
+                <span id="heGameRowBtnText">Run Play</span>
                 <span class="he-switch-dot"></span>
             </span>
         </button>
@@ -17191,14 +17191,14 @@ document.addEventListener('DOMContentLoaded', function() {
             <!-- TAB 1: BRANDING -->
             <div class="he-tab-pane active" id="hePaneBrand">
                 <div class="he-admin-card" id="admGameCard">
-                    <h3 class="he-admin-card-title" id="admGameTitle">🎮 Star Run Game</h3>
+                    <h3 class="he-admin-card-title" id="admGameTitle">🎮 Run Game</h3>
                     <label class="he-label" id="admGameLblPoster">Ad Poster Image URL (empty = default game poster)</label>
                     <input type="url" id="admGamePosterUrl" class="he-input" placeholder="https://example.com/poster.jpg" title="Entry ad poster image">
                     <label class="he-label" id="admGameLblUpload" style="margin-top:8px">Or upload poster image</label>
                     <input type="file" id="admGamePosterFile" class="he-input" accept="image/*" onchange="admGamePosterFile(this)" title="Upload ad poster">
                     <div id="admGamePosterPrev"></div>
                     <label class="he-label" id="admGameLblKw" style="margin-top:8px">Search keywords (comma/hashtag) — typing these shows the game poster in search</label>
-                    <input type="text" id="admGameKeywords" class="he-input" placeholder="game, গেম, play, খেলা, star run" title="Game search keywords">
+                    <input type="text" id="admGameKeywords" class="he-input" placeholder="game, গেম, play, খেলা, run" title="Game search keywords">
                     <label class="he-check-row" style="margin-top:10px" title="Show the game ad for 3 seconds when visitors enter">
                         <input type="checkbox" id="admGameAdEnable" checked>
                         <span id="admGameLblAd">Show 3-second game ad on website entry</span>
@@ -17208,6 +17208,17 @@ document.addEventListener('DOMContentLoaded', function() {
                         <span id="admGameLblOn">Game enabled</span>
                     </label>
                     <button type="button" class="he-btn-primary" id="admGameSaveBtn" onclick="admSaveGameSettings()">Save Game Settings</button>
+                </div>
+                <div class="he-admin-card" id="admGameBillboardCard">
+                    <h3 class="he-admin-card-title" id="admGameBbTitle">🖼️ Run Game Billboards</h3>
+                    <p class="he-label" id="admGameBbHint" style="line-height:1.6">These images appear on the billboards inside the City world of the Run game, cycling one after another. Maximum 12 images.</p>
+                    <div id="admGameBbList" style="display:flex;flex-wrap:wrap;gap:10px;margin:8px 0"></div>
+                    <label class="he-label" id="admGameBbLblUrl">Billboard Image URL</label>
+                    <input type="url" id="admGameBbUrl" class="he-input" placeholder="https://example.com/billboard.jpg" title="Billboard image URL">
+                    <button type="button" class="he-btn-primary" id="admGameBbAddUrlBtn" onclick="admGameBbAddUrl()">Add Image URL</button>
+                    <label class="he-label" id="admGameBbLblUpload" style="margin-top:10px">Or upload billboard image</label>
+                    <input type="file" id="admGameBbFile" class="he-input" accept="image/*" onchange="admGameBbFile(this)" title="Upload billboard image">
+                    <button type="button" class="he-btn-primary" id="admGameBbSaveBtn" onclick="admSaveGameBillboards()">Save Billboards</button>
                 </div>
                 <div class="he-admin-card">
                     <h3 class="he-admin-card-title" id="admTitleSiteName">2. Change Website Name</h3>
@@ -20298,7 +20309,7 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
 </script>
 
 
-<!-- v3.28 Honey Adventure game entry + ad (game file lazy-loaded) -->
+<!-- v3.31 Run game entry + ad (game file lazy-loaded) -->
 <style>
 #heGameAd328{position:fixed;inset:0;z-index:4100;display:none;align-items:center;justify-content:center;background:rgba(5,0,25,.72);backdrop-filter:blur(4px)}
 #heGameAd328 .hg-ad-card{position:relative;width:min(86vw,320px);border-radius:24px;overflow:hidden;cursor:pointer;box-shadow:0 24px 70px rgba(0,0,0,.6);animation:hgAdIn .45s cubic-bezier(.34,1.56,.64,1)}
@@ -20310,14 +20321,14 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
 @keyframes hgAdBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 #homeDualSwitchWrap .he-dual-switch-shell{padding:9px}
 #homeDualSwitchWrap .he-dual-switch-half{padding:16px 10px}
-.he-game-row-btn{grid-column:1/-1;width:100%;margin-top:7px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(135deg,rgba(20,184,166,.28),rgba(124,58,237,.30));padding:15px 10px;border-radius:999px;cursor:pointer;color:var(--text-color);transition:transform .28s ease,background .3s ease,color .3s ease,box-shadow .3s ease}
+.he-game-row-btn{grid-column:1/-1;width:100%;margin-top:6px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(135deg,rgba(20,184,166,.28),rgba(124,58,237,.30));padding:5px 10px;border-radius:999px;cursor:pointer;color:var(--text-color);transition:transform .28s ease,background .3s ease,color .3s ease,box-shadow .3s ease}
 .he-game-row-btn:hover{background:linear-gradient(135deg,#14b8a6,#7c3aed);color:#fff;box-shadow:0 6px 22px rgba(124,58,237,.45)}
 .he-game-row-btn:active{transform:scale(.98)}
-.he-game-row-btn .he-switch-main-row{font-size:clamp(12px,3vw,15px)}
-.he-game-logo330{width:26px;height:26px;flex-shrink:0}
-@media(max-width:600px){#homeDualSwitchWrap .he-dual-switch-half{padding:13px 4px}.he-game-row-btn{padding:13px 6px}}
+.he-game-row-btn{font-size:clamp(9px,2.6vw,13px)}.he-game-row-btn .he-switch-main-row{font-size:inherit}@media(min-width:990px){.he-game-row-btn{font-size:14px}}
+.he-game-logo330{width:18px;height:18px;flex-shrink:0}
+@media(max-width:600px){#homeDualSwitchWrap .he-dual-switch-half{padding:13px 4px}.he-game-row-btn{padding:4px 6px}}
 </style>
-<div id="heGameAd328" role="dialog" aria-label="Star Run">
+<div id="heGameAd328" role="dialog" aria-label="Run">
   <div class="hg-ad-card" id="heGameAdCard328">
     <button type="button" class="hg-ad-x" id="heGameAdX328" title="Close">✕</button>
     <div id="heGameAdBody328"></div>
@@ -20341,14 +20352,14 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
       var base=(typeof HONEY_FIREBASE_DB_URL!=="undefined"?HONEY_FIREBASE_DB_URL:"").replace(/\/$/,"");
       if(!base) return;
       var ua=navigator.userAgent||"";
-      var isTab=/iPad|Tablet/i.test(ua)||(/Android/i.test(ua)&&!/Mobile/i.test(ua));
+      var isTab=/iPad|Tablet/i.test(ua)||(/Android/i.test(ua)&&!/Mobile/i.test(ua))||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1);
       var isPhone=!isTab&&/Mobi|Android|iPhone|iPod/i.test(ua);
       var device=isPhone?"📱 Phone":isTab?"📱 Tablet":"💻 Laptop/Desktop";
-      var bm=ua.match(/Edg\/([\d.]+)/)||ua.match(/OPR\/([\d.]+)/)||ua.match(/Chrome\/([\d.]+)/)||ua.match(/Firefox\/([\d.]+)/)||ua.match(/Version\/([\d.]+).*Safari/);
-      var browser=(/Edg\//.test(ua)?"Edge":/OPR\//.test(ua)?"Opera":/Chrome\//.test(ua)?"Chrome":/Firefox\//.test(ua)?"Firefox":/Safari\//.test(ua)?"Safari":"Browser")+(bm?" "+bm[1].split(".")[0]:"");
+      var bm=ua.match(/EdgA?\/([\d.]+)/)||ua.match(/OPR\/([\d.]+)/)||ua.match(/SamsungBrowser\/([\d.]+)/)||ua.match(/CriOS\/([\d.]+)/)||ua.match(/FxiOS\/([\d.]+)/)||ua.match(/Chrome\/([\d.]+)/)||ua.match(/Firefox\/([\d.]+)/)||ua.match(/Version\/([\d.]+).*Safari/);
+      var browser=(/EdgA?\//.test(ua)?"Edge":/OPR\//.test(ua)?"Opera":/SamsungBrowser\//.test(ua)?"Samsung Internet":/CriOS\//.test(ua)?"Chrome (iOS)":/FxiOS\//.test(ua)?"Firefox (iOS)":/Chrome\//.test(ua)?"Chrome":/Firefox\//.test(ua)?"Firefox":/Safari\//.test(ua)?"Safari":"Browser")+(bm?" "+bm[1].split(".")[0]:"");
       var os=/Android ([\d.]+)/.test(ua)?"Android "+RegExp.$1:/iPhone OS ([\d_]+)/.test(ua)?"iOS "+RegExp.$1.replace(/_/g,"."):/Windows NT/.test(ua)?"Windows":/Mac OS X/.test(ua)?"macOS":/Linux/.test(ua)?"Linux":"";
       var entry={id:"act_"+Date.now()+"_"+Math.random().toString(36).slice(2,6),timestamp:Date.now(),
-        action:phase==="over"?"🎮 Game Played":"🎮 Game Started",category:"Game",itemTitle:"Star Run",
+        action:phase==="over"?"🎮 Game Played":"🎮 Game Started",category:"Game",itemTitle:"Run",
         details:(phase==="over"?("Score "+score+", "+dist+"m"):"Started playing")+" • "+device+(os?" ("+os+")":"")+" • "+browser,
         device:device,deviceBrowser:browser,deviceOS:os,screenRes:(window.screen?window.screen.width+"×"+window.screen.height:""),
         uiLang:bn()?"BN":"EN"};
@@ -20360,12 +20371,19 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
     }catch(e){}
   };
   function adSuppressed(){
-    var now=new Date();
-    if(now.getMonth()===11&&now.getDate()===31&&now.getHours()===23&&now.getMinutes()>=59) return true;
-    if(now.getMonth()===0&&now.getDate()===1&&now.getHours()===0&&now.getMinutes()<2) return true;
     var b=document.getElementById("heNewYearBanner");
     if(b&&b.classList.contains("is-celebrating")) return true;
     if(document.body.classList.contains("admin-panel-open")) return true;
+    try{
+      var sm=(typeof heLiveConfig!=="undefined"&&heLiveConfig&&heLiveConfig.seasonalModes)||null;
+      if(sm&&sm.newYear){
+        var ty=parseInt(sm.newYearTarget,10)||(new Date().getFullYear()+1);
+        var midnight=new Date(ty,0,1,0,0,0).getTime();
+        var days=[1,2,3,7].indexOf(parseInt(sm.nyCelebDays,10))!==-1?parseInt(sm.nyCelebDays,10):2;
+        var now=Date.now();
+        if(now>=midnight-60000&&now<midnight+days*86400000) return true;
+      }
+    }catch(e){}
     return false;
   }
   function showAd(){
@@ -20376,10 +20394,10 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
       if(adSuppressed()) return;
       sessionStorage.setItem("heGameAd328","1");
       var ad=document.getElementById("heGameAd328"), body=document.getElementById("heGameAdBody328");
-      if(c.gamePoster){ body.innerHTML='<img src="'+String(c.gamePoster).replace(/"/g,"&quot;")+'" alt="Star Run">'; }
+      if(c.gamePoster){ body.innerHTML='<img src="'+String(c.gamePoster).replace(/"/g,"&quot;")+'" alt="Run">'; }
       else{
-        body.innerHTML='<div class="hg-ad-default"><div style="font-size:74px">🎮⭐</div>'
-          +'<div style="font-size:34px;font-weight:900">Star Run</div>'
+        body.innerHTML='<div class="hg-ad-default"><svg width="84" height="84" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="#2dd4bf" stroke-width="3"/><path d="M7 18h8M5 25h9M8 32h7" stroke="#f5c451" stroke-width="3" stroke-linecap="round"/><path d="M20 15l13 9-13 9z" fill="#a78bfa"/></svg>'
+          +'<div style="font-size:34px;font-weight:900">Run</div>'
           +'<div style="font-weight:700;opacity:.92">'+(bn()?"নতুন 3D গেম এসেছে! খেলতে চাপ দিন":"New 3D game is here! Tap to play")+'</div>'
           +'<div style="background:linear-gradient(135deg,#14b8a6,#7c3aed);border:2px solid rgba(255,255,255,.7);border-radius:999px;padding:12px 40px;font-size:19px;font-weight:900">▶ '+(bn()?"খেলুন":"Play")+'</div></div>';
       }
@@ -20390,12 +20408,23 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
       document.getElementById("heGameAdCard328").onclick=function(){ closeAd(); window.heOpenGame328(); };
     }catch(e){}
   }
-  window.addEventListener("load",function(){ setTimeout(showAd,900); });
+  (function(){
+    var tries=0;
+    function tryAd(){
+      tries++;
+      var booting=document.documentElement.classList.contains("he-booting");
+      var cfgReady=typeof heLiveConfig!=="undefined"&&heLiveConfig&&heLiveConfig.customTitles&&Object.keys(heLiveConfig.customTitles).length>0;
+      if((booting&&!cfgReady)&&tries<20){ setTimeout(tryAd,120); return; }
+      showAd();
+    }
+    if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",tryAd);
+    else tryAd();
+  })();
 
   /* search suggestion: game keywords -> ad poster under search bar */
   function gameKeywords(){
     var raw=cfg().gameKeywords;
-    var list=(raw?String(raw):"game, গেম, play, খেলা, star run, runner, cat game")
+    var list=(raw?String(raw):"game, গেম, play, খেলা, run, runner, cat game")
       .replace(/#/g," ").split(/[,;]+/).map(function(s){return s.trim().toLowerCase();}).filter(Boolean);
     return list;
   }
@@ -20413,9 +20442,9 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
       var c=cfg();
       var hit=q&&c.gameEnabled!==false&&gameKeywords().some(function(k){return k&&(q.indexOf(k)!==-1||k.indexOf(q)!==-1);});
       if(!hit){ card.style.display="none"; card.innerHTML=""; return; }
-      if(c.gamePoster) card.innerHTML='<img src="'+String(c.gamePoster).replace(/"/g,"&quot;")+'" alt="Star Run" style="width:100%;display:block">';
+      if(c.gamePoster) card.innerHTML='<img src="'+String(c.gamePoster).replace(/"/g,"&quot;")+'" alt="Run" style="width:100%;display:block">';
       else card.innerHTML='<div style="display:flex;align-items:center;gap:14px;padding:16px 18px;background:radial-gradient(120% 120% at 0% 0%,#164e63,#1e1b4b 65%,#0b0620);color:#fff">'
-        +'<div style="font-size:38px">⭐</div><div style="flex:1;text-align:left"><div style="font-size:22px;font-weight:900">Star Run</div>'
+        +'<svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="#2dd4bf" stroke-width="3"/><path d="M7 18h8M5 25h9M8 32h7" stroke="#f5c451" stroke-width="3" stroke-linecap="round"/><path d="M20 15l13 9-13 9z" fill="#a78bfa"/></svg><div style="flex:1;text-align:left"><div style="font-size:22px;font-weight:900">Run</div>'
         +'<div style="font-weight:700;opacity:.92">'+(bn()?"3D গেম — খেলতে চাপ দিন":"3D game — tap to play")+'</div></div>'
         +'<div style="background:linear-gradient(135deg,#14b8a6,#7c3aed);border:2px solid rgba(255,255,255,.7);border-radius:999px;padding:10px 22px;font-weight:900">▶ '+(bn()?"খেলুন":"Play")+'</div></div>';
       card.style.display="block";
@@ -20424,7 +20453,7 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
     card.onclick=function(){ window.heOpenGame328(); };
     window.heGameSearchCheck328=check;
   }
-  window.addEventListener("load",function(){ setTimeout(hookSearchPoster,600); });
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",hookSearchPoster); else hookSearchPoster();
 
 })();
 </script>
