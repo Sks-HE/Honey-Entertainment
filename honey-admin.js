@@ -1,7 +1,7 @@
     // ===== HONEY ENTERTAINMENT ADMIN, BILINGUAL I18N, LOCKOUT, FONTS & CLOUD SYNC ENGINE =====
 /* ===== WEBSITE VERSION — প্রতিটা নতুন update-এ শুধু এই এক জায়গা বদলালেই
    admin panel-এ Cloud Sync-এর পাশে নতুন version automatic দেখাবে ===== */
-const HE_WEBSITE_VERSION = "v3.20";
+const HE_WEBSITE_VERSION = "v3.22";
 window.HE_WEBSITE_VERSION = HE_WEBSITE_VERSION;
 function heRenderVersionPill320() {
     var sync = document.getElementById("heSyncStatusPill");
@@ -703,7 +703,7 @@ const HE_ADMIN_I18N = {
         eyeMasterTip: "Show / Hide Master Key",
         backTip: "Go Back (Esc)",
         settingsTip: "Theme, Sound, Language & Share Settings",
-        honeyTip: "Switch to Honey Mode",
+        honeyTip: "Switch to Default Mode",
         darkTip: "Switch to Dark Mode",
         lightTip: "Switch to Light Mode",
         soundTipOn: "Turn Off Sound",
@@ -741,10 +741,10 @@ const HE_ADMIN_I18N = {
         lCoverUrl: "Wallpaper Image URL (Single)",
         bSaveCover: "Save Mode Wallpaper",
         bResetWp: "Reset Default",
-        wpModeHoney: "🍯 Honey (Default)",
+        wpModeHoney: "Default",
         wpModeDark: "🌙 Dark Mode",
         wpModeLight: "☀️ Light Mode",
-        wpModeHoneyTip: "Configure Default / Honey Mode Wallpaper",
+        wpModeHoneyTip: "Configure Default Mode Wallpaper",
         wpModeDarkTip: "Configure Dark Mode Wallpaper",
         wpModeLightTip: "Configure Light Mode Wallpaper",
         lWpCustom: "Custom 3-Wallpaper Animated Slideshow (Optional)",
@@ -845,7 +845,7 @@ const HE_ADMIN_I18N = {
         eyeMasterTip: "মাস্টার কী দেখুন / লুকান",
         backTip: "ফিরে যান (Esc)",
         settingsTip: "থিম, সাউন্ড, ভাষা ও শেয়ার সেটিংস",
-        honeyTip: "হানি মোড চালু করুন",
+        honeyTip: "ডিফল্ট মোড চালু করুন",
         darkTip: "ডার্ক মোড চালু করুন",
         lightTip: "লাইট মোড চালু করুন",
         soundTipOn: "সাউন্ড বন্ধ করুন",
@@ -883,10 +883,10 @@ const HE_ADMIN_I18N = {
         lCoverUrl: "সিঙ্গেল ওয়ালপেপার লিংক (URL)",
         bSaveCover: "মোড ওয়ালপেপার সেভ করুন",
         bResetWp: "ডিফল্টে রিসেট",
-        wpModeHoney: "🍯 হানি (ডিফল্ট)",
+        wpModeHoney: "ডিফল্ট",
         wpModeDark: "🌙 ডার্ক মোড",
         wpModeLight: "☀️ লাইট মোড",
-        wpModeHoneyTip: "ডিফল্ট / হানি মোডের ওয়ালপেপার সেট করুন",
+        wpModeHoneyTip: "ডিফল্ট মোডের ওয়ালপেপার সেট করুন",
         wpModeDarkTip: "ডার্ক মোডের ওয়ালপেপার সেট করুন",
         wpModeLightTip: "লাইট মোডের ওয়ালপেপার সেট করুন",
         lWpCustom: "কাস্টম ৩টি ওয়ালপেপার অ্যানিমেটেড স্লাইডশো (ঐচ্ছিক)",
@@ -1031,7 +1031,7 @@ function heAdmSetMode(mode) {
     }
     if (typeof applyHeActiveWallpaper === "function") applyHeActiveWallpaper();
     if (typeof applyHeSeasonalModes === "function") applyHeSeasonalModes();
-    if (typeof SOUNDS !== "undefined" && SOUNDS.modeChange) SOUNDS.modeChange();
+    if (typeof heSyncMoodToggle === "function") heSyncMoodToggle();
 }
 function heAdmToggleLang() {
     if (typeof window.toggleLang === "function") {
@@ -1058,6 +1058,9 @@ function syncHeAdmQuickControls() {
         lBtn.textContent = translations[currentLang].lang;
         lBtn.setAttribute("title", t.langTip);
     }
+    const defQuick = document.getElementById("heAdmQuickHoney");
+    if (defQuick) defQuick.textContent = (typeof currentLang !== "undefined" && currentLang === "BN") ? "ডিফল্ট" : "Default";
+    if (typeof heSyncMoodToggle === "function") heSyncMoodToggle();
     if (shTxt) shTxt.textContent = t.shareText;
 }
 
@@ -1186,8 +1189,7 @@ function applyHeAdminLanguageUI() {
     setTip("heAdmCloseBtn", t.backTip);
     setTip("heAdmSettingsBtn", t.settingsTip);
     setTip("heAdmQuickHoney", t.honeyTip);
-    setTip("heAdmQuickDark", t.darkTip);
-    setTip("heAdmQuickLight", t.lightTip);
+    if (typeof heSyncMoodToggle === "function") heSyncMoodToggle();
     setTip("heAdmShareBtn", t.shareTip);
 
     setTip("heTabBrand", t.tabBrand);
@@ -3087,6 +3089,8 @@ if (typeof originalFeedData !== "undefined") {
         if (Array.isArray(cfg.addedPhotos)) {
             for (let i = cfg.addedPhotos.length - 1; i >= 0; i--) {
                 const p = cfg.addedPhotos[i];
+                /* v3.22: scheduled photo stays hidden until its publish time */
+                if (p && Number(p.publishAt) > Date.now()) continue;
                 if (!delPhotos.has(getHePhotoKey(p)) && !rebuiltPhotos.some(x => getHePhotoKey(x) === getHePhotoKey(p))) {
                     rebuiltPhotos.unshift(Object.assign({}, p, { _addedIdx: i }));
                 }
@@ -3111,6 +3115,8 @@ if (typeof originalFeedData !== "undefined") {
         window.galleryItems.length = 0;
         window.galleryItems.push(...rebuiltPhotos);
         rerenderMainGalleryDom();
+        if (typeof window.heSchedArmTimer322 === "function") window.heSchedArmTimer322();
+        if (typeof window.heRenderSchedPhotos322 === "function") window.heRenderSchedPhotos322();
     }
     const actLogo = document.getElementById("heActDelBrandLogo");
     if (actLogo && cfg.logoUrl) actLogo.src = cfg.logoUrl;
@@ -3654,7 +3660,7 @@ async function admSaveCoverPhoto() {
     };
     if (mode === "honey") heLiveConfig.coverUrl = single;
 
-    const modeNames = { honey: "🍯 Honey (Default)", dark: "🌙 Dark Mode", light: "☀️ Light Mode" };
+    const modeNames = { honey: "Default", dark: "🌙 Dark Mode", light: "☀️ Light Mode" };
     const modeLabel = modeNames[mode] || mode;
     const validSlides = slides.filter(Boolean);
     const previewList = customEnabled && validSlides.length ? validSlides : (single ? [single] : []);
@@ -3684,7 +3690,7 @@ async function admResetModeWallpaper() {
     heLiveConfig.wallpapers[mode] = { single: "", customEnabled: false, slides: ["", "", ""], intervalSec: 5 };
     if (mode === "honey") heLiveConfig.coverUrl = "";
 
-    const modeNames = { honey: "🍯 Honey (Default)", dark: "🌙 Dark Mode", light: "☀️ Light Mode" };
+    const modeNames = { honey: "Default", dark: "🌙 Dark Mode", light: "☀️ Light Mode" };
     const modeLabel = modeNames[mode] || mode;
     if (typeof logHeActivity === "function") {
         logHeActivity("Wallpaper Reset", `Wallpaper (${modeLabel})`, `${modeLabel} Reset`, "Reset wallpaper to default");
@@ -4332,6 +4338,7 @@ async function admAddNewPhoto() {
     let time = document.getElementById("admPhotoTime").value.trim();
     const keywords = (typeof heNormalizeKeywords318 === "function") ? heNormalizeKeywords318(document.getElementById("admPhotoKeywords")?.value || "") : (document.getElementById("admPhotoKeywords")?.value || "").trim();
     const contentBtn = (document.getElementById("admPhotoContentBtn")?.value || "").trim();
+    const publishAt = (typeof window.heSchedParseDhaka322 === "function") ? window.heSchedParseDhaka322(document.getElementById("admPhotoPublishAt")?.value || "") : 0;
     const assignedFilters = Array.from(document.querySelectorAll(".he-gstep2-filt-cb:checked")).map(cb => cb.value);
     const isFbSong = (heGallerySongSource === "fb");
     const ytId = !isFbSong ? extractYtIdSmart(document.getElementById("admPhotoYt").value) : "";
@@ -4353,12 +4360,22 @@ async function admAddNewPhoto() {
         h = h % 12 || 12;
         time = `${h}:${min} ${ampm}`;
     }
-    heLiveConfig.addedPhotos.unshift({ img, cap, date, time, songSource: isFbSong ? "fb" : "yt", ytId, fbEmbed, start, end, keywords, contentBtn, assignedFilters });
+    const newPhoto322 = { img, cap, date, time, songSource: isFbSong ? "fb" : "yt", ytId, fbEmbed, start, end, keywords, contentBtn, assignedFilters };
+    if (publishAt > Date.now()) newPhoto322.publishAt = publishAt;
+    heLiveConfig.addedPhotos.unshift(newPhoto322);
     closeHeGalleryStep2();
-  logHeActivity("Add", "Gallery", cap, `Added photo (${date} ${time}) | Filters: [${assignedFilters.join(", ") || "All"}]`, { previewImg: img, keywords: keywords });
+  if (newPhoto322.publishAt) {
+        logHeActivity("Schedule", "Gallery", cap, `Scheduled photo — publishes ${window.heSchedFmtDhaka322(newPhoto322.publishAt)} (Dhaka) | Display date: ${date} ${time} | Filters: [${assignedFilters.join(", ") || "All"}]`, { previewImg: img, keywords: keywords });
+    } else {
+        logHeActivity("Add", "Gallery", cap, `Added photo (${date} ${time}) | Filters: [${assignedFilters.join(", ") || "All"}]`, { previewImg: img, keywords: keywords });
+    }
     applyHeLiveConfigToSite(heLiveConfig);
     const ok = await saveHeLiveConfig();
-    showHeAdminFeedback(ok ? t.okPhoto : t.syncFail, ok);
+    const isBN322 = (typeof currentLang !== "undefined" && currentLang === "BN");
+    showHeAdminFeedback(ok ? (newPhoto322.publishAt
+        ? (isBN322 ? `🕒 ছবি শিডিউল হয়েছে — ${window.heSchedFmtDhaka322(newPhoto322.publishAt)}-এ প্রকাশ হবে (ঢাকার সময়)।` : `🕒 Photo scheduled — publishes ${window.heSchedFmtDhaka322(newPhoto322.publishAt)} (Dhaka time).`)
+        : t.okPhoto) : t.syncFail, ok);
+    if (ok && newPhoto322.publishAt) { const sEl = document.getElementById("admPhotoPublishAt"); if (sEl) sEl.value = ""; }
 }
 async function admChangePin() {
     const t = getHeAdminLang();
@@ -6389,7 +6406,7 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
        "3. Mode-Wise Wallpaper & …" -> "Mode-Wise Wallpaper" */
     function shortName318(text) {
         var t = String(text || "").replace(/\s+/g, " ").trim();
-        t = t.replace(/^[\d\s.\-–—]+/, "");
+        t = t.replace(/^[\d০-৯\s.\-–—]+/, "");
         t = t.replace(/^[^\p{L}\p{N}]+/u, "");
         t = t.split(/[,(&:]/)[0].split(/\s+(after|before|when)\s+/i)[0].trim();
         var words = t.split(" ").filter(Boolean);
@@ -6619,6 +6636,7 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
         ["baahubali 2d short full episode", "বাহুবলী শর্ট ফুল এপিসোড", "bahubali baahubali short"],
         ["rock song comic video", "রক সং গান ভিডিও", "rock song gaan"],
         ["gallery photo picture collection caption", "গ্যালারি ছবি কালেকশন ক্যাপশন", "gallery chobi caption"],
+        ["schedule scheduled publish later photo", "শিডিউল নির্ধারিত প্রকাশ পরে ছবি", "schedule pore prokash chobi"],
         ["filter bar keyword assign create", "ফিল্টার বার কিওয়ার্ড তৈরি", "filter keyword toiri"],
         ["button style switch label shape template", "বাটন স্টাইল সুইচ লেবেল আকার", "button style label akar"],
         ["ui style search placeholder thank you menu", "ইউআই স্টাইল সার্চ ধন্যবাদ মেনু", "ui style search dhonnobad menu"],
@@ -6888,6 +6906,216 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
         document.addEventListener("DOMContentLoaded", function () { try { buildAccordion318(); } catch (e) {} });
     } else {
         try { buildAccordion318(); } catch (e) {}
+    }
+})();
+
+/* ===== v3.22: Scheduled photo publish =====
+   A photo added with a schedule date+time (Dhaka wall-clock) is saved in
+   addedPhotos with publishAt (epoch ms) and stays hidden from the public
+   gallery/search until that moment; then it appears automatically on every
+   device (page load after the time, or the lightweight timer below if the
+   page is already open). The optional display date/time on the photo is a
+   separate thing and is never changed by scheduling. Photos only. */
+(function () {
+    "use strict";
+    function isBN322() { return (typeof currentLang !== "undefined" && currentLang === "BN"); }
+    function esc322(s) {
+        return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+    /* "2027-01-01T19:11" (Dhaka wall-clock) -> epoch ms. Dhaka is UTC+6, no DST. */
+    window.heSchedParseDhaka322 = function (v) {
+        var m = String(v || "").match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+        if (!m) return 0;
+        return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) - 6 * 3600000;
+    };
+    /* epoch ms -> "2027-01-01T19:11" Dhaka wall-clock (for datetime-local) */
+    function toDhakaInput322(epoch) {
+        var d = new Date(Number(epoch) + 6 * 3600000);
+        var p = function (n) { return String(n).padStart(2, "0"); };
+        return d.getUTCFullYear() + "-" + p(d.getUTCMonth() + 1) + "-" + p(d.getUTCDate()) +
+            "T" + p(d.getUTCHours()) + ":" + p(d.getUTCMinutes());
+    }
+    window.heSchedFmtDhaka322 = function (epoch) {
+        try {
+            return new Intl.DateTimeFormat(isBN322() ? "bn-BD" : "en-GB", {
+                timeZone: "Asia/Dhaka", day: "numeric", month: "short", year: "numeric",
+                hour: "numeric", minute: "2-digit", hour12: true
+            }).format(new Date(Number(epoch)));
+        } catch (e) { return new Date(Number(epoch)).toLocaleString(); }
+    };
+    function schedList322() {
+        var arr = (typeof heLiveConfig !== "undefined" && Array.isArray(heLiveConfig.addedPhotos)) ? heLiveConfig.addedPhotos : [];
+        var now = Date.now();
+        return arr.map(function (p, i) { return { p: p, i: i }; })
+            .filter(function (x) { return x.p && Number(x.p.publishAt) > now; })
+            .sort(function (a, b) { return Number(a.p.publishAt) - Number(b.p.publishAt); });
+    }
+    function filterLabels322(p) {
+        var ids = Array.isArray(p.assignedFilters) ? p.assignedFilters : [];
+        if (!ids.length) return isBN322() ? "সব ফিল্টার" : "All filters";
+        var cfg = (typeof getHeFilterBarConfig === "function") ? getHeFilterBarConfig() : [];
+        return ids.map(function (id) {
+            var f = cfg.find(function (x) { return x.id === id; });
+            return f ? (isBN322() ? (f.labelBn || f.labelEn || id) : (f.labelEn || f.labelBn || id)) : id;
+        }).join(", ");
+    }
+    window.heRenderSchedPhotos322 = function () {
+        var box = document.getElementById("heSchedList322");
+        if (!box) return;
+        var bn = isBN322();
+        var title = document.getElementById("admTitleSchedPhotos");
+        if (title) title.textContent = bn ? "৮. শিডিউল করা ছবি (এখনো প্রকাশ হয়নি)" : "8. Scheduled Photos (Not Published Yet)";
+        var lbl = document.getElementById("admLblPhotoPublishAt");
+        if (lbl) lbl.textContent = bn ? "🕒 শিডিউল প্রকাশের তারিখ ও সময় (ঐচ্ছিক — ঢাকার সময়)" : "🕒 Schedule Publish Date & Time (Optional — Dhaka time)";
+        var hint = document.getElementById("admHintPhotoPublishAt");
+        if (hint) hint.textContent = bn
+            ? "খালি রাখলে এখনই প্রকাশ হবে। সময় দিলে ওই সময়ের আগে ছবি ওয়েবসাইটে দেখা যাবে না। উপরের তারিখ/সময় শুধু ছবিতে দেখানোর জন্য — শিডিউলের সাথে সম্পর্ক নেই।"
+            : "Leave empty to publish now. With a time set, the photo stays hidden until then. The date/time above is only shown on the photo — separate from scheduling.";
+        var list = schedList322();
+        if (!list.length) {
+            box.innerHTML = '<div class="he-sched-empty322">' + (bn
+                ? "কোনো শিডিউল করা ছবি নেই। উপরে ছবি যোগ করার সময় শিডিউল সময় দিলে এখানে দেখা যাবে।"
+                : "No scheduled photos. Set a schedule time when adding a photo above and it will appear here.") + "</div>";
+            return;
+        }
+        box.innerHTML = list.map(function (x) {
+            var p = x.p;
+            return '<div class="he-sched-row322" data-sched-idx="' + x.i + '">' +
+                '<img class="he-sched-thumb322" src="' + esc322(p.img) + '" alt="">' +
+                '<div class="he-sched-meta322">' +
+                    '<div class="he-sched-cap322">' + esc322(p.cap || "") + "</div>" +
+                    '<div class="he-sched-state322">⏳ ' + (bn ? "এখনো প্রকাশ হয়নি" : "Not published yet") +
+                        " • " + (bn ? "প্রকাশ হবে: " : "Publishes: ") + esc322(window.heSchedFmtDhaka322(p.publishAt)) +
+                        (bn ? " (ঢাকার সময়)" : " (Dhaka time)") + "</div>" +
+                    '<div class="he-sched-sub322">' + (bn ? "ফিল্টার: " : "Filter: ") + esc322(filterLabels322(p)) +
+                        (p.date ? " • " + (bn ? "দেখানো তারিখ: " : "Display date: ") + esc322(p.date) + (p.time ? " " + esc322(p.time) : "") : "") + "</div>" +
+                    '<div class="he-sched-actions322">' +
+                        '<button type="button" class="he-sched-btn322 primary" data-act="now" title="' + (bn ? "এখনই ওয়েবসাইটে প্রকাশ করুন" : "Publish on the website right now") + '">🚀 ' + (bn ? "এখনই প্রকাশ করুন" : "Publish Now") + "</button>" +
+                        '<button type="button" class="he-sched-btn322" data-act="edit" title="' + (bn ? "শিডিউলের সময় বদলান" : "Change the scheduled time") + '">🕒 ' + (bn ? "সময় বদলান" : "Edit Time") + "</button>" +
+                        '<button type="button" class="he-sched-btn322 danger" data-act="del" title="' + (bn ? "রিসাইকেল বিনে পাঠান" : "Move to Recycle Bin") + '">🗑️ ' + (bn ? "মুছুন" : "Delete") + "</button>" +
+                    "</div>" +
+                    '<div class="he-sched-edit322" style="display:none;">' +
+                        '<input type="datetime-local" class="he-input he-sched-input322" value="' + toDhakaInput322(p.publishAt) + '">' +
+                        '<button type="button" class="he-sched-btn322 primary" data-act="save" title="' + (bn ? "নতুন সময় সেভ করুন" : "Save the new time") + '">' + (bn ? "সেভ করুন" : "Save") + "</button>" +
+                    "</div>" +
+                "</div></div>";
+        }).join("");
+        box.querySelectorAll(".he-sched-row322").forEach(function (row) {
+            var idx = Number(row.dataset.schedIdx);
+            row.querySelectorAll("[data-act]").forEach(function (btn) {
+                btn.addEventListener("click", function () {
+                    var act = btn.dataset.act;
+                    if (act === "edit") {
+                        var ed = row.querySelector(".he-sched-edit322");
+                        if (ed) ed.style.display = (ed.style.display === "none") ? "flex" : "none";
+                    } else if (act === "now") { heSchedPublishNow322(idx); }
+                    else if (act === "save") {
+                        var inp = row.querySelector(".he-sched-input322");
+                        heSchedEditTime322(idx, inp ? inp.value : "");
+                    } else if (act === "del") { heSchedDelete322(idx); }
+                });
+            });
+        });
+    };
+    async function heSchedAfterChange322(feedbackEn, feedbackBn) {
+        applyHeLiveConfigToSite(heLiveConfig);
+        var ok = await saveHeLiveConfig();
+        var bn = isBN322();
+        showHeAdminFeedback(ok ? (bn ? feedbackBn : feedbackEn) : getHeAdminLang().syncFail, ok);
+        window.heRenderSchedPhotos322();
+    }
+    async function heSchedPublishNow322(idx) {
+        var p = heLiveConfig.addedPhotos[idx];
+        if (!p) return;
+        delete p.publishAt;
+        logHeActivity("Publish Now", "Gallery", p.cap || "Photo", "Scheduled photo published immediately", { previewImg: p.img || "", keywords: p.keywords || "" });
+        await heSchedAfterChange322("✅ Photo published now!", "✅ ছবি এখনই প্রকাশ হয়েছে!");
+    }
+    async function heSchedEditTime322(idx, value) {
+        var p = heLiveConfig.addedPhotos[idx];
+        if (!p) return;
+        var epoch = window.heSchedParseDhaka322(value);
+        if (!epoch) {
+            showHeAdminFeedback(isBN322() ? "⚠️ সঠিক তারিখ ও সময় দিন।" : "⚠️ Please enter a valid date and time.", false);
+            return;
+        }
+        if (epoch <= Date.now()) {
+            delete p.publishAt;
+            logHeActivity("Publish Now", "Gallery", p.cap || "Photo", "Schedule edited to a past time — published immediately", { previewImg: p.img || "", keywords: p.keywords || "" });
+            await heSchedAfterChange322("✅ Time is in the past — photo published now!", "✅ সময় পেরিয়ে গেছে — ছবি এখনই প্রকাশ হয়েছে!");
+        } else {
+            p.publishAt = epoch;
+            logHeActivity("Schedule Edit", "Gallery", p.cap || "Photo", "Schedule changed — publishes " + window.heSchedFmtDhaka322(epoch) + " (Dhaka)", { previewImg: p.img || "", keywords: p.keywords || "" });
+            await heSchedAfterChange322("🕒 Schedule updated — publishes " + window.heSchedFmtDhaka322(epoch) + " (Dhaka time).",
+                "🕒 শিডিউল বদলানো হয়েছে — " + window.heSchedFmtDhaka322(epoch) + "-এ প্রকাশ হবে (ঢাকার সময়)।");
+        }
+    }
+    function heSchedDelete322(idx) {
+        var p = heLiveConfig.addedPhotos[idx];
+        if (!p) return;
+        var doDelete = async function () {
+            if (typeof moveItemToHeRecycleBin === "function") moveItemToHeRecycleBin("gallery", p);
+            heLiveConfig.addedPhotos.splice(idx, 1);
+            logHeActivity("Moved to Recycle Bin", "Gallery", p.cap || "Photo", "Scheduled photo moved to Recycle Bin", { previewImg: p.img || "", keywords: p.keywords || "" });
+            await heSchedAfterChange322("✅ Scheduled photo moved to Recycle Bin!", "✅ শিডিউল করা ছবি রিসাইকেল বিনে পাঠানো হয়েছে!");
+        };
+        if (typeof requestHeDeleteWithConfirm === "function") requestHeDeleteWithConfirm(doDelete);
+        else doDelete();
+    }
+    /* Lightweight auto-publish: one timer to the next due photo; when it
+       fires, re-apply config so the photo appears without refresh. */
+    var schedTimer322 = null;
+    window.heSchedArmTimer322 = function () {
+        if (schedTimer322) { clearTimeout(schedTimer322); schedTimer322 = null; }
+        var list = schedList322();
+        if (!list.length) return;
+        var delay = Number(list[0].p.publishAt) - Date.now();
+        if (delay <= 0) return;
+        schedTimer322 = setTimeout(function () {
+            schedTimer322 = null;
+            try { applyHeLiveConfigToSite(heLiveConfig); } catch (e) {}
+        }, Math.min(delay + 250, 2147483000));
+    };
+    document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) {
+            var list = schedList322();
+            var arr = (typeof heLiveConfig !== "undefined" && Array.isArray(heLiveConfig.addedPhotos)) ? heLiveConfig.addedPhotos : [];
+            var dueHidden = arr.some(function (p) { return p && Number(p.publishAt) > 0 && Number(p.publishAt) <= Date.now() &&
+                !(window.galleryItems || []).some(function (g) { return g.img === p.img && g.cap === p.cap; }); });
+            if (dueHidden) { try { applyHeLiveConfigToSite(heLiveConfig); } catch (e) {} }
+            window.heSchedArmTimer322();
+        }
+    });
+    /* Language switch: scheduled list + labels change instantly in place. */
+    ["toggleLang", "heAdmToggleLang"].forEach(function (name) {
+        var orig = window[name];
+        if (typeof orig === "function" && !orig._heSched322) {
+            var wrapped = function () {
+                var r = orig.apply(this, arguments);
+                setTimeout(function () { try { window.heRenderSchedPhotos322(); } catch (e) {} }, 80);
+                return r;
+            };
+            wrapped._heSched322 = true;
+            window[name] = wrapped;
+        }
+    });
+    var origOpen322 = window.openHeAdminDashboard;
+    if (typeof origOpen322 === "function" && !origOpen322._heSched322) {
+        var wrappedOpen = function () {
+            var r = origOpen322.apply(this, arguments);
+            setTimeout(function () { try { window.heRenderSchedPhotos322(); } catch (e) {} }, 60);
+            return r;
+        };
+        wrappedOpen._heSched322 = true;
+        window.openHeAdminDashboard = wrappedOpen;
+    }
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", function () {
+            try { window.heRenderSchedPhotos322(); window.heSchedArmTimer322(); } catch (e) {}
+        });
+    } else {
+        try { window.heRenderSchedPhotos322(); window.heSchedArmTimer322(); } catch (e) {}
     }
 })();
 
