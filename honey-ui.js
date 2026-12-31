@@ -1,4 +1,3 @@
-
 /* ===== HONEY ENTERTAINMENT: FILTER BAR, DUAL BUTTON & GLASS UI STYLE ENGINE ===== */
 const HE_DEFAULT_FILTERS = [
     { id: "all", labelEn: "All", labelBn: "সব", keywords: "", builtin: true, visible: true },
@@ -3180,7 +3179,7 @@ function applyHeLogoAdminLanguageUI() {
     setTxt("admLblLogoLightOn", "Spotlight Light Effect ON", "লোগো আলোর ইফেক্ট চালু (ON)");
     setTxt("admLblLogoDensity", "Light Density / Intensity", "আলোর ঘনত্ব (Density)");
     setTxt("admLblLogoModeSelect", "Mode-Wise Light Color Settings", "মোড অনুযায়ী আলোর রঙ");
-    setTxt("heLogoModeBtnHoney", "🍯 Honey", "🍯 হানি");
+    setTxt("heLogoModeBtnHoney", "Default", "ডিফল্ট");
     setTxt("heLogoModeBtnDark", "🌙 Dark Mode", "🌙 ডার্ক মোড");
     setTxt("heLogoModeBtnLight", "☀️ Light Mode", "☀️ লাইট মোড");
     setTxt("admLblLogoModeColor", "Main Light Color (Selected Mode)", "মূল আলোর রঙ (নির্বাচিত মোড)");
