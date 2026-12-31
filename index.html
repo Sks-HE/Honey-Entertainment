@@ -9340,38 +9340,63 @@ body.he-mood-animating{transition:background-color 1.05s cubic-bezier(.4,0,.2,1)
 @media (prefers-reduced-motion:reduce){.he-mt-moon,.he-mt-sun,.he-mt-track::before{transition-duration:.15s}.he-mood-toggle[data-state="dark"] .he-mt-stars{animation:none}}
 
 
-/* ===== v3.23: Facebook-style date/time dropdown picker (no typing) ===== */
+/* ===== v3.24: simple professional date/time dropdown picker =====
+   Clean neutral surface like Facebook's schedule menu: white panel in
+   Default/Light, dark grey in Dark, plain grey borders, ONE restrained
+   accent only on the selected date and the primary button. No tinted
+   backgrounds, no glow shadows, easy to read and tap. */
 .he-dt-btn323{width:100%;text-align:left;cursor:pointer;display:flex;align-items:center;gap:8px;justify-content:space-between}
 .he-dt-btn323 .he-dt-val323{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.he-dt-btn323 .he-dt-caret323{flex-shrink:0;opacity:.75}
-.he-dt-back323{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.he-dt-btn323 .he-dt-caret323{flex-shrink:0;opacity:.55;font-size:13px}
+.he-dt-back323{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}
 @media(min-width:641px){.he-dt-back323{align-items:center}}
-.he-dt-panel323{width:min(430px,96vw);max-height:92dvh;overflow:auto;border-radius:18px 18px 0 0;padding:16px;box-sizing:border-box;
- background:var(--card-bg,#fff);color:var(--text-color,#111);border:1px solid var(--glow-color,rgba(0,0,0,.15));
- box-shadow:0 -12px 44px rgba(0,0,0,.35);animation:heDtDrop323 .28s cubic-bezier(.2,.9,.3,1)}
-@media(min-width:641px){.he-dt-panel323{border-radius:18px}}
-@keyframes heDtDrop323{from{transform:translateY(26px);opacity:0}to{transform:none;opacity:1}}
-.he-dt-title323{font-weight:800;font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.he-dt-x323{background:none;border:none;font-size:20px;cursor:pointer;color:inherit;opacity:.7;padding:4px 8px}
-.he-dt-sum323{margin:10px 0;padding:10px 12px;border-radius:12px;font-weight:700;text-align:center;
- background:color-mix(in srgb,var(--accent,#f59e0b) 14%,transparent);border:1px solid var(--glow-color,rgba(0,0,0,.12))}
-.he-dt-live323{font-size:11.5px;font-weight:600;opacity:.8;text-align:center;margin-top:-4px}
+.he-dt-panel323{width:min(400px,96vw);max-height:92dvh;overflow:auto;border-radius:12px 12px 0 0;padding:18px;box-sizing:border-box;
+ background:#ffffff;color:#1c1e21;border:1px solid #dddfe2;
+ box-shadow:0 12px 28px rgba(0,0,0,.18);animation:heDtDrop323 .22s ease-out;
+ font-family:'Inter','Segoe UI',Roboto,Arial,sans-serif}
+@media(min-width:641px){.he-dt-panel323{border-radius:12px}}
+@keyframes heDtDrop323{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+.he-dt-title323{font-weight:600;font-size:17px;display:flex;justify-content:space-between;align-items:center;gap:8px;color:#1c1e21}
+.he-dt-x323{background:#e4e6eb;border:none;width:32px;height:32px;border-radius:50%;font-size:16px;cursor:pointer;color:#606770;padding:0;line-height:1}
+.he-dt-sum323{margin:12px 0 6px;padding:10px 12px;border-radius:8px;font-weight:600;font-size:15px;text-align:center;
+ background:#f0f2f5;color:#1c1e21}
+.he-dt-live323{font-size:12.5px;font-weight:400;color:#606770;text-align:center;margin:2px 0 6px}
 .he-dt-row323{display:flex;gap:8px;align-items:center;margin:10px 0}
-.he-dt-row323 select{flex:1;min-width:0;padding:10px 6px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;
- background:var(--card-bg,#fff);color:var(--text-color,#111);border:1px solid var(--glow-color,rgba(0,0,0,.2))}
-.he-dt-nav323{width:40px;height:42px;border-radius:10px;border:1px solid var(--glow-color,rgba(0,0,0,.2));background:transparent;color:inherit;font-size:18px;cursor:pointer;flex-shrink:0}
-.he-dt-grid323{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:6px 0}
-.he-dt-dow323{text-align:center;font-size:11px;font-weight:800;opacity:.65;padding:4px 0}
-.he-dt-day323{aspect-ratio:1;border-radius:50%;border:none;background:transparent;color:inherit;font-size:14.5px;font-weight:600;cursor:pointer}
-.he-dt-day323:hover{background:color-mix(in srgb,var(--accent,#f59e0b) 18%,transparent)}
-.he-dt-day323.sel{background:var(--accent,#f59e0b);color:#fff;font-weight:900;box-shadow:0 4px 14px var(--glow-color,rgba(0,0,0,.3))}
-.he-dt-day323.today{outline:2px solid var(--accent,#f59e0b);outline-offset:-2px}
-.he-dt-day323:disabled{opacity:.25;cursor:not-allowed}
+.he-dt-row323 select{flex:1;min-width:0;min-height:44px;padding:10px 8px;border-radius:8px;font-size:15px;font-weight:500;cursor:pointer;
+ background:#ffffff;color:#1c1e21;border:1px solid #ccd0d5}
+.he-dt-nav323{width:40px;height:44px;border-radius:8px;border:1px solid #ccd0d5;background:#ffffff;color:#606770;font-size:18px;cursor:pointer;flex-shrink:0}
+.he-dt-nav323:hover{background:#f0f2f5}
+.he-dt-grid323{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin:6px 0}
+.he-dt-dow323{text-align:center;font-size:12px;font-weight:600;color:#606770;padding:6px 0}
+.he-dt-day323{aspect-ratio:1;min-height:40px;border-radius:50%;border:none;background:transparent;color:#1c1e21;font-size:15px;font-weight:400;cursor:pointer}
+.he-dt-day323:hover{background:#f0f2f5}
+.he-dt-day323.sel{background:var(--accent,#d97706);color:#fff;font-weight:700}
+.he-dt-day323.today{outline:1.5px solid #bcc0c4;outline-offset:-1.5px;font-weight:700}
+.he-dt-day323.sel.today{outline:none}
+.he-dt-day323:disabled{color:#bcc0c4;cursor:not-allowed;background:transparent}
 .he-dt-day323.blank{visibility:hidden}
-.he-dt-err323{display:none;color:#dc2626;font-weight:700;font-size:13px;text-align:center;margin:8px 0}
-.he-dt-actions323{display:flex;gap:10px;margin-top:14px}
-.he-dt-cancel323{flex:1;padding:13px;border-radius:12px;border:1px solid var(--glow-color,rgba(0,0,0,.25));background:transparent;color:inherit;font-weight:800;font-size:15px;cursor:pointer}
-.he-dt-ok323{flex:1.4;padding:13px;border-radius:12px;border:none;background:var(--accent,#f59e0b);color:#fff;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 6px 18px var(--glow-color,rgba(0,0,0,.3))}
+.he-dt-err323{display:none;color:#d92d20;font-weight:600;font-size:13.5px;text-align:center;margin:8px 0}
+.he-dt-actions323{display:flex;gap:8px;margin-top:16px}
+.he-dt-cancel323{flex:1;min-height:44px;padding:11px;border-radius:8px;border:none;background:#e4e6eb;color:#1c1e21;font-weight:600;font-size:15px;cursor:pointer}
+.he-dt-cancel323:hover{background:#d8dadf}
+.he-dt-ok323{flex:1.4;min-height:44px;padding:11px;border-radius:8px;border:none;background:var(--accent,#d97706);color:#fff;font-weight:700;font-size:15px;cursor:pointer}
+.he-dt-ok323:hover{filter:brightness(1.06)}
+/* Dark mood: same simple layout, neutral dark surface */
+body.dark-mode .he-dt-panel323{background:#242526;color:#e4e6eb;border-color:#3a3b3c;box-shadow:0 12px 28px rgba(0,0,0,.5)}
+body.dark-mode .he-dt-title323{color:#e4e6eb}
+body.dark-mode .he-dt-x323{background:#3a3b3c;color:#b0b3b8}
+body.dark-mode .he-dt-sum323{background:#3a3b3c;color:#e4e6eb}
+body.dark-mode .he-dt-live323{color:#b0b3b8}
+body.dark-mode .he-dt-row323 select{background:#3a3b3c;color:#e4e6eb;border-color:#4e4f50}
+body.dark-mode .he-dt-nav323{background:transparent;color:#b0b3b8;border-color:#4e4f50}
+body.dark-mode .he-dt-nav323:hover{background:#3a3b3c}
+body.dark-mode .he-dt-dow323{color:#b0b3b8}
+body.dark-mode .he-dt-day323{color:#e4e6eb}
+body.dark-mode .he-dt-day323:hover{background:#3a3b3c}
+body.dark-mode .he-dt-day323:disabled{color:#5a5b5c}
+body.dark-mode .he-dt-day323.today{outline-color:#606770}
+body.dark-mode .he-dt-cancel323{background:#3a3b3c;color:#e4e6eb}
+body.dark-mode .he-dt-cancel323:hover{background:#4e4f50}
 
 /* ===== v3.19: mood color grading everywhere (admin / search / reels wheel) =====
    Every colour below comes from the current mood variables
