@@ -125,6 +125,11 @@ html.he-booting #baahubaliPage {
 .he-sched-btn322:hover{transform:translateY(-1px);box-shadow:0 4px 14px var(--glow-color)}
 .he-sched-btn322.primary{background:var(--accent);color:#fff}
 .he-sched-btn322.danger{border-color:#ef4444;color:#ef4444}
+.he-sched-edit325{display:none;margin-top:10px;padding:12px;border:1px solid var(--accent);border-radius:14px}
+.he-sched-edit325.open{display:block}
+.he-sched-edit325 label{display:block;font-size:12px;font-weight:800;margin:8px 0 3px}
+.he-sched-edit325 input,.he-sched-edit325 select{width:100%;box-sizing:border-box;padding:8px 10px;border-radius:10px;border:1px solid var(--accent);background:transparent;color:inherit}
+.he-sched-filt325{margin-top:14px;padding-top:12px;border-top:1px dashed var(--accent)}
 .he-sched-edit322{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px;align-items:center}
 .he-sched-input322{max-width:240px}
 @media (max-width:520px){.he-sched-thumb322{width:58px;height:58px}.he-sched-input322{max-width:100%}}
@@ -156,7 +161,7 @@ document.documentElement.classList.add('he-booting');
                     if (parsed.rockSongThumb) queue.push(parsed.rockSongThumb);
                     (parsed.addedShorts || []).slice(0, 4).forEach(function (s) { if (s && s.thumb) queue.push(s.thumb); });
                     (parsed.addedFullEpisodes || []).slice(0, 3).forEach(function (s) { if (s && s.thumb) queue.push(s.thumb); });
-                    (parsed.addedPhotos || []).slice(0, 3).forEach(function (s) { if (s && s.img) queue.push(s.img); });
+                    (parsed.addedPhotos || []).filter(function (s) { return s && !(Number(s.publishAt) > Date.now()); }).slice(0, 3).forEach(function (s) { if (s && s.img) queue.push(s.img); });
                     queue.slice(0, 8).forEach(function (u) {
                         if (!u || seen[u]) return; seen[u] = 1;
                         var l = document.createElement('link');
@@ -18012,6 +18017,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         <span id="admTitleSchedPhotos">8. Scheduled Photos (Not Published Yet)</span>
                     </div>
                     <div id="heSchedList322"></div>
+                    <div id="heSchedFilter325"></div>
                 </div>
             </div>
 
