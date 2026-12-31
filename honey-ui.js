@@ -212,7 +212,7 @@ function applyHeDynamicFilterBar() {
     const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
     const list = getHeFilterBarConfig();
     const activeF = (typeof currentFilter !== "undefined" && currentFilter) ? currentFilter : "all";
-    bar.innerHTML = list.filter(f => f.visible !== false).map(f => {
+    bar.innerHTML = list.filter(f => f.visible !== false && !(Number(f.publishAt) > Date.now())).map(f => { /* v3.25 scheduled filter hidden until its time */
         const label = isBN ? (f.labelBn || f.labelEn || f.id) : (f.labelEn || f.labelBn || f.id);
         const isAct = (f.id === activeF) ? " active" : "";
         return `<button class="filter-btn${isAct}" data-filter="${String(f.id).replace(/"/g, "&quot;")}" onclick="applyFilter('${String(f.id).replace(/'/g, "\\'")}', this)">${label}</button>`;
@@ -249,7 +249,7 @@ function renderHeFilterLivePreview() {
         `;
         return;
     }
-    const list = getHeFilterBarConfig().filter(f => f.visible !== false).slice(0, 5);
+    const list = getHeFilterBarConfig().filter(f => f.visible !== false && !(Number(f.publishAt) > Date.now())).slice(0, 5);
     const fCfg = ui.filterBtn || {};
     const fTpl = HE_FILTER_SHAPE_TEMPLATES.find(x => x.id === (hePendingFilterTplId || fCfg.templateId));
     const btnCss = fTpl ? `border-radius:${fTpl.radius};backdrop-filter:blur(${fTpl.blur}px);border:${fTpl.borderStyle} currentColor;box-shadow:${fTpl.shadow};${fTpl.extra}` : "border-radius:999px;border:1px solid currentColor;";
