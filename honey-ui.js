@@ -318,6 +318,97 @@ async function heResetFilterCaptionStyle() {
     showHeAdminFeedback(ok ? "✅ Reset to default!" : getHeAdminLang().syncFail, ok);
 }
 
+
+/* ===== v3.27: filter photo selection incl. scheduled photos =====
+   Scheduled (unpublished) photos are shown marked and selectable in every
+   filter create/edit photo picker. Selecting one never publishes it early:
+   only its assignedFilters change; publishAt is untouched, so it appears
+   in the filter only after its own schedule time. */
+function heFilterPhotoEntries327() {
+    const bn = (typeof currentLang !== "undefined" && currentLang === "BN");
+    const out = [];
+    (window.galleryItems || []).forEach((p, i) => out.push({
+        key: "g:" + i, img: p.img || "", cap: p.cap || "Photo",
+        date: p.date || "", time: p.time || "", scheduled: false,
+        galleryIdx: i, addedIdx: (typeof p._addedIdx === "number") ? p._addedIdx : -1
+    }));
+    ((typeof heLiveConfig !== "undefined" && heLiveConfig.addedPhotos) || []).forEach((p, i) => {
+        if (p && Number(p.publishAt) > Date.now()) out.push({
+            key: "s:" + i, img: p.img || "", cap: p.cap || "Photo",
+            date: p.date || "", time: p.time || "", scheduled: true,
+            galleryIdx: -1, addedIdx: i,
+            schedLabel: bn ? "⏳ শিডিউল" : "⏳ Scheduled"
+        });
+    });
+    return out;
+}
+function heFilterPhotoAssigned327(entry, fid) {
+    if (!entry) return false;
+    if (entry.addedIdx >= 0 && heLiveConfig.addedPhotos && heLiveConfig.addedPhotos[entry.addedIdx]) {
+        const arr = heLiveConfig.addedPhotos[entry.addedIdx].assignedFilters;
+        return Array.isArray(arr) && arr.includes(fid);
+    }
+    const item = (window.galleryItems || [])[entry.galleryIdx];
+    if (!item) return false;
+    const key = toHeSafeKey(item._baseKey || getHePhotoKey(item));
+    const meta = (heLiveConfig.photoMeta && heLiveConfig.photoMeta[key]) || {};
+    const arr = Array.isArray(item.assignedFilters || meta.assignedFilters) ? (item.assignedFilters || meta.assignedFilters) : [];
+    return arr.includes(fid);
+}
+function heFilterPhotoSet327(entry, fid, on) {
+    if (!entry) return;
+    if (entry.addedIdx >= 0 && heLiveConfig.addedPhotos && heLiveConfig.addedPhotos[entry.addedIdx]) {
+        const p = heLiveConfig.addedPhotos[entry.addedIdx];
+        let arr = Array.isArray(p.assignedFilters) ? p.assignedFilters.slice() : [];
+        arr = on ? (arr.includes(fid) ? arr : arr.concat(fid)) : arr.filter(x => x !== fid);
+        p.assignedFilters = arr; /* publishAt untouched: no early publish */
+        return;
+    }
+    const item = (window.galleryItems || [])[entry.galleryIdx];
+    if (!item) return;
+    if (!heLiveConfig.photoMeta || typeof heLiveConfig.photoMeta !== "object") heLiveConfig.photoMeta = {};
+    const key = toHeSafeKey(item._baseKey || getHePhotoKey(item));
+    const cur = heLiveConfig.photoMeta[key] || {};
+    let arr = Array.isArray(cur.assignedFilters || item.assignedFilters) ? (cur.assignedFilters || item.assignedFilters).slice() : [];
+    arr = on ? (arr.includes(fid) ? arr : arr.concat(fid)) : arr.filter(x => x !== fid);
+    heLiveConfig.photoMeta[key] = { assignedFilters: arr, keywords: cur.keywords || item.keywords || "" };
+}
+window.heRenderFilterPhotoGrid327 = function (box, fid) {
+    if (!box) return;
+    const bn = (typeof currentLang !== "undefined" && currentLang === "BN");
+    const entries = heFilterPhotoEntries327();
+    box.innerHTML = '<div class="he-wizard-photo-grid" style="max-height:300px">' + entries.map(e => {
+        const picked = heFilterPhotoAssigned327(e, fid);
+        return `<button type="button" class="he-wizard-photo-card ${picked ? "is-picked" : ""}" data-fpkey="${e.key}" title="${bn ? "এই ফিল্টারে রাখতে/সরাতে চাপ দিন" : "Tap to add/remove from this filter"}">
+            <img src="${String(e.img).replace(/"/g, "&quot;")}" alt="">
+            ${e.scheduled ? `<div class="he-sched-badge327">${e.schedLabel}</div>` : ""}
+            <div class="he-wizard-photo-cap">${String(e.cap).replace(/</g, "&lt;")}</div>
+            <div class="he-wizard-photo-date">${String(e.date)} ${String(e.time)}</div>
+        </button>`;
+    }).join("") + "</div>";
+    box.querySelectorAll("[data-fpkey]").forEach(btn => btn.addEventListener("click", async () => {
+        const entry = entries.find(e => e.key === btn.dataset.fpkey);
+        if (!entry) return;
+        const on = !heFilterPhotoAssigned327(entry, fid);
+        heFilterPhotoSet327(entry, fid, on);
+        btn.classList.toggle("is-picked", on);
+        if (typeof logHeActivity === "function") logHeActivity("Edit", "Filter Bar Photos", entry.cap,
+            (on ? "Added to" : "Removed from") + " filter " + fid + (entry.scheduled ? " (scheduled photo, still unpublished)" : ""));
+        applyHeLiveConfigToSite(heLiveConfig);
+        const ok = await saveHeLiveConfig();
+        showHeAdminFeedback(ok ? (bn ? "✅ সেভ হয়েছে!" : "✅ Saved!") : getHeAdminLang().syncFail, ok);
+        window.heRenderFilterPhotoGrid327(box, fid);
+    }));
+};
+function heToggleFilterPhotos327(idx, btn) {
+    const f = heLiveConfig.filterBar && heLiveConfig.filterBar[idx];
+    const box = document.getElementById("heFiltPhotos327_" + idx);
+    if (!f || !box) return;
+    const show = box.style.display === "none";
+    box.style.display = show ? "block" : "none";
+    if (show) window.heRenderFilterPhotoGrid327(box, f.id);
+}
+
 /* ===== STEP-BY-STEP ADD NEW FILTER WIZARD (+) ===== */
 let heWizPickedPhotos = new Set();
 let heWizSchedAt326 = 0;
@@ -380,22 +471,23 @@ function goHeWizStep(step, isSkipKw) {
 function renderHeWizPhotoGrid() {
     const grid = document.getElementById("heWizPhotoGrid");
     const cnt = document.getElementById("heWizPickedCount");
-    if (!grid || !window.galleryItems) return;
-    grid.innerHTML = window.galleryItems.map((p, i) => {
-        const picked = heWizPickedPhotos.has(i);
+    if (!grid) return;
+    grid.innerHTML = heFilterPhotoEntries327().map(e => {
+        const picked = heWizPickedPhotos.has(e.key);
         return `
-            <button type="button" class="he-wizard-photo-card ${picked ? "is-picked" : ""}" onclick="toggleHeWizPhoto(${i})">
-                <img src="${String(p.img || "").replace(/"/g, "&quot;")}" alt="">
-                <div class="he-wizard-photo-cap">${String(p.cap || "Photo").replace(/</g, "&lt;")}</div>
-                <div class="he-wizard-photo-date">${String(p.date || "")} ${String(p.time || "")}</div>
+            <button type="button" class="he-wizard-photo-card ${picked ? "is-picked" : ""}" onclick="toggleHeWizPhoto('${e.key}')">
+                <img src="${String(e.img || "").replace(/"/g, "&quot;")}" alt="">
+                ${e.scheduled ? `<div class="he-sched-badge327">${e.schedLabel}</div>` : ""}
+                <div class="he-wizard-photo-cap">${String(e.cap || "Photo").replace(/</g, "&lt;")}</div>
+                <div class="he-wizard-photo-date">${String(e.date || "")} ${String(e.time || "")}</div>
             </button>
         `;
     }).join("");
     if (cnt) cnt.textContent = String(heWizPickedPhotos.size);
 }
-function toggleHeWizPhoto(idx) {
-    if (heWizPickedPhotos.has(idx)) heWizPickedPhotos.delete(idx);
-    else heWizPickedPhotos.add(idx);
+function toggleHeWizPhoto(key) {
+    if (heWizPickedPhotos.has(key)) heWizPickedPhotos.delete(key);
+    else heWizPickedPhotos.add(key);
     renderHeWizPhotoGrid();
 }
 async function publishHeWizardFilter() {
@@ -418,22 +510,11 @@ async function publishHeWizardFilter() {
     const insertAt = (!isNaN(pos) && pos >= 0 && pos <= heLiveConfig.filterBar.length) ? pos : heLiveConfig.filterBar.length;
     heLiveConfig.filterBar.splice(insertAt, 0, newFilter);
 
-    if (window.galleryItems && heWizPickedPhotos.size > 0) {
-        if (!heLiveConfig.photoMeta || typeof heLiveConfig.photoMeta !== "object") heLiveConfig.photoMeta = {};
-        heWizPickedPhotos.forEach(idx => {
-            const item = window.galleryItems[idx];
-            if (!item) return;
-            if (typeof item._addedIdx === "number" && heLiveConfig.addedPhotos[item._addedIdx]) {
-                const arr = Array.isArray(heLiveConfig.addedPhotos[item._addedIdx].assignedFilters) ? heLiveConfig.addedPhotos[item._addedIdx].assignedFilters : [];
-                if (!arr.includes(slug)) arr.push(slug);
-                heLiveConfig.addedPhotos[item._addedIdx].assignedFilters = arr;
-            } else {
-                const safeKey = toHeSafeKey(item._baseKey || getHePhotoKey(item));
-                const cur = heLiveConfig.photoMeta[safeKey] || {};
-                const arr = Array.isArray(cur.assignedFilters) ? cur.assignedFilters : [];
-                if (!arr.includes(slug)) arr.push(slug);
-                heLiveConfig.photoMeta[safeKey] = { assignedFilters: arr, keywords: cur.keywords || "" };
-            }
+    if (heWizPickedPhotos.size > 0) {
+        const entries327 = heFilterPhotoEntries327();
+        heWizPickedPhotos.forEach(key => {
+            const entry = entries327.find(e => e.key === key);
+            if (entry) heFilterPhotoSet327(entry, slug, true); /* scheduled stays unpublished */
         });
     }
 
@@ -486,8 +567,10 @@ function renderHeFiltersManager() {
                 <div class="he-action-btn-row" style="margin-top:2px;">
                     <input type="text" class="he-input" id="heFiltKw_${idx}" value="${String(f.keywords || "").replace(/"/g, "&quot;")}" placeholder="e.g. romantic, love, honey">
                     <button type="button" class="he-btn-primary" style="width:auto;padding:8px 14px;" onclick="heSaveFilterRow(${idx})" title="${isBN ? "ফিল্টার সেভ করুন" : "Save Filter"}">${isBN ? "সেভ" : "Save"}</button>
+                    <button type="button" class="he-mini-btn" onclick="heToggleFilterPhotos327(${idx}, this)" title="${isBN ? "এই ফিল্টারের ছবি বেছে নিন (শিডিউল ছবিসহ)" : "Select photos for this filter (scheduled included)"}">🖼️ ${isBN ? "ছবি" : "Photos"}</button>
                 </div>
             </div>
+            <div id="heFiltPhotos327_${idx}" style="display:none"></div>
         </div>
         `;
     }).join("");
