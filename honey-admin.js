@@ -1,7 +1,7 @@
     // ===== HONEY ENTERTAINMENT ADMIN, BILINGUAL I18N, LOCKOUT, FONTS & CLOUD SYNC ENGINE =====
 /* ===== WEBSITE VERSION — প্রতিটা নতুন update-এ শুধু এই এক জায়গা বদলালেই
    admin panel-এ Cloud Sync-এর পাশে নতুন version automatic দেখাবে ===== */
-const HE_WEBSITE_VERSION = "v3.23";
+const HE_WEBSITE_VERSION = "v3.24";
 window.HE_WEBSITE_VERSION = HE_WEBSITE_VERSION;
 function heRenderVersionPill320() {
     var sync = document.getElementById("heSyncStatusPill");
@@ -7160,7 +7160,7 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
         var touched = hasInitial; /* ticking only while untouched */
         var viewY = sel.y, viewMo = sel.mo;
         var T = bn ? {
-            title: mode === "schedule" ? "🕒 শিডিউল করুন (ঢাকার সময়)" : mode === "date" ? "📅 তারিখ বেছে নিন" : "🕒 সময় বেছে নিন",
+            title: mode === "schedule" ? "শিডিউল করুন (ঢাকার সময়)" : mode === "date" ? "তারিখ বেছে নিন" : "সময় বেছে নিন",
             cancel: mode === "schedule" ? "শিডিউল বাতিল করুন" : "বাতিল করুন",
             ok: mode === "schedule" ? "শিডিউল করুন" : "ঠিক আছে",
             live: "⏱️ এখনকার সময় চলছে — নিজে বেছে নিলে থেমে যাবে",
@@ -7168,7 +7168,7 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
             dow: ["রবি", "সোম", "মঙ্গল", "বুধ", "বৃহঃ", "শুক্র", "শনি"],
             months: ["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"]
         } : {
-            title: mode === "schedule" ? "🕒 Schedule (Dhaka time)" : mode === "date" ? "📅 Choose Date" : "🕒 Choose Time",
+            title: mode === "schedule" ? "Schedule (Dhaka time)" : mode === "date" ? "Choose Date" : "Choose Time",
             cancel: mode === "schedule" ? "Cancel Schedule" : "Cancel",
             ok: mode === "schedule" ? "Schedule" : "Done",
             live: "⏱️ Live current time — stops when you pick your own",
