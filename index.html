@@ -9863,7 +9863,6 @@ body.dark-mode .he-dt-cancel323:hover{background:#4e4f50}
 </div>
 <div class="menu-container">
 <button type="button" class="he-admin-dot327" id="heAdminLockBtn" onclick="openHePinModal(); event.stopPropagation()" title="Admin Access" aria-label="Admin Access"><span></span></button>
-<button type="button" id="heGameBtn328" onclick="heOpenGame328(); event.stopPropagation()" title="Play Star Run Game" aria-label="Play Star Run Game" style="position:absolute;top:20px;right:84px;width:52px;height:52px;border-radius:50%;border:2px solid rgba(255,255,255,.65);background:linear-gradient(135deg,#14b8a6,#7c3aed);color:#fff;font-size:24px;cursor:pointer;z-index:2150;box-shadow:0 8px 24px rgba(124,58,237,.45)">🎮</button>
 <button class="menu-btn" id="menuBtn" onclick="toggleMenu(); event.stopPropagation()">
 <div class="bar"></div>
 <div class="bar"></div>
@@ -9951,6 +9950,13 @@ body.dark-mode .he-dt-cancel323:hover{background:#4e4f50}
         <button type="button" class="he-dual-switch-half he-switch-right" id="homeRockSongSwitch" onclick="openRockSongPage()">
             <span class="he-switch-main-row">
                 <span class="rock-song-home-btn-text" id="homeRockSongBtnText">Rock Song</span>
+                <span class="he-switch-dot"></span>
+            </span>
+        </button>
+        <button type="button" class="he-game-row-btn" id="heGameRowBtn330" onclick="heOpenGame328()" title="Play Star Run Game" aria-label="Play Star Run Game">
+            <span class="he-switch-main-row">
+                <svg class="he-game-logo330" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="heGameGrad330" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2dd4bf"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs><circle cx="24" cy="24" r="21" fill="none" stroke="url(#heGameGrad330)" stroke-width="3.5"/><path d="M24 10l3.6 7.6 8.4 1.1-6.1 5.8 1.5 8.3L24 28.7l-7.4 4.1 1.5-8.3-6.1-5.8 8.4-1.1z" fill="url(#heGameGrad330)"/><path d="M13 38c5-2.4 17-2.4 22 0" fill="none" stroke="#f5c451" stroke-width="3" stroke-linecap="round"/></svg>
+                <span id="heGameRowBtnText">Star Run Game</span>
                 <span class="he-switch-dot"></span>
             </span>
         </button>
@@ -20295,14 +20301,21 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
 <!-- v3.28 Honey Adventure game entry + ad (game file lazy-loaded) -->
 <style>
 #heGameAd328{position:fixed;inset:0;z-index:4100;display:none;align-items:center;justify-content:center;background:rgba(5,0,25,.72);backdrop-filter:blur(4px)}
-#heGameAd328 .hg-ad-card{position:relative;width:min(92vw,430px);border-radius:24px;overflow:hidden;cursor:pointer;box-shadow:0 24px 70px rgba(0,0,0,.6);animation:hgAdIn .45s cubic-bezier(.34,1.56,.64,1)}
+#heGameAd328 .hg-ad-card{position:relative;width:min(86vw,320px);border-radius:24px;overflow:hidden;cursor:pointer;box-shadow:0 24px 70px rgba(0,0,0,.6);animation:hgAdIn .45s cubic-bezier(.34,1.56,.64,1)}
 @keyframes hgAdIn{from{transform:scale(.82);opacity:0}to{transform:scale(1);opacity:1}}
 #heGameAd328 img{width:100%;display:block}
-#heGameAd328 .hg-ad-default{aspect-ratio:4/5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:radial-gradient(120% 90% at 50% 0%,#164e63,#1e1b4b 60%,#0b0620);color:#fff;text-align:center;padding:24px}
+#heGameAd328 .hg-ad-default{aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:radial-gradient(120% 90% at 50% 0%,#164e63,#1e1b4b 60%,#0b0620);color:#fff;text-align:center;padding:24px}
 #heGameAd328 .hg-ad-x{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.6);background:rgba(0,0,0,.55);color:#fff;font-size:17px;cursor:pointer;z-index:2}
 #heGameAd328 .hg-ad-bar{height:5px;background:rgba(255,255,255,.25)}#heGameAd328 .hg-ad-bar i{display:block;height:100%;width:100%;background:#2dd4bf;transform-origin:left;animation:hgAdBar 3s linear forwards}
 @keyframes hgAdBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
-@media(max-width:600px){#heGameBtn328{width:46px!important;height:46px!important;top:15px!important;right:72px!important;font-size:21px!important}}
+#homeDualSwitchWrap .he-dual-switch-shell{padding:9px}
+#homeDualSwitchWrap .he-dual-switch-half{padding:16px 10px}
+.he-game-row-btn{grid-column:1/-1;width:100%;margin-top:7px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(135deg,rgba(20,184,166,.28),rgba(124,58,237,.30));padding:15px 10px;border-radius:999px;cursor:pointer;color:var(--text-color);transition:transform .28s ease,background .3s ease,color .3s ease,box-shadow .3s ease}
+.he-game-row-btn:hover{background:linear-gradient(135deg,#14b8a6,#7c3aed);color:#fff;box-shadow:0 6px 22px rgba(124,58,237,.45)}
+.he-game-row-btn:active{transform:scale(.98)}
+.he-game-row-btn .he-switch-main-row{font-size:clamp(12px,3vw,15px)}
+.he-game-logo330{width:26px;height:26px;flex-shrink:0}
+@media(max-width:600px){#homeDualSwitchWrap .he-dual-switch-half{padding:13px 4px}.he-game-row-btn{padding:13px 6px}}
 </style>
 <div id="heGameAd328" role="dialog" aria-label="Star Run">
   <div class="hg-ad-card" id="heGameAdCard328">
@@ -20328,12 +20341,16 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
       var base=(typeof HONEY_FIREBASE_DB_URL!=="undefined"?HONEY_FIREBASE_DB_URL:"").replace(/\/$/,"");
       if(!base) return;
       var ua=navigator.userAgent||"";
-      var device=/Mobi|Android|iPhone|iPad/i.test(ua)?"📱 Phone":"💻 Laptop/Desktop";
-      var browser=/Edg\//.test(ua)?"Edge":/OPR\//.test(ua)?"Opera":/Chrome\//.test(ua)?"Chrome":/Firefox\//.test(ua)?"Firefox":/Safari\//.test(ua)?"Safari":"Browser";
+      var isTab=/iPad|Tablet/i.test(ua)||(/Android/i.test(ua)&&!/Mobile/i.test(ua));
+      var isPhone=!isTab&&/Mobi|Android|iPhone|iPod/i.test(ua);
+      var device=isPhone?"📱 Phone":isTab?"📱 Tablet":"💻 Laptop/Desktop";
+      var bm=ua.match(/Edg\/([\d.]+)/)||ua.match(/OPR\/([\d.]+)/)||ua.match(/Chrome\/([\d.]+)/)||ua.match(/Firefox\/([\d.]+)/)||ua.match(/Version\/([\d.]+).*Safari/);
+      var browser=(/Edg\//.test(ua)?"Edge":/OPR\//.test(ua)?"Opera":/Chrome\//.test(ua)?"Chrome":/Firefox\//.test(ua)?"Firefox":/Safari\//.test(ua)?"Safari":"Browser")+(bm?" "+bm[1].split(".")[0]:"");
+      var os=/Android ([\d.]+)/.test(ua)?"Android "+RegExp.$1:/iPhone OS ([\d_]+)/.test(ua)?"iOS "+RegExp.$1.replace(/_/g,"."):/Windows NT/.test(ua)?"Windows":/Mac OS X/.test(ua)?"macOS":/Linux/.test(ua)?"Linux":"";
       var entry={id:"act_"+Date.now()+"_"+Math.random().toString(36).slice(2,6),timestamp:Date.now(),
         action:phase==="over"?"🎮 Game Played":"🎮 Game Started",category:"Game",itemTitle:"Star Run",
-        details:(phase==="over"?("Score "+score+", "+dist+"m"):"Started playing")+" • "+device+" • "+browser,
-        device:device,deviceBrowser:browser,screenRes:(window.screen?window.screen.width+"×"+window.screen.height:""),
+        details:(phase==="over"?("Score "+score+", "+dist+"m"):"Started playing")+" • "+device+(os?" ("+os+")":"")+" • "+browser,
+        device:device,deviceBrowser:browser,deviceOS:os,screenRes:(window.screen?window.screen.width+"×"+window.screen.height:""),
         uiLang:bn()?"BN":"EN"};
       fetch(base+"/honey_entertainment_config/activityLog.json").then(function(r){return r.json();}).then(function(cur){
         var arr=Array.isArray(cur)?cur:(cur&&typeof cur==="object"?Object.values(cur):[]);
@@ -20386,7 +20403,7 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
     var inp=document.getElementById("searchInput");
     if(!inp||inp._heGameHook) return; inp._heGameHook=true;
     var card=document.createElement("div"); card.id="heGameSearchPoster328";
-    card.style.cssText="display:none;margin:12px auto;max-width:430px;border-radius:20px;overflow:hidden;cursor:pointer;box-shadow:0 16px 44px rgba(0,0,0,.45);position:relative;z-index:5";
+    card.style.cssText="display:none;margin:12px auto;max-width:340px;border-radius:20px;overflow:hidden;cursor:pointer;box-shadow:0 16px 44px rgba(0,0,0,.45);position:relative;z-index:5";
     var host=document.getElementById("searchContainer");
     if(host&&host.parentNode) host.parentNode.insertBefore(card,host.nextSibling);
     else inp.parentNode.appendChild(card);
@@ -20398,7 +20415,7 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
       if(!hit){ card.style.display="none"; card.innerHTML=""; return; }
       if(c.gamePoster) card.innerHTML='<img src="'+String(c.gamePoster).replace(/"/g,"&quot;")+'" alt="Star Run" style="width:100%;display:block">';
       else card.innerHTML='<div style="display:flex;align-items:center;gap:14px;padding:16px 18px;background:radial-gradient(120% 120% at 0% 0%,#164e63,#1e1b4b 65%,#0b0620);color:#fff">'
-        +'<div style="font-size:44px">🎮⭐</div><div style="flex:1;text-align:left"><div style="font-size:22px;font-weight:900">Star Run</div>'
+        +'<div style="font-size:38px">⭐</div><div style="flex:1;text-align:left"><div style="font-size:22px;font-weight:900">Star Run</div>'
         +'<div style="font-weight:700;opacity:.92">'+(bn()?"3D গেম — খেলতে চাপ দিন":"3D game — tap to play")+'</div></div>'
         +'<div style="background:linear-gradient(135deg,#14b8a6,#7c3aed);border:2px solid rgba(255,255,255,.7);border-radius:999px;padding:10px 22px;font-weight:900">▶ '+(bn()?"খেলুন":"Play")+'</div></div>';
       card.style.display="block";
