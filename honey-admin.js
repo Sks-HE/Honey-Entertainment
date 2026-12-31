@@ -1,7 +1,7 @@
     // ===== HONEY ENTERTAINMENT ADMIN, BILINGUAL I18N, LOCKOUT, FONTS & CLOUD SYNC ENGINE =====
 /* ===== WEBSITE VERSION — প্রতিটা নতুন update-এ শুধু এই এক জায়গা বদলালেই
    admin panel-এ Cloud Sync-এর পাশে নতুন version automatic দেখাবে ===== */
-const HE_WEBSITE_VERSION = "v3.25";
+const HE_WEBSITE_VERSION = "v3.26";
 window.HE_WEBSITE_VERSION = HE_WEBSITE_VERSION;
 function heRenderVersionPill320() {
     var sync = document.getElementById("heSyncStatusPill");
@@ -1017,10 +1017,10 @@ function toggleHeAdmSettingsDrawer() {
     if (!bar) return;
     if (bar.classList.contains("open")) {
         closeHeAdmSettingsDrawer();
-        if (typeof SOUNDS !== "undefined" && SOUNDS.menuClose) SOUNDS.menuClose();
+        
     } else {
         openHeAdmSettingsDrawer();
-        if (typeof SOUNDS !== "undefined" && SOUNDS.menuOpen) SOUNDS.menuOpen();
+        
     }
 }
 function heAdmSetMode(mode) {
@@ -1046,20 +1046,8 @@ function heAdmToggleLang() {
 }
 function syncHeAdmQuickControls() {
     const t = getHeAdminLang();
-    const sBtn = document.getElementById("heAdmSoundBtn");
-    const lBtn = document.getElementById("heAdmLangBtn");
     const shTxt = document.getElementById("heAdmShareText");
-    const isSoundOn = (typeof soundEnabled !== "undefined" && soundEnabled);
-    if (sBtn) {
-        sBtn.textContent = isSoundOn ? "🔊" : "🔇";
-        sBtn.setAttribute("title", isSoundOn ? t.soundTipOn : t.soundTipOff);
-    }
-    if (lBtn && typeof translations !== "undefined" && translations[currentLang]) {
-        lBtn.textContent = translations[currentLang].lang;
-        lBtn.setAttribute("title", t.langTip);
-    }
-    const defQuick = document.getElementById("heAdmQuickHoney");
-    if (defQuick) defQuick.textContent = (typeof currentLang !== "undefined" && currentLang === "BN") ? "ডিফল্ট" : "Default";
+    if (typeof heSyncLangPill326 === "function") heSyncLangPill326();
     if (typeof heSyncMoodToggle === "function") heSyncMoodToggle();
     if (shTxt) shTxt.textContent = t.shareText;
 }
@@ -1156,7 +1144,7 @@ function switchHeAdminTab(tabName, btnEl) {
     if (tabName === "recycleBin" && typeof renderHeRecycleBin === "function") renderHeRecycleBin();
     const fb = document.getElementById("heAdminFeedbackBanner");
     if (fb) fb.className = "he-admin-feedback";
-    if (typeof SOUNDS !== "undefined" && SOUNDS.click) SOUNDS.click();
+    
 }
 let heFeedbackTimer = null;
 function showHeAdminFeedback(message, isSuccess) {
@@ -1172,7 +1160,7 @@ function showHeAdminFeedback(message, isSuccess) {
         heFeedbackTimer = setTimeout(() => { fb.className = "he-admin-feedback"; }, 4500);
     }
     if (typeof showToast === "function") showToast(message, isSuccess ? 3000 : 6000);
-    if (typeof SOUNDS !== "undefined" && isSuccess && SOUNDS.success) SOUNDS.success();
+    
 }
 
 function applyHeAdminLanguageUI() {
@@ -1505,7 +1493,7 @@ async function verifyHeAdminPin() {
                 closeHePinModal(true);
                 openHeAdminDashboard();
             }
-            if (typeof SOUNDS !== "undefined" && SOUNDS.success) SOUNDS.success();
+            
         } else {
             const state = getHeLockoutState();
             state.wrongAttempts += 1;
@@ -1588,7 +1576,7 @@ function closeHeAdminDashboard() {
     if (wasActive && typeof popHeHistoryIfManual === "function") {
         popHeHistoryIfManual();
     }
-    if (typeof SOUNDS !== "undefined" && SOUNDS.imageClose) SOUNDS.imageClose();
+    
 }
 function populateAdminControls() {
     const t = getHeAdminLang();
@@ -2489,7 +2477,7 @@ function reorderHeGalleryPhotos(fromIdx, toIdx) {
     applyHeLiveConfigToSite(heLiveConfig);
     refreshOpenHePreviews();
     saveHeLiveConfig();
-    if (typeof SOUNDS !== "undefined" && SOUNDS.click) SOUNDS.click();
+    
 }
 // ===== v3.1 MOVE: saved order for Reels / Full Episode / Baahubali 2D lists + Rock Song drag (admin only) =====
 // Visitors: heApplySavedOrder() returns the list untouched when no order is saved (one Array.isArray check).
@@ -2566,7 +2554,7 @@ function reorderHePreviewItems(type, fromIdx, toIdx) {
     applyHeLiveConfigToSite(heLiveConfig);
     refreshOpenHePreviews();
     saveHeLiveConfig();
-    if (typeof SOUNDS !== "undefined" && SOUNDS.click) SOUNDS.click();
+    
 }
 function reorderHeRockVideos(fromIdx, toIdx) {
     const vList = getHeRockVideosList().map(x => Object.assign({}, x));
@@ -2591,7 +2579,7 @@ function reorderHeRockVideos(fromIdx, toIdx) {
     applyHeLiveConfigToSite(heLiveConfig);
     refreshOpenHePreviews();
     saveHeLiveConfig();
-    if (typeof SOUNDS !== "undefined" && SOUNDS.click) SOUNDS.click();
+    
 }
 // Same pointer-drag behaviour as bindHeGalleryDragDrop (ghost, drag-over, auto-scroll, mouse from the card, touch from the handle only), for the Rock Song cards.
 function bindHeRockMoveDrag() {
@@ -5076,7 +5064,7 @@ function toggleHeWrongPinReveal(entryId, ev) {
             el.setAttribute("data-shown", "1");
             el.style.letterSpacing = "0.5px";
         });
-        if (typeof SOUNDS !== "undefined" && SOUNDS.click) SOUNDS.click();
+        
         heWrongPinHideTimers[entryId] = setTimeout(() => {
             document.querySelectorAll(`[data-wrongpin-id="${CSS.escape(String(entryId))}"]`).forEach(el => {
                 el.textContent = "••••••••";
@@ -6365,13 +6353,6 @@ document.addEventListener("visibilitychange", () => {
             applyHeAdminLanguageUI();
         };
     }
-    const _origToggleSound = window.toggleSound;
-    if (typeof _origToggleSound === "function") {
-        window.toggleSound = function() {
-            _origToggleSound();
-            syncHeAdmQuickControls();
-        };
-    }
     const _origBackAction = window.handleUniversalBackAction;
     if (typeof _origBackAction === "function") {
         window.handleUniversalBackAction = function() {
@@ -6392,7 +6373,7 @@ document.addEventListener("visibilitychange", () => {
         loadHeLiveConfigOnBoot();
         
 document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #heAdminLockBtn").forEach(btn => {
-            btn.addEventListener("mouseenter", () => { if (typeof SOUNDS !== "undefined" && SOUNDS.hover) SOUNDS.hover(); });
+            btn.addEventListener("mouseenter", () => {  });
         });
     });
 })();
@@ -7205,7 +7186,6 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
     }
 
     /* Scheduled filter bar: create now, appears publicly only at its time */
-    var schedFilterAt325 = 0;
     window.heRenderSchedFilters325 = function () {
         var box = document.getElementById("heSchedFilter325");
         if (!box) return;
@@ -7214,7 +7194,7 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
             ? heLiveConfig.filterBar.map(function (f, i) { return { f: f, i: i }; })
                 .filter(function (x) { return x.f && Number(x.f.publishAt) > Date.now(); }) : [];
         box.innerHTML = '<div class="he-sched-filt325">' +
-            '<div style="font-weight:900;margin-bottom:8px">🕒 ' + (bn ? "শিডিউল করা ফিল্টার বার (এখনো প্রকাশ হয়নি)" : "Scheduled Filter Bar (Not Published Yet)") + '</div>' +
+            '<div style="font-weight:900;margin-bottom:8px">🕒 ' + (bn ? "শিডিউল করা ফিল্টার (এখনো প্রকাশ হয়নি)" : "Scheduled filters (not published yet)") + '</div>' +
             (list.length ? list.map(function (x) {
                 var f = x.f;
                 return '<div class="he-sched-row322" data-filt-idx="' + x.i + '"><div class="he-sched-meta322">' +
@@ -7232,15 +7212,7 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
                     '<button type="button" class="he-sched-btn322 danger" data-fa="cancel" title="' + (bn ? "শিডিউল বাতিল করে ফিল্টার মুছুন" : "Cancel schedule and delete filter") + '">🗑️ ' + (bn ? "বাতিল" : "Cancel") + '</button>' +
                     '</div></div></div>';
             }).join("") : '<div class="he-sched-empty322">' + (bn ? "কোনো শিডিউল করা ফিল্টার বার নেই।" : "No scheduled filter bars.") + '</div>') +
-            '<div class="he-sched-edit325 open">' +
-            '<div style="font-weight:900">' + (bn ? "নতুন ফিল্টার বার শিডিউল করুন" : "Schedule a New Filter Bar") + '</div>' +
-            '<label>' + (bn ? "ইংরেজি নাম" : "English name") + '</label><input id="heSchedFiltEn325" placeholder="e.g. New Year Special">' +
-            '<label>' + (bn ? "বাংলা নাম" : "Bangla name") + '</label><input id="heSchedFiltBn325" placeholder="যেমন: নিউ ইয়ার স্পেশাল">' +
-            '<label>' + (bn ? "কিওয়ার্ড (কমা বা #)" : "Keywords (comma or #)") + '</label><input id="heSchedFiltKw325">' +
-            '<label>' + (bn ? "প্রকাশের সময় (ঢাকার সময়)" : "Publish time (Dhaka time)") + '</label>' +
-            '<button type="button" class="he-sched-btn322" id="heSchedFiltTimeBtn325">' + (schedFilterAt325 ? esc322(window.heSchedFmtDhaka322(schedFilterAt325)) : (bn ? "🕒 সময় বেছে নিন" : "🕒 Choose time")) + '</button>' +
-            '<div style="margin-top:10px"><button type="button" class="he-sched-btn322 primary" id="heSchedFiltAdd325">🕒 ' + (bn ? "ফিল্টার বার শিডিউল করুন" : "Schedule Filter Bar") + '</button></div>' +
-            '</div></div>';
+            '</div>';
         box.querySelectorAll("[data-filt-idx]").forEach(function (row) {
             var idx = Number(row.dataset.filtIdx);
             row.querySelectorAll("[data-fa]").forEach(function (btn) {
@@ -7282,34 +7254,6 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
                     }
                 });
             });
-        });
-        var timeBtn = document.getElementById("heSchedFiltTimeBtn325");
-        if (timeBtn) timeBtn.addEventListener("click", function () {
-            if (typeof window.heOpenDtPicker323 !== "function") return;
-            window.heOpenDtPicker323({ mode: "schedule", initialEpoch: schedFilterAt325 || 0,
-                onConfirm: function (epoch) { schedFilterAt325 = epoch; window.heRenderSchedFilters325(); },
-                onCancel: function () { schedFilterAt325 = 0; window.heRenderSchedFilters325(); } });
-        });
-        var addBtn = document.getElementById("heSchedFiltAdd325");
-        if (addBtn) addBtn.addEventListener("click", async function () {
-            var en = document.getElementById("heSchedFiltEn325").value.trim();
-            var bnn = document.getElementById("heSchedFiltBn325").value.trim();
-            var kw = document.getElementById("heSchedFiltKw325").value.trim();
-            if (!en && !bnn) { showHeAdminFeedback(bn ? "⚠️ ফিল্টারের নাম দিন।" : "⚠️ Give the filter a name.", false); return; }
-            if (!schedFilterAt325 || schedFilterAt325 <= Date.now()) {
-                showHeAdminFeedback(bn ? "⚠️ ভবিষ্যতের প্রকাশের সময় বেছে নিন। ফিল্টার প্রকাশ হয়নি।" : "⚠️ Choose a future publish time. Filter was NOT published.", false); return;
-            }
-            if (!Array.isArray(heLiveConfig.filterBar) || !heLiveConfig.filterBar.length) {
-                heLiveConfig.filterBar = (typeof HE_DEFAULT_FILTERS !== "undefined") ? HE_DEFAULT_FILTERS.map(function (x) { return Object.assign({}, x); }) : [];
-            }
-            var base = en || bnn;
-            var slug = "custom-" + base.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now().toString(36).slice(-4);
-            if (!slug.replace("custom-", "")) slug = "custom-filter-" + Date.now().toString(36);
-            heLiveConfig.filterBar.push({ id: slug, labelEn: en || bnn, labelBn: bnn || en, keywords: kw, builtin: false, visible: true, publishAt: schedFilterAt325 });
-            logHeActivity("Schedule", "Filter Bar", en || bnn, "Filter bar scheduled — publishes " + window.heSchedFmtDhaka322(schedFilterAt325) + " (Dhaka)");
-            var at = schedFilterAt325; schedFilterAt325 = 0;
-            await heSchedAfterChange322("🕒 Filter bar scheduled — publishes " + window.heSchedFmtDhaka322(at) + " (Dhaka time). Hidden until then.",
-                "🕒 ফিল্টার বার শিডিউল হয়েছে — " + window.heSchedFmtDhaka322(at) + "-এ প্রকাশ হবে (ঢাকার সময়)। ততক্ষণ লুকানো থাকবে।");
         });
     };
 
