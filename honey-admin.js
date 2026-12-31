@@ -1,7 +1,7 @@
     // ===== HONEY ENTERTAINMENT ADMIN, BILINGUAL I18N, LOCKOUT, FONTS & CLOUD SYNC ENGINE =====
 /* ===== WEBSITE VERSION — প্রতিটা নতুন update-এ শুধু এই এক জায়গা বদলালেই
    admin panel-এ Cloud Sync-এর পাশে নতুন version automatic দেখাবে ===== */
-const HE_WEBSITE_VERSION = "v3.22";
+const HE_WEBSITE_VERSION = "v3.23";
 window.HE_WEBSITE_VERSION = HE_WEBSITE_VERSION;
 function heRenderVersionPill320() {
     var sync = document.getElementById("heSyncStatusPill");
@@ -6970,8 +6970,8 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
         if (lbl) lbl.textContent = bn ? "🕒 শিডিউল প্রকাশের তারিখ ও সময় (ঐচ্ছিক — ঢাকার সময়)" : "🕒 Schedule Publish Date & Time (Optional — Dhaka time)";
         var hint = document.getElementById("admHintPhotoPublishAt");
         if (hint) hint.textContent = bn
-            ? "খালি রাখলে এখনই প্রকাশ হবে। সময় দিলে ওই সময়ের আগে ছবি ওয়েবসাইটে দেখা যাবে না। উপরের তারিখ/সময় শুধু ছবিতে দেখানোর জন্য — শিডিউলের সাথে সম্পর্ক নেই।"
-            : "Leave empty to publish now. With a time set, the photo stays hidden until then. The date/time above is only shown on the photo — separate from scheduling.";
+            ? "চাপ দিয়ে তারিখ ও সময় বেছে নিন — লিখতে হবে না। না দিলে এখনই প্রকাশ হবে। সময় দিলে ওই সময়ের আগে ছবি ওয়েবসাইটে দেখা যাবে না। উপরের তারিখ/সময় শুধু ছবিতে দেখানোর জন্য — শিডিউলের সাথে সম্পর্ক নেই।"
+            : "Tap to pick a date & time — no typing. Leave unset to publish now; with a time set, the photo stays hidden until then. The date/time above is only shown on the photo — separate from scheduling.";
         var list = schedList322();
         if (!list.length) {
             box.innerHTML = '<div class="he-sched-empty322">' + (bn
@@ -6995,10 +6995,7 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
                         '<button type="button" class="he-sched-btn322" data-act="edit" title="' + (bn ? "শিডিউলের সময় বদলান" : "Change the scheduled time") + '">🕒 ' + (bn ? "সময় বদলান" : "Edit Time") + "</button>" +
                         '<button type="button" class="he-sched-btn322 danger" data-act="del" title="' + (bn ? "রিসাইকেল বিনে পাঠান" : "Move to Recycle Bin") + '">🗑️ ' + (bn ? "মুছুন" : "Delete") + "</button>" +
                     "</div>" +
-                    '<div class="he-sched-edit322" style="display:none;">' +
-                        '<input type="datetime-local" class="he-input he-sched-input322" value="' + toDhakaInput322(p.publishAt) + '">' +
-                        '<button type="button" class="he-sched-btn322 primary" data-act="save" title="' + (bn ? "নতুন সময় সেভ করুন" : "Save the new time") + '">' + (bn ? "সেভ করুন" : "Save") + "</button>" +
-                    "</div>" +
+'' +
                 "</div></div>";
         }).join("");
         box.querySelectorAll(".he-sched-row322").forEach(function (row) {
@@ -7007,13 +7004,17 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
                 btn.addEventListener("click", function () {
                     var act = btn.dataset.act;
                     if (act === "edit") {
-                        var ed = row.querySelector(".he-sched-edit322");
-                        if (ed) ed.style.display = (ed.style.display === "none") ? "flex" : "none";
+                        var cur = heLiveConfig.addedPhotos[idx];
+                        if (typeof window.heOpenDtPicker323 === "function") {
+                            window.heOpenDtPicker323({
+                                mode: "schedule",
+                                initialEpoch: cur ? Number(cur.publishAt) : 0,
+                                onConfirm: function (epoch) { heSchedEditTime322(idx, toDhakaInput322(epoch)); },
+                                onCancel: function () { heSchedPublishNow322(idx); }
+                            });
+                        }
                     } else if (act === "now") { heSchedPublishNow322(idx); }
-                    else if (act === "save") {
-                        var inp = row.querySelector(".he-sched-input322");
-                        heSchedEditTime322(idx, inp ? inp.value : "");
-                    } else if (act === "del") { heSchedDelete322(idx); }
+                    else if (act === "del") { heSchedDelete322(idx); }
                 });
             });
         });
@@ -7119,3 +7120,281 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
     }
 })();
 
+
+/* ===== v3.23: Facebook-style date/time dropdown picker =====
+   No typing anywhere for date/time: tap a field, a dropdown drops down,
+   tap-tap to choose date + hour/minute/AM-PM. Schedule picker opens with
+   the current Dhaka moment pre-selected and keeps ticking up with real
+   time until the admin picks something himself. Cancel button cancels
+   the schedule (back to publish-now / clears the optional value). */
+(function () {
+    "use strict";
+    function bn323() { return (typeof currentLang !== "undefined" && currentLang === "BN"); }
+    function p2(n) { return String(n).padStart(2, "0"); }
+    /* Dhaka wall-clock parts for an epoch (UTC+6, no DST) */
+    function dhakaParts323(epoch) {
+        var d = new Date(Number(epoch) + 6 * 3600000);
+        return { y: d.getUTCFullYear(), mo: d.getUTCMonth(), d: d.getUTCDate(),
+                 h: d.getUTCHours(), mi: d.getUTCMinutes() };
+    }
+    function epochOf323(s) {
+        return Date.UTC(s.y, s.mo, s.d, s.h, s.mi) - 6 * 3600000;
+    }
+    function fmt323(epoch, mode) {
+        var bn = bn323();
+        try {
+            var o = { timeZone: "Asia/Dhaka" };
+            if (mode !== "time") { o.day = "numeric"; o.month = "short"; o.year = "numeric"; o.weekday = "short"; }
+            if (mode !== "date") { o.hour = "numeric"; o.minute = "2-digit"; o.hour12 = true; }
+            return new Intl.DateTimeFormat(bn ? "bn-BD" : "en-GB", o).format(new Date(Number(epoch)));
+        } catch (e) { return new Date(Number(epoch)).toLocaleString(); }
+    }
+    window.heDtFmt323 = fmt323;
+
+    window.heOpenDtPicker323 = function (opts) {
+        opts = opts || {};
+        var mode = opts.mode || "schedule"; /* schedule | date | time */
+        var bn = bn323();
+        var hasInitial = Number(opts.initialEpoch) > 0;
+        var sel = dhakaParts323(hasInitial ? Number(opts.initialEpoch) : Date.now());
+        var touched = hasInitial; /* ticking only while untouched */
+        var viewY = sel.y, viewMo = sel.mo;
+        var T = bn ? {
+            title: mode === "schedule" ? "🕒 শিডিউল করুন (ঢাকার সময়)" : mode === "date" ? "📅 তারিখ বেছে নিন" : "🕒 সময় বেছে নিন",
+            cancel: mode === "schedule" ? "শিডিউল বাতিল করুন" : "বাতিল করুন",
+            ok: mode === "schedule" ? "শিডিউল করুন" : "ঠিক আছে",
+            live: "⏱️ এখনকার সময় চলছে — নিজে বেছে নিলে থেমে যাবে",
+            past: "⚠️ অতীতের সময় শিডিউল করা যাবে না — ভবিষ্যতের সময় বেছে নিন।",
+            dow: ["রবি", "সোম", "মঙ্গল", "বুধ", "বৃহঃ", "শুক্র", "শনি"],
+            months: ["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"]
+        } : {
+            title: mode === "schedule" ? "🕒 Schedule (Dhaka time)" : mode === "date" ? "📅 Choose Date" : "🕒 Choose Time",
+            cancel: mode === "schedule" ? "Cancel Schedule" : "Cancel",
+            ok: mode === "schedule" ? "Schedule" : "Done",
+            live: "⏱️ Live current time — stops when you pick your own",
+            past: "⚠️ Cannot schedule in the past — pick a future time.",
+            dow: ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"],
+            months: ["January","February","March","April","May","June","July","August","September","October","November","December"]
+        };
+
+        var back = document.createElement("div");
+        back.className = "he-dt-back323";
+        back.innerHTML =
+            '<div class="he-dt-panel323" role="dialog" aria-modal="true">' +
+              '<div class="he-dt-title323"><span>' + T.title + '</span>' +
+              '<button type="button" class="he-dt-x323" data-dt="close" title="' + (bn ? "বন্ধ করুন" : "Close") + '">✕</button></div>' +
+              '<div class="he-dt-sum323" data-dt="sum"></div>' +
+              '<div class="he-dt-live323" data-dt="live" style="display:none;">' + T.live + '</div>' +
+              (mode !== "time" ?
+              '<div class="he-dt-row323">' +
+                '<button type="button" class="he-dt-nav323" data-dt="prev" title="' + (bn ? "আগের মাস" : "Previous month") + '">‹</button>' +
+                '<select data-dt="month" title="' + (bn ? "মাস" : "Month") + '"></select>' +
+                '<select data-dt="year" title="' + (bn ? "সাল" : "Year") + '"></select>' +
+                '<button type="button" class="he-dt-nav323" data-dt="next" title="' + (bn ? "পরের মাস" : "Next month") + '">›</button>' +
+              '</div><div class="he-dt-grid323" data-dt="grid"></div>' : "") +
+              (mode !== "date" ?
+              '<div class="he-dt-row323">' +
+                '<select data-dt="hour" title="' + (bn ? "ঘণ্টা" : "Hour") + '"></select>' +
+                '<select data-dt="minute" title="' + (bn ? "মিনিট" : "Minute") + '"></select>' +
+                '<select data-dt="ampm" title="AM/PM"><option value="AM">AM</option><option value="PM">PM</option></select>' +
+              '</div>' : "") +
+              '<div class="he-dt-err323" data-dt="err">' + T.past + '</div>' +
+              '<div class="he-dt-actions323">' +
+                '<button type="button" class="he-dt-cancel323" data-dt="cancel">' + T.cancel + '</button>' +
+                '<button type="button" class="he-dt-ok323" data-dt="ok">' + T.ok + '</button>' +
+              '</div></div>';
+        document.body.appendChild(back);
+        var q = function (n) { return back.querySelector('[data-dt="' + n + '"]'); };
+
+        var monthSel = q("month"), yearSel = q("year"), hourSel = q("hour"), minSel = q("minute"), ampmSel = q("ampm");
+        if (monthSel) T.months.forEach(function (m, i) { monthSel.add(new Option(m, i)); });
+        if (yearSel) {
+            var nowY = dhakaParts323(Date.now()).y;
+            for (var y = nowY - 30; y <= nowY + 15; y++) yearSel.add(new Option(String(y), y));
+        }
+        if (hourSel) for (var h = 1; h <= 12; h++) hourSel.add(new Option(String(h), h));
+        if (minSel) for (var mi = 0; mi < 60; mi++) minSel.add(new Option(p2(mi), mi));
+
+        function render() {
+            q("sum").textContent = fmt323(epochOf323(sel), mode) +
+                (mode === "schedule" ? (bn ? " (ঢাকার সময়)" : " (Dhaka time)") : "");
+            q("live").style.display = (!touched && mode === "schedule") ? "block" : "none";
+            if (monthSel) { monthSel.value = viewMo; yearSel.value = viewY; }
+            if (hourSel) {
+                var h12 = sel.h % 12; if (h12 === 0) h12 = 12;
+                hourSel.value = h12; minSel.value = sel.mi;
+                ampmSel.value = sel.h >= 12 ? "PM" : "AM";
+            }
+            var grid = q("grid");
+            if (grid) {
+                var today = dhakaParts323(Date.now());
+                var firstDow = new Date(Date.UTC(viewY, viewMo, 1)).getUTCDay();
+                var days = new Date(Date.UTC(viewY, viewMo + 1, 0)).getUTCDate();
+                var html = T.dow.map(function (d) { return '<div class="he-dt-dow323">' + d + "</div>"; }).join("");
+                for (var b = 0; b < firstDow; b++) html += '<button type="button" class="he-dt-day323 blank" disabled></button>';
+                for (var d = 1; d <= days; d++) {
+                    var isSel = (d === sel.d && viewMo === sel.mo && viewY === sel.y);
+                    var isToday = (d === today.d && viewMo === today.mo && viewY === today.y);
+                    var pastDay = mode === "schedule" &&
+                        (viewY < today.y || (viewY === today.y && (viewMo < today.mo || (viewMo === today.mo && d < today.d))));
+                    html += '<button type="button" class="he-dt-day323' + (isSel ? " sel" : "") +
+                        (isToday ? " today" : "") + '" data-day="' + d + '"' + (pastDay ? " disabled" : "") + ">" + d + "</button>";
+                }
+                grid.innerHTML = html;
+                grid.querySelectorAll("[data-day]").forEach(function (btn) {
+                    btn.addEventListener("click", function () {
+                        touched = true;
+                        sel.y = viewY; sel.mo = viewMo; sel.d = Number(btn.dataset.day);
+                        q("err").style.display = "none"; render();
+                    });
+                });
+            }
+        }
+        function touch() { touched = true; q("err").style.display = "none"; }
+        if (monthSel) monthSel.addEventListener("change", function () { touch(); viewMo = Number(monthSel.value); render(); });
+        if (yearSel) yearSel.addEventListener("change", function () { touch(); viewY = Number(yearSel.value); render(); });
+        if (hourSel) {
+            var timeChange = function () {
+                touch();
+                var h12 = Number(hourSel.value) % 12;
+                sel.h = h12 + (ampmSel.value === "PM" ? 12 : 0);
+                sel.mi = Number(minSel.value);
+                render();
+            };
+            hourSel.addEventListener("change", timeChange);
+            minSel.addEventListener("change", timeChange);
+            ampmSel.addEventListener("change", timeChange);
+        }
+        var prev = q("prev"), next = q("next");
+        if (prev) prev.addEventListener("click", function () {
+            touch(); viewMo--; if (viewMo < 0) { viewMo = 11; viewY--; } render();
+        });
+        if (next) next.addEventListener("click", function () {
+            touch(); viewMo++; if (viewMo > 11) { viewMo = 0; viewY++; } render();
+        });
+
+        /* Live ticking default: until the admin picks his own time, the
+           pre-selected moment keeps moving up with real time. */
+        var timer = null;
+        if (mode === "schedule" && !touched) {
+            timer = setInterval(function () {
+                if (touched) { clearInterval(timer); timer = null; render(); return; }
+                sel = dhakaParts323(Date.now());
+                viewY = sel.y; viewMo = sel.mo;
+                render();
+            }, 1000);
+        }
+        function close() {
+            if (timer) clearInterval(timer);
+            document.removeEventListener("keydown", onKey, true);
+            back.remove();
+        }
+        function onKey(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
+        document.addEventListener("keydown", onKey, true);
+        back.addEventListener("click", function (e) { if (e.target === back) close(); });
+        q("close").addEventListener("click", close);
+        q("cancel").addEventListener("click", function () {
+            close();
+            if (typeof opts.onCancel === "function") opts.onCancel();
+        });
+        q("ok").addEventListener("click", function () {
+            var epoch = epochOf323(sel);
+            if (mode === "schedule" && touched && epoch <= Date.now()) {
+                q("err").style.display = "block";
+                return;
+            }
+            close();
+            if (typeof opts.onConfirm === "function") opts.onConfirm(epoch, sel);
+        });
+        render();
+        return { close: close };
+    };
+
+    /* Wire the add-photo fields: button shows value, hidden input keeps
+       the exact value format the existing save code expects. */
+    function refreshBtn323(btn) {
+        var target = document.getElementById(btn.dataset.dtTarget);
+        var val = target ? target.value : "";
+        var mode = btn.dataset.dtMode, bn = bn323();
+        var label;
+        if (!val) {
+            label = mode === "schedule" ? (bn ? "শিডিউল নেই — এখনই প্রকাশ হবে" : "No schedule — publish now")
+                  : mode === "date" ? (bn ? "তারিখ বেছে নিন (ঐচ্ছিক)" : "Choose date (optional)")
+                  : (bn ? "সময় বেছে নিন (ঐচ্ছিক)" : "Choose time (optional)");
+        } else if (mode === "schedule") {
+            label = fmt323(window.heSchedParseDhaka322(val), "schedule") + (bn ? " (ঢাকার সময়)" : " (Dhaka time)");
+        } else if (mode === "date") {
+            var p = val.split("-");
+            label = fmt323(Date.UTC(+p[0], +p[1] - 1, +p[2], 6, 0) - 6 * 3600000, "date");
+        } else label = val;
+        btn.querySelector(".he-dt-val323").textContent = label;
+        btn.title = mode === "schedule"
+            ? (bn ? "চাপ দিয়ে শিডিউলের তারিখ ও সময় বেছে নিন" : "Tap to choose schedule date & time")
+            : (bn ? "চাপ দিয়ে বেছে নিন" : "Tap to choose");
+    }
+    window.heRefreshDtBtns323 = function () {
+        document.querySelectorAll(".he-dt-btn323").forEach(refreshBtn323);
+    };
+    function wire323() {
+        document.querySelectorAll(".he-dt-btn323").forEach(function (btn) {
+            if (btn.dataset.dtWired) { refreshBtn323(btn); return; }
+            btn.dataset.dtWired = "1";
+            refreshBtn323(btn);
+            btn.addEventListener("click", function () {
+                var target = document.getElementById(btn.dataset.dtTarget);
+                var mode = btn.dataset.dtMode, val = target ? target.value : "";
+                var initial = 0;
+                if (val && mode === "schedule") initial = window.heSchedParseDhaka322(val);
+                else if (val && mode === "date") {
+                    var p = val.split("-");
+                    initial = Date.UTC(+p[0], +p[1] - 1, +p[2], 6, 0) - 6 * 3600000;
+                } else if (val && mode === "time") {
+                    var m = val.match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+                    if (m) {
+                        var now = dhakaParts323(Date.now());
+                        var hh = Number(m[1]) % 12 + ((m[3] || "").toUpperCase() === "PM" ? 12 : 0);
+                        initial = epochOf323({ y: now.y, mo: now.mo, d: now.d, h: hh, mi: Number(m[2]) });
+                    }
+                }
+                window.heOpenDtPicker323({
+                    mode: mode,
+                    initialEpoch: initial,
+                    onConfirm: function (epoch, s) {
+                        if (!target) return;
+                        if (mode === "schedule") {
+                            target.value = s.y + "-" + p2(s.mo + 1) + "-" + p2(s.d) + "T" + p2(s.h) + ":" + p2(s.mi);
+                        } else if (mode === "date") {
+                            target.value = s.y + "-" + p2(s.mo + 1) + "-" + p2(s.d);
+                        } else {
+                            var h12 = s.h % 12; if (h12 === 0) h12 = 12;
+                            target.value = h12 + ":" + p2(s.mi) + " " + (s.h >= 12 ? "PM" : "AM");
+                        }
+                        refreshBtn323(btn);
+                        if (mode !== "schedule" && typeof updateHeGalleryLiveCardPreview === "function") {
+                            try { updateHeGalleryLiveCardPreview(); } catch (e) {}
+                        }
+                    },
+                    onCancel: function () {
+                        if (target) target.value = "";
+                        refreshBtn323(btn);
+                        if (mode !== "schedule" && typeof updateHeGalleryLiveCardPreview === "function") {
+                            try { updateHeGalleryLiveCardPreview(); } catch (e) {}
+                        }
+                    }
+                });
+            });
+        });
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wire323);
+    else wire323();
+    /* Language switch: button labels follow instantly */
+    if (typeof window.setHeLanguage === "function" && !window.__heDtLang323) {
+        window.__heDtLang323 = true;
+        var origLang323 = window.setHeLanguage;
+        window.setHeLanguage = function () {
+            var r = origLang323.apply(this, arguments);
+            setTimeout(window.heRefreshDtBtns323, 60);
+            return r;
+        };
+    }
+})();
