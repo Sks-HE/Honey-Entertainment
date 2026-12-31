@@ -111,6 +111,23 @@ html.he-booting #baahubaliPage {
     opacity: 0 !important;
     pointer-events: none !important;
 }
+
+/* v3.22 scheduled photos (mood colour grading) */
+.he-sched-empty322{padding:14px;border:1px dashed var(--accent);border-radius:14px;opacity:.85;font-size:13px;line-height:1.5}
+.he-sched-row322{display:flex;gap:12px;padding:12px;margin-bottom:10px;border:1px solid var(--accent);border-radius:16px;background:var(--wave-color);box-shadow:0 4px 18px var(--glow-color)}
+.he-sched-thumb322{width:74px;height:74px;object-fit:cover;border-radius:12px;flex:0 0 auto}
+.he-sched-meta322{flex:1;min-width:0}
+.he-sched-cap322{font-weight:800;overflow-wrap:anywhere}
+.he-sched-state322{font-size:12.5px;font-weight:700;color:var(--accent);margin-top:3px;line-height:1.5}
+.he-sched-sub322{font-size:12px;opacity:.85;margin-top:2px;line-height:1.5}
+.he-sched-actions322{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+.he-sched-btn322{border:1px solid var(--accent);background:transparent;color:inherit;border-radius:999px;padding:7px 14px;font-weight:800;font-size:12.5px;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}
+.he-sched-btn322:hover{transform:translateY(-1px);box-shadow:0 4px 14px var(--glow-color)}
+.he-sched-btn322.primary{background:var(--accent);color:#fff}
+.he-sched-btn322.danger{border-color:#ef4444;color:#ef4444}
+.he-sched-edit322{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px;align-items:center}
+.he-sched-input322{max-width:240px}
+@media (max-width:520px){.he-sched-thumb322{width:58px;height:58px}.he-sched-input322{max-width:100%}}
 </style>
 <script>
 document.documentElement.classList.add('he-booting');
@@ -9272,6 +9289,54 @@ body.light-mode #heNewYearBanner {
 }
 </style>
 <style id="he-v319-css">
+
+/* ===== v3.21: day/night mood toggle (moon covers sun, stars rotate) ===== */
+.he-mood-toggle{flex-shrink:0;background:none;border:none;padding:2px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.he-mt-track{position:relative;display:block;width:86px;height:40px;border-radius:999px;overflow:hidden;
+ background:linear-gradient(180deg,#fdfefe,#e8f3fb);border:1px solid rgba(0,0,0,.14);
+ box-shadow:inset 0 2px 7px rgba(15,23,42,.20),inset 0 -1px 2px rgba(255,255,255,.9),0 4px 14px rgba(15,23,42,.16);
+ transition:box-shadow .9s ease,border-color .9s ease}
+.he-mt-track::before{content:"";position:absolute;inset:0;border-radius:999px;opacity:0;transition:opacity .95s ease;
+ background:radial-gradient(120% 160% at 78% 50%,#1b2748 0%,#0a0f24 55%,#04060f 100%)}
+.he-mood-toggle[data-state="dark"] .he-mt-track::before{opacity:1}
+.he-mood-toggle[data-state="dark"] .he-mt-track{border-color:rgba(255,255,255,.28);box-shadow:inset 0 2px 9px rgba(0,0,0,.75),0 0 16px rgba(147,197,253,.35)}
+.he-mood-toggle[data-state="light"] .he-mt-track{border-color:rgba(245,158,11,.65);box-shadow:inset 0 2px 7px rgba(180,83,9,.18),0 0 18px rgba(251,191,36,.65)}
+.he-mood-toggle[data-state="default"] .he-mt-track{filter:saturate(.72);opacity:.94}
+.he-mt-sun{position:absolute;top:50%;right:6px;width:28px;height:28px;margin-top:-14px;border-radius:50%;
+ background:radial-gradient(circle at 42% 38%,#fffbe6 0%,#fef08a 45%,#facc15 78%,#f59e0b 100%);
+ box-shadow:0 0 14px 4px rgba(250,204,21,.75),0 0 30px 10px rgba(251,191,36,.35);
+ transition:transform .95s cubic-bezier(.65,0,.25,1),opacity .8s ease}
+.he-mood-toggle[data-state="light"] .he-mt-sun{transform:scale(1.14);box-shadow:0 0 18px 6px rgba(250,204,21,.9),0 0 42px 16px rgba(251,191,36,.5)}
+.he-mood-toggle[data-state="dark"] .he-mt-sun{transform:scale(.72);opacity:0}
+.he-mt-moon{position:absolute;top:50%;left:6px;width:28px;height:28px;margin-top:-14px;border-radius:50%;z-index:2;
+ background:
+  radial-gradient(circle at 34% 34%,rgba(0,0,0,.20) 0 3px,transparent 4px),
+  radial-gradient(circle at 62% 58%,rgba(0,0,0,.16) 0 4px,transparent 5px),
+  radial-gradient(circle at 46% 74%,rgba(0,0,0,.13) 0 2.5px,transparent 3.5px),
+  radial-gradient(circle at 38% 34%,#f8fafc 0%,#cbd5e1 48%,#94a3b8 82%,#64748b 100%);
+ box-shadow:inset -4px -3px 7px rgba(15,23,42,.35),0 2px 7px rgba(15,23,42,.35);
+ transition:transform .95s cubic-bezier(.65,0,.25,1),opacity .8s ease,filter .9s ease,box-shadow .9s ease}
+.he-mood-toggle[data-state="light"] .he-mt-moon{opacity:.5;filter:grayscale(.4) brightness(1.12);transform:scale(.9)}
+.he-mood-toggle[data-state="dark"] .he-mt-moon{transform:translateX(46px);
+ filter:brightness(.16) saturate(.4);
+ box-shadow:0 0 0 1.5px rgba(226,232,240,.85),0 0 15px 3px rgba(191,219,254,.55),inset -3px -2px 6px rgba(255,255,255,.14)}
+.he-mt-stars{position:absolute;inset:-14px;opacity:0;transition:opacity 1s ease .15s;pointer-events:none}
+.he-mood-toggle[data-state="dark"] .he-mt-stars{opacity:1;animation:heMtSpin 16s linear infinite}
+.he-mt-stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;box-shadow:0 0 4px 1px rgba(191,219,254,.9)}
+.he-mt-stars i:nth-child(1){left:16%;top:22%}.he-mt-stars i:nth-child(2){left:30%;top:66%}
+.he-mt-stars i:nth-child(3){left:44%;top:16%}.he-mt-stars i:nth-child(4){left:56%;top:74%}
+.he-mt-stars i:nth-child(5){left:66%;top:26%}.he-mt-stars i:nth-child(6){left:76%;top:60%}
+.he-mt-stars i:nth-child(7){left:86%;top:20%}.he-mt-stars i:nth-child(8){left:10%;top:56%}
+.he-mt-stars i:nth-child(9){left:38%;top:44%}.he-mt-stars i:nth-child(10){left:90%;top:48%}
+.he-mt-stars i:nth-child(11){left:24%;top:38%}.he-mt-stars i:nth-child(12){left:60%;top:46%}
+@keyframes heMtSpin{to{transform:rotate(360deg)}}
+.he-mood-toggle.he-mt-burst .he-mt-stars{animation:heMtBurst .9s ease-out}
+@keyframes heMtBurst{0%{opacity:0;transform:rotate(0) scale(.82)}35%{opacity:1}100%{opacity:var(--he-mt-star-end,0);transform:rotate(52deg) scale(1.05)}}
+.he-mood-toggle[data-state="dark"].he-mt-burst{--he-mt-star-end:1}
+body.he-mood-animating{transition:background-color 1.05s cubic-bezier(.4,0,.2,1),color 1.05s cubic-bezier(.4,0,.2,1)}
+#heMoodVeil{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity .55s ease}
+@media (prefers-reduced-motion:reduce){.he-mt-moon,.he-mt-sun,.he-mt-track::before{transition-duration:.15s}.he-mood-toggle[data-state="dark"] .he-mt-stars{animation:none}}
+
 /* ===== v3.19: mood color grading everywhere (admin / search / reels wheel) =====
    Every colour below comes from the current mood variables
    (--accent / --glow-color / --wave-color / --bg-color / --text-color /
@@ -9648,9 +9713,8 @@ body.light-mode #heNewYearBanner {
 <div class="bar"></div>
 </button>
 <div class="dropdown-menu" id="dropdown">
-    <button class="menu-h-btn honey" onclick="setMode('honey')">Honey</button>
-    <button class="menu-h-btn dark" onclick="setMode('dark')">Dark</button>
-    <button class="menu-h-btn light" onclick="setMode('light')">Light</button>
+    <button class="menu-h-btn honey" id="heDefaultModeBtn" onclick="heMoodDefault(event)">Default</button>
+    <button type="button" class="he-mood-toggle" id="heMoodToggle" data-state="default" aria-pressed="false" title="White Mode" onclick="heMoodCycle(event)"><span class="he-mt-track"><span class="he-mt-stars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="he-mt-sun"></span><span class="he-mt-moon"></span></span></button>
    
     <button class="menu-h-btn" id="soundToggleItem" onclick="toggleSound(); event.stopPropagation()">
         <span id="soundToggleLabel">🔇</span>
@@ -11475,14 +11539,67 @@ document.addEventListener('click', function(event) {
         }
     }
 });
-function setMode(mode) {
-document.body.classList.remove('honey-mode', 'dark-mode', 'light-mode');
-document.body.classList.add(mode + '-mode');
-if (typeof applyHeActiveWallpaper === "function") applyHeActiveWallpaper();
-if (typeof applyHeSeasonalModes === "function") applyHeSeasonalModes();
-SOUNDS.modeChange();
-toggleMenu();
+function heCurrentMood() {
+    if (document.body.classList.contains('dark-mode')) return 'dark';
+    if (document.body.classList.contains('light-mode')) return 'light';
+    return 'honey';
 }
+function heSyncMoodToggle() {
+    var mode = heCurrentMood();
+    var state = mode === 'dark' ? 'dark' : (mode === 'light' ? 'light' : 'default');
+    document.querySelectorAll('.he-mood-toggle').forEach(function (btn) {
+        btn.setAttribute('data-state', state);
+        btn.setAttribute('aria-pressed', state === 'default' ? 'false' : 'true');
+    });
+    var defBtn = document.getElementById('heDefaultModeBtn');
+    if (defBtn) defBtn.classList.toggle('he-mood-current', state === 'default');
+    var bn = (typeof currentLang !== 'undefined' && currentLang === 'BN');
+    var tip = state === 'light'
+        ? (bn ? 'হোয়াইট মোড — ডার্ক মোডের জন্য চাপ দিন' : 'White Mode — tap for Dark Mode')
+        : (state === 'dark'
+            ? (bn ? 'ডার্ক মোড — ডিফল্ট মোডের জন্য চাপ দিন' : 'Dark Mode — tap for Default Mode')
+            : (bn ? 'হোয়াইট মোডের জন্য চাপ দিন' : 'Tap for White Mode'));
+    document.querySelectorAll('.he-mood-toggle').forEach(function (btn) { btn.setAttribute('title', tip); });
+}
+function heApplyMood(mode) {
+    document.body.classList.add('he-mood-animating');
+    document.body.classList.remove('honey-mode', 'dark-mode', 'light-mode');
+    document.body.classList.add(mode + '-mode');
+    if (typeof applyHeActiveWallpaper === "function") applyHeActiveWallpaper();
+    if (typeof applyHeSeasonalModes === "function") applyHeSeasonalModes();
+    heSyncMoodToggle();
+    setTimeout(function () { document.body.classList.remove('he-mood-animating'); }, 1150);
+}
+/* v3.21: Default -> White -> Dark -> Default. No sound, menu stays open
+   so the moon/sun animation and background change are visible. */
+function heMoodCycle(event) {
+    if (event) event.stopPropagation();
+    if (typeof resetMenuTimer === 'function') resetMenuTimer();
+    var cur = heCurrentMood();
+    var next = cur === 'honey' ? 'light' : (cur === 'light' ? 'dark' : 'honey');
+    document.querySelectorAll('.he-mood-toggle').forEach(function (btn) {
+        btn.classList.remove('he-mt-burst');
+        void btn.offsetWidth;
+        btn.classList.add('he-mt-burst');
+        setTimeout(function () { btn.classList.remove('he-mt-burst'); }, 950);
+    });
+    var veil = document.getElementById('heMoodVeil');
+    if (!veil) { veil = document.createElement('div'); veil.id = 'heMoodVeil'; document.body.appendChild(veil); }
+    veil.style.background = next === 'dark' ? '#05070f' : (next === 'light' ? '#ffffff' : '#fdf2f2');
+    veil.style.opacity = '0.55';
+    setTimeout(function () { veil.style.opacity = '0'; }, 420);
+    heApplyMood(next);
+}
+function heMoodDefault(event) {
+    if (event) event.stopPropagation();
+    if (typeof resetMenuTimer === 'function') resetMenuTimer();
+    heApplyMood('honey');
+}
+function setMode(mode) {
+    heApplyMood(mode);
+    toggleMenu();
+}
+document.addEventListener('DOMContentLoaded', heSyncMoodToggle);
 // ===== WELCOME PAGE VIDEO GRID SYSTEM (YOUTUBE UNLISTED) =====
 // ✅ ১ লাইন = ১ ভিডিও। যত খুশি লাইন যোগ করুন।
 // YouTube Video ID কোথায় পাবেন?
@@ -12476,6 +12593,8 @@ function toggleLang() {
     setTxt('joinBtnText', t.join);
     setTxt('watchBtnText', t.watchNow);
     setTxt('langBtn', t.lang);
+    setTxt('heDefaultModeBtn', currentLang === 'BN' ? 'ডিফল্ট' : 'Default');
+    if (typeof heSyncMoodToggle === 'function') heSyncMoodToggle();
     setTxt('thankYouTxt', t.thanks);
     setTxt('photoDetailsHeaderText', t.photoDetails);
     setTxt('detailDateLabel', t.dateLabel);
@@ -13974,9 +14093,14 @@ function updateAllButtonTooltips() {
 
     // মেনু ও উপরের বাটনসমূহ
     setTip('#menuBtn', 'Menu', 'মেনু');
-    setTip('.menu-h-btn.honey', 'Honey Mode', 'হানি মোড');
-    setTip('.menu-h-btn.dark', 'Dark Mode', 'ডার্ক মোড');
-    setTip('.menu-h-btn.light', 'Light Mode', 'লাইট মোড');
+    setTip('.menu-h-btn.honey', 'Default Mode', 'ডিফল্ট মোড');
+    var _mtState = (typeof heCurrentMood === 'function') ? heCurrentMood() : 'honey';
+    var _mtTip = _mtState === 'light'
+        ? ['White Mode — tap for Dark Mode', 'হোয়াইট মোড — ডার্ক মোডের জন্য চাপ দিন']
+        : (_mtState === 'dark'
+            ? ['Dark Mode — tap for Default Mode', 'ডার্ক মোড — ডিফল্ট মোডের জন্য চাপ দিন']
+            : ['Tap for White Mode', 'হোয়াইট মোডের জন্য চাপ দিন']);
+    setTip('.he-mood-toggle', _mtTip[0], _mtTip[1]);
     setTip('#soundToggleItem', soundEnabled ? 'Mute Sound' : 'Turn On Sound', soundEnabled ? 'সাউন্ড বন্ধ করুন' : 'সাউন্ড চালু করুন');
     setTip('#langBtn', 'Switch Language (Bangla / English)', 'ভাষা পরিবর্তন করুন (বাংলা / ইংরেজি)');
     setTip('.menu-h-btn.share-btn', 'Share Website Link', 'ওয়েবসাইটের লিঙ্ক শেয়ার করুন');
@@ -17085,9 +17209,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
         <!-- সেটিংস আইকনে চাপ দিলে এই ৬টি কুইক বাটন খুলে আসবে -->
         <div class="he-admin-quickbar" id="heAdmQuickbar" onmousemove="resetHeAdmSettingsTimer()" ontouchstart="resetHeAdmSettingsTimer()">
-            <button type="button" class="he-quick-btn honey" id="heAdmQuickHoney" onclick="heAdmSetMode('honey'); resetHeAdmSettingsTimer();">Honey</button>
-            <button type="button" class="he-quick-btn dark" id="heAdmQuickDark" onclick="heAdmSetMode('dark'); resetHeAdmSettingsTimer();">Dark</button>
-            <button type="button" class="he-quick-btn light" id="heAdmQuickLight" onclick="heAdmSetMode('light'); resetHeAdmSettingsTimer();">Light</button>
+            <button type="button" class="he-quick-btn honey" id="heAdmQuickHoney" onclick="heAdmSetMode('honey'); resetHeAdmSettingsTimer();">Default</button>
+            <button type="button" class="he-mood-toggle" id="heAdmMoodToggle" data-state="default" aria-pressed="false" title="White Mode" onclick="heMoodCycle(event); resetHeAdmSettingsTimer()"><span class="he-mt-track"><span class="he-mt-stars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="he-mt-sun"></span><span class="he-mt-moon"></span></span></button>
             <button type="button" class="he-quick-btn" id="heAdmSoundBtn" onclick="toggleSound(); syncHeAdmQuickControls(); resetHeAdmSettingsTimer(); event.stopPropagation();">🔇</button>
            <button type="button" class="he-quick-btn" id="heAdmLangBtn" onclick="heAdmToggleLang(); resetHeAdmSettingsTimer(); event.stopPropagation();">🌐🇬🇧</button>
             <button type="button" class="he-quick-btn share" id="heAdmShareBtn" onclick="shareWebsite(); resetHeAdmSettingsTimer(); event.stopPropagation();">🔗 <span id="heAdmShareText">Share</span></button>
@@ -17137,7 +17260,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     </div>
                     <div class="he-logo-drawer" id="heWpDrawer">
                         <div class="he-wp-mode-tabs">
-                            <button type="button" class="he-wp-mode-tab active" id="admWpModeBtnHoney" onclick="selectHeWpAdminMode('honey')" title="Configure Default / Honey Mode Wallpaper">🍯 Honey (Default)</button>
+                            <button type="button" class="he-wp-mode-tab active" id="admWpModeBtnHoney" onclick="selectHeWpAdminMode('honey')" title="Configure Default Mode Wallpaper">Default</button>
                             <button type="button" class="he-wp-mode-tab" id="admWpModeBtnDark" onclick="selectHeWpAdminMode('dark')" title="Configure Dark Mode Wallpaper">🌙 Dark Mode</button>
                             <button type="button" class="he-wp-mode-tab" id="admWpModeBtnLight" onclick="selectHeWpAdminMode('light')" title="Configure Light Mode Wallpaper">☀️ Light Mode</button>
                         </div>
@@ -17383,7 +17506,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         <!-- Mode Selector for Colors -->
                         <label class="he-label" id="admLblLogoModeSelect">Mode-Wise Light Color Settings</label>
                         <div class="he-wp-mode-tabs" style="margin-bottom:10px;">
-                            <button type="button" class="he-wp-mode-tab active" id="heLogoModeBtnHoney" onclick="selectHeLogoAdminMode('honey')" title="Customize light color for Honey Mode">🍯 Honey</button>
+                            <button type="button" class="he-wp-mode-tab active" id="heLogoModeBtnHoney" onclick="selectHeLogoAdminMode('honey')" title="Customize light color for Default Mode">Default</button>
                             <button type="button" class="he-wp-mode-tab" id="heLogoModeBtnDark" onclick="selectHeLogoAdminMode('dark')" title="Customize light color for Dark Mode">🌙 Dark Mode</button>
                             <button type="button" class="he-wp-mode-tab" id="heLogoModeBtnLight" onclick="selectHeLogoAdminMode('light')" title="Customize light color for Light Mode">☀️ Light Mode</button>
                         </div>
@@ -17756,6 +17879,11 @@ document.addEventListener('DOMContentLoaded', function() {
                             <input type="text" id="admPhotoTime" class="he-input" placeholder="6:30 PM" oninput="updateHeGalleryLiveCardPreview()">
                         </div>
                         <div>
+                            <label class="he-label" id="admLblPhotoPublishAt">🕒 Schedule Publish Date &amp; Time (Optional — Dhaka time)</label>
+                            <input type="datetime-local" id="admPhotoPublishAt" class="he-input" title="Optional: photo stays hidden until this Dhaka date and time">
+                            <div id="admHintPhotoPublishAt" style="font-size:11.5px;opacity:0.8;margin-top:4px;line-height:1.45;">Leave empty to publish now. With a time set, the photo stays hidden until then. The date/time above is only shown on the photo — separate from scheduling.</div>
+                        </div>
+                        <div>
                             <label class="he-label" id="admLblPhotoSongSource">Photo Song Source (YouTube or Facebook)</label>
                             <div class="he-wp-mode-tabs" style="margin-bottom:8px;">
                                 <button type="button" class="he-wp-mode-tab active" id="heGallerySongSrcYtBtn" onclick="selectHeGallerySongSource('yt')" title="Use YouTube song link or ID">▶️ YouTube</button>
@@ -17816,6 +17944,13 @@ document.addEventListener('DOMContentLoaded', function() {
                             <button type="button" class="he-ok-apply-btn" id="heGStep2PublishBtn" onclick="admAddNewPhoto()" title="Publish photo to website">Add New Photo ✓</button>
                         </div>
                     </div>
+                </div>
+
+                <div class="he-admin-card">
+                    <div class="he-admin-card-title">
+                        <span id="admTitleSchedPhotos">8. Scheduled Photos (Not Published Yet)</span>
+                    </div>
+                    <div id="heSchedList322"></div>
                 </div>
             </div>
 
