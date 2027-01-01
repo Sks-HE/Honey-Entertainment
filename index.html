@@ -13673,6 +13673,8 @@ const searchResultCountEl = document.getElementById('searchResultCount'); // ক
 
 if (query && isSpecialSearch(query)) {
     // সব আইটেম দেখাও
+    document.body.classList.add('he-searching334');
+    items.forEach(item => item.classList.add('he-search-match334'));
     searchClearBtn.style.display = 'flex';
    
     // ফিল্টার করা আইটেমের কাউন্ট নেওয়া (এখানে সব আইটেম দেখানো হচ্ছে তাই items.length)
@@ -13729,6 +13731,8 @@ if (query && isSpecialSearch(query)) {
 searchClearBtn.style.display = query ? 'flex' : 'none';
 // If query is empty, restore currently selected filter and show filter bar
 if (!query) {
+document.body.classList.remove('he-searching334');
+items.forEach(item => item.classList.remove('he-search-match334'));
 const activeF = (typeof currentFilter !== 'undefined' && currentFilter) ? currentFilter : 'all';
 items.forEach(item => {
 const shouldShow = (activeF === 'all' || typeof checkFilter !== 'function') ? true : checkFilter(item, activeF);
@@ -13820,6 +13824,11 @@ cap: caption
 }
 });
 matchingItems = sortSearchResults(matchingItems, query);
+// v3.34: mark exactly the matching photos; CSS hides every other gallery photo
+// for as long as this search is open (re-renders cannot bring them back).
+document.body.classList.add('he-searching334');
+const heMatchSet334 = new Set(matchingItems.map(m => m.element));
+items.forEach(item => item.classList.toggle('he-search-match334', heMatchSet334.has(item)));
 // ===== SMOOTH TRANSITION (NO STAGGER) =====
 // প্রথমে সব item কে transition সেট করি
 items.forEach(item => {
@@ -13858,9 +13867,11 @@ searchResultInfo.innerHTML = `<span id="searchResultCount">${finalCount}</span> 
 searchResultInfo.style.display = 'block';
 searchNoResult.style.display = 'none';
 } else {
-// No results found
+// No results found — v3.34: a game-keyword search shows the game poster
+// INSTEAD of No Found (the poster card is rendered by the game search hook).
 searchResultInfo.style.display = 'none';
-searchNoResult.style.display = 'block';
+const heGameHit334 = (typeof window.heGameKeywordHit334 === 'function') && window.heGameKeywordHit334(query);
+searchNoResult.style.display = heGameHit334 ? 'none' : 'block';
 // Update no result text based on language
 if (currentLang === 'BN') {
 noResultTitle.textContent = 'পাওয়া যায়নি';
@@ -17282,7 +17293,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                 </div>
                             </div>
                         </div>
-                        <label class="he-check-row" id="admCoverFsRow" style="margin-top:10px;" title="Visitors can right-click or long-press (5 seconds) to see the cover photo full screen">
+                        <label class="he-check-row" id="admCoverFsRow" style="margin-top:10px;" title="Visitors can right-click or long-press (3 seconds) to see the cover photo full screen">
                             <input type="checkbox" id="admCoverFsEnable" checked onchange="admToggleCoverFullscreen(this.checked)">
                             <span id="admLblCoverFs">Cover Photo Full Screen (Right-click / Long-press)</span>
                         </label>
@@ -19020,7 +19031,7 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
     var menuBtn = document.getElementById('heCoverMenuBtn');
     if (!overlay || !fsImg || !menu || !menuBtn) return;
 
-    var LONG_PRESS_MS = 5000;      // mobile: full 5 seconds before the menu opens
+    var LONG_PRESS_MS = 3000;      // v3.34 mobile: full 3 seconds before the menu opens (was 5s in code)
     var FS_LONG_PRESS_MS = 450;    // in fullscreen: Back menu comes at once on long-press
     var menuMode = null;           // 'cover' | 'back' | null
     var touch = null;              // active touch tracking {x,y,timer,fired}
@@ -19580,7 +19591,7 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
     var row = document.getElementById('admCoverFsRow');
     if (chk) chk.checked = coverFsEnabled();
     if (lbl) lbl.textContent = isBN() ? 'কভার ফটো সম্পূর্ণ পেজে দেখুন (রাইট-ক্লিক / লং-প্রেস)' : 'Cover Photo Full Screen (Right-click / Long-press)';
-    if (row) row.title = isBN() ? 'ভিজিটর রাইট-ক্লিক বা ৫ সেকেন্ড লং-প্রেস করে কভার ফটো সম্পূর্ণ পেজে দেখতে পারবে' : 'Visitors can right-click or long-press (5 seconds) to see the cover photo full screen';
+    if (row) row.title = isBN() ? 'ভিজিটর রাইট-ক্লিক বা ৩ সেকেন্ড লং-প্রেস করে কভার ফটো সম্পূর্ণ পেজে দেখতে পারবে' : 'Visitors can right-click or long-press (3 seconds) to see the cover photo full screen';
   }
   window.admToggleCoverFullscreen = async function (checked) {
     var on = !!checked;
@@ -19667,13 +19678,13 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
         }
         if (!eligibleAt(t, e.clientX, e.clientY)) return; // old behaviour: disabled toast, browser menu blocked
         e.preventDefault(); e.stopPropagation();
-        if (touch) { touch.ctxAt = Date.now(); return; } // touch long-press: menu comes only after the full 5 seconds
+        if (touch) { touch.ctxAt = Date.now(); return; } // touch long-press: menu comes only after the full 3 seconds
         showMenu('cover', e.clientX, e.clientY, false);
     }, true);
 
     // Mobile long-press. Passive listeners only: scrolling, taps, snow play
     // and video controls are never touched. Release cancels; a real scroll or
-    // drag cancels; small finger drift during the 5 seconds does not (v3.11:
+    // drag cancels; small finger drift during the 3 seconds does not (v3.11:
     // the old 12px limit cancelled almost every real-finger hold).
     function cancelTouch() {
         if (touch && touch.timer) clearTimeout(touch.timer);
@@ -19881,6 +19892,65 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
         }
         return picked;
     }
+
+    /* ---------- v3.34 typo suggestions: closest website keywords ----------
+       Near-miss typing (haney -> Honey) suggests the closest real keywords from
+       the site itself (photo captions/keywords, video titles/keywords, filter
+       names). Only when nothing is close do random suggestions appear, and the
+       random set is never the same twice running. */
+    function editDist334(a, b) {
+        var m = a.length, n = b.length;
+        if (Math.abs(m - n) > 2) return 99;
+        var prev = [], cur = [], i, j;
+        for (j = 0; j <= n; j++) prev[j] = j;
+        for (i = 1; i <= m; i++) {
+            cur[0] = i;
+            for (j = 1; j <= n; j++) {
+                cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1,
+                    prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+            }
+            var t = prev; prev = cur; cur = t;
+        }
+        return prev[n];
+    }
+    function typoSuggestions334(query) {
+        var qWords = String(query || "").toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ")
+            .split(/\s+/).filter(function (w) { return w.length >= 3; });
+        if (!qWords.length) return [];
+        var scored = [];
+        keywordPool318().forEach(function (kw) {
+            var k = kw.toLowerCase();
+            if (qWords.indexOf(k) !== -1) return; /* exact word already searched */
+            var best = 99;
+            qWords.forEach(function (qw) {
+                var d = editDist334(qw, k);
+                /* a shared start counts as close too (hone -> Honey) */
+                if (k.indexOf(qw) === 0 || qw.indexOf(k) === 0) d = Math.min(d, 1);
+                if (d < best) best = d;
+            });
+            var limit = k.length <= 4 ? 1 : 2;
+            if (best <= limit) scored.push({ kw: kw, d: best, len: Math.abs(k.length - qWords[0].length) });
+        });
+        scored.sort(function (a, b) { return a.d - b.d || a.len - b.len || a.kw.localeCompare(b.kw); });
+        return scored.slice(0, 4).map(function (s) { return s.kw; });
+    }
+    function suggestions334(query) {
+        var typo = typoSuggestions334(query);
+        if (typo.length) return typo;
+        var picks = randomSuggestions318();
+        /* guarantee: never the same random set twice running, even on a tiny pool */
+        var pool = keywordPool318();
+        if (picks.length && pool.length > picks.length &&
+            picks.slice().sort().join("|").toLowerCase() === lastSuggestSet318) {
+            for (var i = 0; i < pool.length; i++) {
+                if (picks.indexOf(pool[i]) === -1) { picks[0] = pool[i]; break; }
+            }
+            lastSuggestSet318 = picks.slice().sort().join("|").toLowerCase();
+        }
+        return picks;
+    }
+    window.heTypoSuggestions334 = typoSuggestions334;
+    window.heSuggestions334 = suggestions334;
 
     /* ---------- inline player (center play, sound at once) ----------
        Facebook plays through the site's own SDK pattern (fb-video +
@@ -20167,12 +20237,8 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
             return;
         }
         var videos = videoMatches318(query);
-        var photoCount = document.querySelectorAll(".gallery-item-wrapper:not([style*='display: none'])").length;
-        /* count only truly visible photos */
-        photoCount = 0;
-        document.querySelectorAll(".gallery-item-wrapper").forEach(function (el) {
-            if (el.style.display !== "none" && el.style.opacity !== "0") photoCount++;
-        });
+        /* v3.34: count only photos marked as matching this search (CSS hides the rest) */
+        var photoCount = document.querySelectorAll(".gallery-item-wrapper.he-search-match334").length;
         var noRes = document.getElementById("searchNoResult");
         var info = document.getElementById("searchResultInfo");
 
@@ -20213,10 +20279,17 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
             playingCard318 = null;
         } else {
             box.style.display = "none"; box.innerHTML = "";
-            if (photoCount === 0 && sug) {
-                var picks = randomSuggestions318();
+            /* v3.34: game-keyword search -> poster instead of No Found/suggestions */
+            var gameHit334 = (typeof window.heGameKeywordHit334 === "function") &&
+                             window.heGameKeywordHit334(query);
+            if (gameHit334) {
+                if (noRes) noRes.style.display = "none";
+                if (info) info.style.display = "none";
+                if (sug) { sug.style.display = "none"; sug.innerHTML = ""; }
+            } else if (photoCount === 0 && sug) {
+                var picks = suggestions334(query);
                 sug.innerHTML = '<div class="he-suggest-label">' +
-                    (isBN318() ? "এগুলো দিয়ে সার্চ করে দেখুন:" : "Try searching with these:") + "</div>";
+                    (isBN318() ? "এগুলো দিয়ে সার্চ করে দেখুন:" : "Try searching with...") + "</div>";
                 var chips = document.createElement("div");
                 chips.className = "he-kw-chips";
                 picks.forEach(function (kw) {
@@ -20290,7 +20363,7 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
             setPlayBtn318(card, card.dataset.hePlaying === "1");
         });
         var sugLabel = document.querySelector("#heSearchSuggest .he-suggest-label");
-        if (sugLabel) sugLabel.textContent = bn ? "\u098F\u0997\u09C1\u09B2\u09CB \u09A6\u09BF\u09AF\u09BC\u09C7 \u09B8\u09BE\u09B0\u09CD\u099A \u0995\u09B0\u09C7 \u09A6\u09C7\u0996\u09C1\u09A8:" : "Try searching with these:";
+        if (sugLabel) sugLabel.textContent = bn ? "\u098F\u0997\u09C1\u09B2\u09CB \u09A6\u09BF\u09AF\u09BC\u09C7 \u09B8\u09BE\u09B0\u09CD\u099A \u0995\u09B0\u09C7 \u09A6\u09C7\u0996\u09C1\u09A8:" : "Try searching with...";
         document.querySelectorAll("#heSearchSuggest .he-kw-chip").forEach(function (chip) {
             chip.title = (bn ? "\u09B8\u09BE\u09B0\u09CD\u099A \u0995\u09B0\u09C1\u09A8: " : "Search: ") + chip.textContent;
         });
@@ -20318,6 +20391,12 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
 </script>
 
 
+<style id="he-search-v334">
+/* v3.34: in search view ONLY matching photos show. Non-matching gallery items are
+   hidden by this rule no matter what inline styles / re-renders do (a cloud-sync
+   gallery re-render used to bring every photo back under No Found). */
+body.he-searching334 .gallery-item-wrapper:not(.he-search-match334){display:none!important}
+</style>
 <!-- v3.31 Run game entry + ad (game file lazy-loaded) -->
 <style>
 #heGameAd328{position:fixed;inset:0;z-index:4100;display:none;align-items:center;justify-content:center;background:rgba(5,0,25,.72);backdrop-filter:blur(4px)}
@@ -20431,6 +20510,11 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
   })();
 
   /* search suggestion: game keywords -> ad poster under search bar */
+  window.heGameKeywordHit334=function(q){
+    q=String(q||"").trim().toLowerCase(); if(!q) return false;
+    if(cfg().gameEnabled===false) return false;
+    return gameKeywords().some(function(k){return k&&(q.indexOf(k)!==-1||k.indexOf(q)!==-1);});
+  };
   function gameKeywords(){
     var raw=cfg().gameKeywords;
     var list=(raw?String(raw):"game, গেম, play, খেলা, run, runner, cat game")
@@ -20449,8 +20533,11 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
     function check(){
       var q=(inp.value||"").trim().toLowerCase();
       var c=cfg();
-      var hit=q&&c.gameEnabled!==false&&gameKeywords().some(function(k){return k&&(q.indexOf(k)!==-1||k.indexOf(q)!==-1);});
+      var hit=window.heGameKeywordHit334(q);
       if(!hit){ card.style.display="none"; card.innerHTML=""; return; }
+      /* v3.34: poster INSTEAD of No Found — hide No Found + suggestions at once */
+      var nr=document.getElementById("searchNoResult"); if(nr) nr.style.display="none";
+      var sg=document.getElementById("heSearchSuggest"); if(sg){ sg.style.display="none"; sg.innerHTML=""; }
       if(c.gamePoster) card.innerHTML='<img src="'+String(c.gamePoster).replace(/"/g,"&quot;")+'" alt="Run" style="width:100%;display:block">';
       else card.innerHTML='<div style="display:flex;align-items:center;gap:14px;padding:16px 18px;background:radial-gradient(120% 120% at 0% 0%,#164e63,#1e1b4b 65%,#0b0620);color:#fff">'
         +'<svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="#2dd4bf" stroke-width="3"/><path d="M7 18h8M5 25h9M8 32h7" stroke="#f5c451" stroke-width="3" stroke-linecap="round"/><path d="M20 15l13 9-13 9z" fill="#a78bfa"/></svg><div style="flex:1;text-align:left"><div style="font-size:22px;font-weight:900">Run</div>'
@@ -20464,6 +20551,24 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",hookSearchPoster); else hookSearchPoster();
 
+})();
+</script>
+<script>
+/* v3.34: if the gallery re-renders (cloud sync) while a search is open, re-run
+   the search so match marking is re-applied and non-matching photos stay hidden. */
+(function () {
+  var gal = document.getElementById('gallery');
+  if (!gal || !window.MutationObserver) return;
+  var pending = null;
+  new MutationObserver(function () {
+    if (!document.body.classList.contains('he-searching334')) return;
+    var inp = document.getElementById('searchInput');
+    if (!inp || !inp.value.trim()) return;
+    clearTimeout(pending);
+    pending = setTimeout(function () {
+      if (typeof performSearch === 'function') performSearch();
+    }, 60);
+  }).observe(gal, { childList: true });
 })();
 </script>
 <script>
