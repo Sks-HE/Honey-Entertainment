@@ -21385,16 +21385,12 @@ function fmtTime(sec){
 }
 function fmtSize(n){n=Number(n)||0;if(!n)return "";if(n<1024*1024)return Math.round(n/1024)+" KB";return (n/1024/1024).toFixed(1)+" MB";}
 function driveUrls(id){
-  var e=encodeURIComponent(id);
-  /* v3.43 root cause: drive/docs uc URLs return 403 for every file (even
-     493 KB) — that made every Drive song fail with the old "too-large"
-     message. The usercontent returns 200, audio/mpeg, CORS * and
-     Accept-Ranges: bytes for small, 63 MB and 172 MB files alike, so the
-     browser streams it with range requests. No size limit anywhere. */
-  /* v3.44: export=view serves inline (not attachment); uc URLs 403, removed.
-     CORP same-site blocks no-cors <audio>, so audio uses CORS mode below. */
-  return ["https://drive.usercontent.google.com/download?id="+e+"&export=view&confirm=t",
-          "https://drive.usercontent.google.com/download?id="+e+"&export=download&confirm=t"];
+  /* v3.45 LAST fix: Google 403s drive.usercontent when browser sends
+     Sec-Fetch-Site: cross-site (every real browser/WebView). Audio bytes
+     now come through our own Apps Script (same endpoint as song list,
+     which works cross-site): script fetches Drive server-side in range
+     chunks, website assembles blob and plays. No size limit. */
+  return ["proxy345:"+id];
 }
 function mmssToSec(m,sec){return Math.max(0,(Number(m)||0)*60+(Number(sec)||0));}
 function secToMmss(v){v=Math.max(0,Math.floor(Number(v)||0));return {m:Math.floor(v/60),s:v%60};}
@@ -21539,7 +21535,7 @@ function buildAttempts343(urls){
   var out=[],seen={};
   (urls||[]).forEach(function(u){
     if(!u||seen[u])return;seen[u]=1;
-    if(/^https:\/\//.test(u)){out.push({kind:"stream",url:u});out.push({kind:"blob",url:u});}
+    if(u.indexOf("proxy345:")===0){out.push({kind:"proxy",url:u});}else if(/^https:\/\//.test(u)){out.push({kind:"stream",url:u});out.push({kind:"blob",url:u});}
     else out.push({kind:"stream",url:u});
   });
   return out;
@@ -21557,7 +21553,33 @@ function runAttempt343(){
       if(err&&err.name==="NotAllowedError"){state.playing=false;setStatus(T("Tap Play to listen.","শুনতে Play বাটন চাপুন।"));updateNow();renderList();}
     });}
   }
-  if(att.kind==="blob"){
+  if(att.kind==="proxy"){
+    if(blobCache341[att.url]){go(blobCache341[att.url]);return;}
+    setStatus(T("Loading song…","গান লোড হচ্ছে…"));
+    var fid=att.url.slice(9),lib=cfgLib(),base=lib.appsScriptUrl||SCRIPT_DEFAULT;
+    var sep=base.indexOf("?")>=0?"&":"?";
+    fetch(base+sep+"id="+encodeURIComponent(fid)+"&meta=1").then(function(r){return r.json();}).then(function(m){
+      if(!m||!m.size)throw new Error("meta");
+      var CH=2097152,n=Math.ceil(m.size/CH),parts=new Array(n),done=0,next=0;
+      function worker(){
+        if(next>=n)return Promise.resolve();
+        var i=next++;
+        return fetch(base+sep+"id="+encodeURIComponent(fid)+"&chunk="+i).then(function(r){if(!r.ok)throw new Error(r.status);return r.text();}).then(function(t){
+          var bin=atob(t.trim()),arr=new Uint8Array(bin.length);
+          for(var k=0;k<bin.length;k++)arr[k]=bin.charCodeAt(k);
+          parts[i]=arr;done++;
+          if(audioCfg===cfg)setStatus(T("Loading song… "+Math.round(done/n*100)+"%","গান লোড হচ্ছে… "+Math.round(done/n*100)+"%"));
+          return worker();
+        });
+      }
+      var ws=[];for(var w=0;w<Math.min(4,n);w++)ws.push(worker());
+      return Promise.all(ws).then(function(){return new Blob(parts,{type:m.mimeType||"audio/mpeg"});});
+    }).then(function(b){
+      if(audioCfg!==cfg)return;
+      if(!b||b.size<1000)throw new Error("empty");
+      var u=URL.createObjectURL(b);blobCache341[att.url]=u;go(u);
+    }).catch(function(){if(audioCfg===cfg)nextAttempt343();});
+  }else if(att.kind==="blob"){
     if(blobCache341[att.url]){go(blobCache341[att.url]);return;}
     setStatus(T("Loading song…","গান লোড হচ্ছে…"));
     var ctl=(typeof AbortController!=="undefined")?new AbortController():null;
