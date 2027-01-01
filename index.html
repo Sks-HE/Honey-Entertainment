@@ -9911,6 +9911,13 @@ body.dark-mode .he-dt-cancel323:hover{background:#4e4f50}
     <img src="https://i.pinimg.com/736x/46/61/22/466122f19be6cc6f70a074bc9036531a.jpg" alt="Web 3">
 </a>
     </div>
+    <div class="he-menu-row327" id="heAppNotifyRow335">
+      <button type="button" class="menu-h-btn" id="heAppNotifyBtn335" onclick="heAppOpenNotifications335(); event.stopPropagation()" title="Notifications">
+        <span aria-hidden="true">🔔</span> <span id="heAppNotifyText335">Notifications</span>
+        <span class="he-app-notify-badge335" id="heAppNotifyBadge335">0</span>
+        <span id="heAppVersion335" style="opacity:.75;font-size:12px"></span>
+      </button>
+    </div>
     <div class="he-menu-row327" id="heDownloadAppRow">
       <a class="menu-h-btn" href="https://sks-he.github.io/Honey-Entertainment/HoneyEntertainment-v1.0.0.apk" download style="text-decoration:none;">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;"><path d="M12 3v12"/><path d="M6 11l6 6 6-6"/><path d="M4 21h16"/></svg>
@@ -9919,7 +9926,7 @@ body.dark-mode .he-dt-cancel323:hover{background:#4e4f50}
     </div>
 </div>
 </div>
-<script>if(/HoneyEntertainmentApp/.test(navigator.userAgent)){var _heDlRow=document.getElementById('heDownloadAppRow');if(_heDlRow)_heDlRow.style.display='none';}</script>
+<script>if(/HoneyEntertainmentApp/.test(navigator.userAgent)||window.HoneyApp){document.documentElement.classList.add('he-in-app335');var _heDlRow=document.getElementById('heDownloadAppRow');if(_heDlRow)_heDlRow.style.display='none';}</script>
 <div id="mainContent" class="app-container main-content">
 <header class="header-wrapper">
 <div class="custom-logo-placeholder">
@@ -9962,7 +9969,7 @@ body.dark-mode .he-dt-cancel323:hover{background:#4e4f50}
         </button>
         <button type="button" class="he-game-row-btn" id="heGameRowBtn330" onclick="heOpenGame328()" title="Play Run" aria-label="Play Run">
             <span class="he-switch-main-row">
-                <svg class="he-game-logo330" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="heGameGrad330" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2dd4bf"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs><circle cx="24" cy="24" r="21" fill="none" stroke="url(#heGameGrad330)" stroke-width="3.5"/><path d="M7 18h8M5 25h9M8 32h7" stroke="#f5c451" stroke-width="3" stroke-linecap="round"/><path d="M20 15l13 9-13 9z" fill="url(#heGameGrad330)"/></svg>
+                <img class="he-run-logo-btn335" src="data:image/webp;base64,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" alt="" aria-hidden="true" draggable="false">
                 <span id="heGameRowBtnText">Run Play</span>
                 <span class="he-switch-dot"></span>
             </span>
@@ -12726,6 +12733,7 @@ swipeHintTimer = setTimeout(() => { showSwipeHint(); }, 5000);
 
 /* ===== ZOOM FEATURE - COMPLETE IMPLEMENTATION ===== */
 let currentZoom = 1;
+let hePanX335 = 0, hePanY335 = 0; /* v3.35 photo pan */
 const ZOOM_MIN = 1;
 const ZOOM_MAX = 3.5;
 const ZOOM_SENSITIVITY = 0.006; // zoom per pixel of vertical drag
@@ -12853,7 +12861,34 @@ function resetZoomHintCycle() {
 
 function resetZoomLevel() {
     currentZoom = 1;
+    hePanX335 = 0; hePanY335 = 0;
     updateZoomTransform(true);
+}
+function heClampPan335() {
+    const img = document.getElementById('fullImg');
+    if (!img || currentZoom <= 1) { hePanX335 = 0; hePanY335 = 0; return; }
+    const mx = Math.max(0, img.clientWidth * (currentZoom - 1) / 2);
+    const my = Math.max(0, img.clientHeight * (currentZoom - 1) / 2);
+    hePanX335 = Math.max(-mx, Math.min(mx, hePanX335));
+    hePanY335 = Math.max(-my, Math.min(my, hePanY335));
+}
+function heZoomAt335(newZoom, clientX, clientY, animate) {
+    const img = document.getElementById('fullImg');
+    if (!img) return;
+    newZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, newZoom));
+    const rect = img.getBoundingClientRect();
+    /* focal point offset from the (untransformed) centre of the image box */
+    const cx = rect.left + rect.width / 2 - hePanX335;
+    const cy = rect.top + rect.height / 2 - hePanY335;
+    const fx = (clientX == null ? cx : clientX) - cx;
+    const fy = (clientY == null ? cy : clientY) - cy;
+    if (currentZoom > 0) {
+        hePanX335 = fx - (fx - hePanX335) * (newZoom / currentZoom);
+        hePanY335 = fy - (fy - hePanY335) * (newZoom / currentZoom);
+    }
+    currentZoom = newZoom;
+    heClampPan335();
+    updateZoomTransform(!!animate);
 }
 
 function updateZoomTransform(immediate = false) {
@@ -12865,7 +12900,8 @@ function updateZoomTransform(immediate = false) {
         img.style.transition = 'transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
     }
    
-    img.style.transform = `translateZ(0) scale(${currentZoom})`;
+    heClampPan335();
+    img.style.transform = `translate3d(${hePanX335}px, ${hePanY335}px, 0) scale(${currentZoom})`;
    
     if (indicator) {
         indicator.textContent = `${currentZoom.toFixed(1)}x`;
@@ -12891,125 +12927,123 @@ function isLeftHalfTouch(touchX) {
 }
 
 // Attach zoom touch events directly to the image element
+/* v3.35 photo zoom: pinch (focal), double-tap toggle, one-finger drag pan when
+   zoomed, swipe to next/prev photo when not zoomed. Long-press / right-click
+   rules unchanged (global disabled toast; cover menu stays cover-only). */
 const fullImgElement = document.getElementById('fullImg');
+let hePinch335 = null, hePanTouch335 = null, heLastTap335 = { t: 0, x: 0, y: 0 };
+function heTouchDist335(a, b) { return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); }
 
 fullImgElement.addEventListener('touchstart', function(e) {
-    // Multi-touch: ignore (pinch not allowed)
-    if (e.touches.length > 1) {
-        isZoomingActive = false;
-        zoomMovementStarted = false;
+    if (e.touches.length === 2) {
+        hePinch335 = { d: heTouchDist335(e.touches[0], e.touches[1]), z: currentZoom,
+            mx: (e.touches[0].clientX + e.touches[1].clientX) / 2,
+            my: (e.touches[0].clientY + e.touches[1].clientY) / 2 };
+        hePanTouch335 = null;
+        isZoomingActive = true; zoomMovementStarted = true;
+        fullImgElement.classList.add('zoom-dragging');
+        e.preventDefault();
         return;
     }
-   
-    const touch = e.touches[0];
-    const touchX = touch.clientX;
-   
-    // Only handle if touch is on the left half of the image
-    if (isLeftHalfTouch(touchX)) {
-        zoomTouchStartY = touch.clientY;
-        zoomTouchStartX = touchX;
-        zoomStartValue = currentZoom;
-        isZoomingActive = true;
-        zoomMovementStarted = false;
-       
-        // Add class to disable transition during drag
-    
-        fullImgElement.classList.add('zoom-dragging');
-       
-        // Prevent other handlers
-        e.preventDefault();
-    } else {
-        // Touch on right half - don't handle zoom
-        isZoomingActive = false;
-        zoomMovementStarted = false;
+    if (e.touches.length === 1) {
+        const t = e.touches[0];
+        hePanTouch335 = { x: t.clientX, y: t.clientY, sx: t.clientX, sy: t.clientY,
+            px: hePanX335, py: hePanY335, t: Date.now(), moved: false };
+        if (currentZoom > 1.05) { isZoomingActive = true; fullImgElement.classList.add('zoom-dragging'); }
     }
 }, { passive: false, capture: true });
 
 fullImgElement.addEventListener('touchmove', function(e) {
-    // If multi-touch, cancel zoom
-    if (e.touches.length > 1) {
-        isZoomingActive = false;
-        zoomMovementStarted = false;
-        fullImgElement.classList.remove('zoom-dragging');
+    if (hePinch335 && e.touches.length === 2) {
+        const d = heTouchDist335(e.touches[0], e.touches[1]);
+        const mx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        const my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        if (hePinch335.d > 0) heZoomAt335(hePinch335.z * (d / hePinch335.d), mx, my, false);
+        e.preventDefault();
         return;
     }
-   
-    if (!isZoomingActive) return;
-   
-    const touch = e.touches[0];
-    const currentY = touch.clientY;
-    const currentX = touch.clientX;
-   
-    const deltaY = zoomTouchStartY - currentY; // positive = up (zoom in)
-    const deltaX = Math.abs(currentX - zoomTouchStartX);
-   
-    // Only start if movement exceeds threshold
-    if (!zoomMovementStarted) {
-        if (Math.abs(deltaY) > ZOOM_DRAG_THRESHOLD) {
-            // Check if mostly vertical movement
-            if (deltaX < Math.abs(deltaY) * 0.8) {
-                zoomMovementStarted = true;
-            } else {
-                // Too much horizontal - cancel
-                isZoomingActive = false;
-                fullImgElement.classList.remove('zoom-dragging');
-                return;
-            }
-        } else {
-            return;
-        }
-    }
-   
-    // Apply zoom based on vertical drag
-    if (zoomMovementStarted) {
-        const zoomDelta = deltaY * ZOOM_SENSITIVITY;
-        const newZoom = zoomStartValue + zoomDelta;
-        const prevZoom = currentZoom;
-        currentZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, newZoom));
-       
+    if (!hePanTouch335 || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    const dx = t.clientX - hePanTouch335.sx, dy = t.clientY - hePanTouch335.sy;
+    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) hePanTouch335.moved = true;
+    if (currentZoom > 1.05 && hePanTouch335.moved) {
+        hePanX335 = hePanTouch335.px + dx;
+        hePanY335 = hePanTouch335.py + dy;
         updateZoomTransform(false);
-       
-        // Play subtle sound feedback (throttled)
-        const now = Date.now();
-        if (now - lastZoomSoundTime > 200) {
-            if (currentZoom > prevZoom && currentZoom < ZOOM_MAX) {
-            } else if (currentZoom < prevZoom && currentZoom > ZOOM_MIN) {
-            }
-            lastZoomSoundTime = now;
-        }
-       
         e.preventDefault();
     }
 }, { passive: false, capture: true });
 
-fullImgElement.addEventListener('touchend', function(e) {
-    if (isZoomingActive) {
+function hePhotoTouchEnd335(e) {
+    if (hePinch335 && e.touches.length < 2) {
+        hePinch335 = null;
         isZoomingActive = false;
         fullImgElement.classList.remove('zoom-dragging');
-       
-        // If barely zoomed, snap back to 1x
-        if (currentZoom < 1.08) {
-            currentZoom = 1;
-            updateZoomTransform(true);
-        } else {
-            // Smooth transition when releasing
-            fullImgElement.style.transition = 'transform 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
-        }
-       
-        // Reset hint cycle when user finishes a zoom action
-        if (zoomMovementStarted) {
-            startZoomHintCycle();
-        }
-       
-        zoomMovementStarted = false;
+        if (currentZoom < 1.08) { currentZoom = 1; hePanX335 = 0; hePanY335 = 0; }
+        updateZoomTransform(true);
+        startZoomHintCycle();
+        hePanTouch335 = null;
+        return;
     }
-}, { passive: true, capture: true });
-
-fullImgElement.addEventListener('touchcancel', function(e) {
+    if (!hePanTouch335) return;
+    const p = hePanTouch335; hePanTouch335 = null;
     isZoomingActive = false;
-    zoomMovementStarted = false;
+    fullImgElement.classList.remove('zoom-dragging');
+    const dt = Date.now() - p.t;
+    if (!p.moved && dt < 350) {
+        const now = Date.now();
+        if (now - heLastTap335.t < 330 && Math.hypot(p.sx - heLastTap335.x, p.sy - heLastTap335.y) < 48) {
+            heLastTap335 = { t: 0, x: 0, y: 0 };
+            if (currentZoom > 1.05) { currentZoom = 1; hePanX335 = 0; hePanY335 = 0; updateZoomTransform(true); }
+            else heZoomAt335(2.5, p.sx, p.sy, true);
+            startZoomHintCycle();
+        } else {
+            heLastTap335 = { t: now, x: p.sx, y: p.sy };
+        }
+        return;
+    }
+    if (currentZoom <= 1.05 && p.moved) {
+        const dx = (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : p.sx) - p.sx;
+        const dy = (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientY : p.sy) - p.sy;
+        if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.4 && typeof navigateImage === 'function') {
+            navigateImage(dx < 0 ? 1 : -1);
+        }
+    }
+}
+fullImgElement.addEventListener('touchend', hePhotoTouchEnd335, { passive: true, capture: true });
+fullImgElement.addEventListener('touchcancel', function() {
+    hePinch335 = null; hePanTouch335 = null; isZoomingActive = false;
     fullImgElement.classList.remove('zoom-dragging');
 }, { passive: true, capture: true });
+/* Desktop: double-click toggle, drag pan when zoomed, Ctrl+wheel / wheel zoom */
+fullImgElement.addEventListener('dblclick', function(e) {
+    e.preventDefault();
+    if (currentZoom > 1.05) { currentZoom = 1; hePanX335 = 0; hePanY335 = 0; updateZoomTransform(true); }
+    else heZoomAt335(2.5, e.clientX, e.clientY, true);
+});
+let heMousePan335 = null;
+fullImgElement.addEventListener('mousedown', function(e) {
+    if (currentZoom <= 1.05 || e.button !== 0) return;
+    heMousePan335 = { x: e.clientX, y: e.clientY, px: hePanX335, py: hePanY335 };
+    fullImgElement.classList.add('zoom-dragging');
+    e.preventDefault();
+});
+window.addEventListener('mousemove', function(e) {
+    if (!heMousePan335) return;
+    hePanX335 = heMousePan335.px + (e.clientX - heMousePan335.x);
+    hePanY335 = heMousePan335.py + (e.clientY - heMousePan335.y);
+    updateZoomTransform(false);
+});
+window.addEventListener('mouseup', function() {
+    if (!heMousePan335) return;
+    heMousePan335 = null;
+    fullImgElement.classList.remove('zoom-dragging');
+});
+fullImgElement.addEventListener('wheel', function(e) {
+    e.preventDefault();
+    heZoomAt335(currentZoom * (e.deltaY < 0 ? 1.12 : 0.89), e.clientX, e.clientY, false);
+}, { passive: false });
+fullImgElement.addEventListener('gesturestart', function(e) { e.preventDefault(); });
 /* ===== END ZOOM FEATURE ===== */
 const _hePreloadedImgCache = {};
 function hePreloadAdjacentGalleryImages(idx) {
@@ -18169,6 +18203,8 @@ document.addEventListener('DOMContentLoaded', function() {
                         <div class="he-font-lang-pills">
                             <button type="button" class="he-font-lang-pill active" id="heFontModeEnBtn" onclick="switchHeFontEditLang('EN')">🇬🇧 English Fonts</button>
                             <button type="button" class="he-font-lang-pill" id="heFontModeBnBtn" onclick="switchHeFontEditLang('BN')">🇧🇩 বাংলা ফন্ট</button>
+                            <button type="button" class="he-font-lang-pill" id="heFontModeAppEnBtn" onclick="switchHeFontEditLang('APP_EN')">📱 App English Fonts</button>
+                            <button type="button" class="he-font-lang-pill" id="heFontModeAppBnBtn" onclick="switchHeFontEditLang('APP_BN')">📱 অ্যাপ বাংলা ফন্ট</button>
                         </div>
                         <button type="button" class="he-font-reset-btn" id="heFontResetBtn" onclick="admResetFontsForLang()">Reset Fonts</button>
                     </div>
@@ -19067,6 +19103,8 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
             flag(function(){return isWelcomePopupMode;})) return true;                      // popup players
         if (flag(function(){return rockIsPlaying;}) || flag(function(){return bhFullIsPlaying;}) ||
             flag(function(){return welcomeProIsPlaying;})) return true;                     // inline video playing
+        var gr = el('star-run-root');
+        if (gr && gr.classList.contains('he-open')) return true; /* v3.35 cover menu never leaks into the game */
         if (hasActive('heAdminDashboardModal') || hasActive('hePinModal') ||
             hasActive('heEditItemModal') || hasActive('heDeleteConfirmModal') ||
             hasActive('heActivityDetailModal') || hasActive('heActivityDeleteModal') ||
@@ -19117,7 +19155,7 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
     var COVER_BLOCKED = 'a,button,input,textarea,select,img,video,iframe,svg,path,h1,h2,h3,h4,h5,h6,p,span,' +
         '.collection-card,.feed-item,.post-caption,.social-box,.custom-logo-placeholder,.search-container,' +
         '.filter-bar,.he-dual-switch-shell,.thank-you-bar,.menu-container,.back-to-top-btn,.he-sn-strip,' +
-        '.he-sn-item,#heNewYearBanner,.menu-btn,.filter-btn,.btn-premium,.he-admin-card';
+        '.he-sn-item,#heNewYearBanner,.menu-btn,.filter-btn,.btn-premium,.he-admin-card,#star-run-root';
     function isSnowTarget(t) {
         return !!(t && t.closest && t.closest('.he-sn-strip, .he-sn-item'));
     }
@@ -20414,6 +20452,17 @@ body.he-searching334 .gallery-item-wrapper:not(.he-search-match334){display:none
 .he-game-row-btn:active{transform:scale(.98)}
 .he-game-row-btn{font-size:clamp(9px,2.6vw,13px)}.he-game-row-btn .he-switch-main-row{font-size:inherit}@media(min-width:990px){.he-game-row-btn{font-size:14px}}
 .he-game-logo330{width:18px;height:18px;flex-shrink:0}
+.he-run-logo-btn335{width:30px;height:30px;object-fit:contain;flex-shrink:0;pointer-events:none;filter:drop-shadow(0 3px 8px rgba(0,0,0,.4))}
+/* v3.35 app-only: no Share in three-dot menu; notification row only in app (browser unchanged) */
+html.he-in-app335 .menu-h-btn.share-btn{display:none!important}
+#heAppNotifyRow335{display:none}
+html.he-in-app335 #heAppNotifyRow335{display:flex}
+.he-app-notify-badge335{background:#dc2626;color:#fff;border-radius:999px;min-width:20px;height:20px;display:none;align-items:center;justify-content:center;font-size:11px;font-weight:800;padding:0 6px}
+.he-app-footer335{display:flex;flex-direction:column;gap:8px;align-items:center;width:100%}
+.he-app-footer335 a{color:inherit;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.he-app-games335{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.he-app-game-btn335{border:1px solid rgba(255,255,255,.35);background:linear-gradient(135deg,rgba(20,184,166,.35),rgba(124,58,237,.4));color:inherit;border-radius:999px;padding:7px 16px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.he-app-game-btn335 img{width:22px;height:22px;object-fit:contain}
 @media(max-width:600px){#homeDualSwitchWrap .he-dual-switch-half{padding:13px 4px}.he-game-row-btn{padding:4px 6px}}
 </style>
 <div id="heGameAd328" role="dialog" aria-label="Run">
@@ -20598,6 +20647,157 @@ try {
       if (tries > 20) clearInterval(iv);
     }, 500);
   } catch (e) {}
+})();
+</script>
+<script>
+/* ===== v3.35 website-side app behaviour (app UA only; browser unchanged) =====
+   - No Share in the three-dot menu, no "Thank You For Visiting" in the app:
+     instead the website link + games list (latest games auto-added in order).
+   - Happy New Year greeting once per day per device in the app; browser
+     keeps showing it on every refresh as before.
+   - Notification tab hooks for the app bridge (open / unread / version). */
+(function () {
+  var inApp = /HoneyEntertainmentApp/.test(navigator.userAgent) || !!window.HoneyApp;
+  function bn() { try { return typeof currentLang !== "undefined" && currentLang === "BN"; } catch (e) { return false; } }
+  function bridge() { return window.HoneyApp || null; }
+  function appVersion335() {
+    try { var b = bridge(); if (b && b.appVersion) return String(b.appVersion()); } catch (e) {}
+    var m = /HoneyEntertainmentApp\/([0-9.]+)/.exec(navigator.userAgent || "");
+    return m ? m[1] : "";
+  }
+  window.heAppOpenNotifications335 = function () {
+    try { var b = bridge(); if (b && b.openNotifications) { b.openNotifications(); return; } } catch (e) {}
+  };
+  function refreshNotify335() {
+    var badge = document.getElementById("heAppNotifyBadge335");
+    var ver = document.getElementById("heAppVersion335");
+    var txt = document.getElementById("heAppNotifyText335");
+    if (txt) txt.textContent = bn() ? "নোটিফিকেশন" : "Notifications";
+    if (ver) { var v = appVersion335(); ver.textContent = v ? ("v" + v) : ""; }
+    if (badge) {
+      var n = 0;
+      try { var b = bridge(); if (b && b.unreadNotifications) n = Number(b.unreadNotifications()) || 0; } catch (e) {}
+      badge.textContent = n > 99 ? "99+" : String(n);
+      badge.style.display = n > 0 ? "inline-flex" : "none";
+    }
+  }
+  window.heAppNotify335 = {
+    open: window.heAppOpenNotifications335,
+    unread: function () { try { var b = bridge(); return b && b.unreadNotifications ? Number(b.unreadNotifications()) || 0 : 0; } catch (e) { return 0; } },
+    version: appVersion335,
+    refresh: refreshNotify335
+  };
+  if (!inApp) return;
+  document.documentElement.classList.add("he-in-app335");
+
+  /* Games registry: built-in games first, then customTitles.gamesList in the
+     order they were added (a new game appended there auto-appears last). */
+  function games335() {
+    var list = [{ id: "run", nameEn: "Run Play", nameBn: "Run খেলুন", action: "run" }];
+    try {
+      var ct = (typeof heLiveConfig !== "undefined" && heLiveConfig && heLiveConfig.customTitles) || {};
+      if (ct.gameEnabled === false) list = [];
+      if (Array.isArray(ct.gamesList)) {
+        ct.gamesList.forEach(function (g) {
+          if (!g || typeof g !== "object") return;
+          var id = String(g.id || g.nameEn || g.name || "").trim();
+          if (!id || list.some(function (x) { return x.id === id; })) return;
+          list.push({ id: id, nameEn: g.nameEn || g.name || id, nameBn: g.nameBn || g.nameEn || g.name || id,
+                      action: g.action || g.url || "", logo: g.logo || "" });
+        });
+      }
+    } catch (e) {}
+    return list;
+  }
+  var lastSig335 = "";
+  function renderAppFooter335() {
+    var games = games335();
+    var sig = JSON.stringify(games) + "|" + (bn() ? "BN" : "EN");
+    if (sig === lastSig335) return;
+    lastSig335 = sig;
+    var logoBtn = document.querySelector(".he-run-logo-btn335");
+    var logoSrc = logoBtn ? logoBtn.src : "";
+    var html = '<div class="he-app-footer335">'
+      + '<a href="https://sks-he.github.io/Honey-Entertainment/" target="_blank" rel="noopener">'
+      + (bn() ? "ওয়েবসাইট: " : "Website: ") + "sks-he.github.io/Honey-Entertainment</a>"
+      + '<div class="he-app-games335">'
+      + games.map(function (g) {
+          var label = bn() ? g.nameBn : g.nameEn;
+          var img = (g.logo || (g.id === "run" ? logoSrc : ""));
+          return '<button type="button" class="he-app-game-btn335" data-he-game335="' + String(g.id).replace(/"/g, "&quot;") + '">'
+            + (img ? '<img src="' + String(img).replace(/"/g, "&quot;") + '" alt="">' : "")
+            + String(label).replace(/</g, "&lt;") + "</button>";
+        }).join("")
+      + "</div></div>";
+    document.querySelectorAll(".thank-you-bar").forEach(function (bar) {
+      bar.innerHTML = html;
+      bar.querySelectorAll("[data-he-game335]").forEach(function (btn) {
+        btn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          var g = games.filter(function (x) { return x.id === btn.getAttribute("data-he-game335"); })[0];
+          if (!g) return;
+          if (g.action === "run" || g.id === "run") { if (window.heOpenGame328) window.heOpenGame328(); }
+          else if (/^https?:\/\//.test(g.action)) window.open(g.action, "_blank");
+        });
+      });
+    });
+  }
+  function initApp335() {
+    renderAppFooter335();
+    refreshNotify335();
+    /* cloud config may land after first paint: re-check the games list */
+    setInterval(function () { renderAppFooter335(); refreshNotify335(); }, 4000);
+    if (typeof window.toggleLang === "function" && !window.toggleLang._he335) {
+      var orig = window.toggleLang;
+      window.toggleLang = function () { orig.apply(this, arguments); lastSig335 = ""; renderAppFooter335(); refreshNotify335(); };
+      window.toggleLang._he335 = true;
+    }
+    /* notification action deep links: ?he_action=game|notifications|update */
+    try {
+      var q = new URLSearchParams(location.search);
+      var act = q.get("he_action") || (q.get("he_type") === "game" ? "game" : "");
+      if (act === "game") setTimeout(function () { if (window.heOpenGame328) window.heOpenGame328(); }, 900);
+      else if (act === "notifications" || act === "update") setTimeout(window.heAppOpenNotifications335, 900);
+    } catch (e) {}
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initApp335);
+  else initApp335();
+
+  /* Happy New Year greeting: once per day per device in the app */
+  function greetShownToday335() {
+    try { var b = bridge(); if (b && b.greetingShownToday) return !!b.greetingShownToday(); } catch (e) {}
+    try {
+      var d = new Date(), key = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+      return localStorage.getItem("he_ny_greet_day335") === key;
+    } catch (e) { return false; }
+  }
+  function markGreetShown335() {
+    try { var b = bridge(); if (b && b.markGreetingShown) b.markGreetingShown(); } catch (e) {}
+    try {
+      var d = new Date(), key = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+      localStorage.setItem("he_ny_greet_day335", key);
+    } catch (e) {}
+  }
+  var greetSuppress335 = greetShownToday335(); /* already shown today: never again today */
+  var greetArmAt335 = 0;
+  function gateGreeting335() {
+    var msg = document.getElementById("heNyFxMsg");
+    if (!msg || !msg.classList.contains("is-on")) return;
+    if (greetSuppress335 || (greetArmAt335 && Date.now() > greetArmAt335)) {
+      greetSuppress335 = true;
+      msg.classList.remove("is-on");
+      msg.style.display = "none";
+      return;
+    }
+    if (!greetArmAt335) { /* first showing today: let it play, mark the day */
+      markGreetShown335();
+      greetArmAt335 = Date.now() + 16000;
+    }
+  }
+  if (window.MutationObserver) {
+    new MutationObserver(gateGreeting335).observe(document.documentElement,
+      { subtree: true, attributes: true, attributeFilter: ["class"] });
+  }
 })();
 </script>
 </body>
