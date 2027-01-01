@@ -1,4 +1,6 @@
-/* Run v3.32 performance-only (visuals/features unchanged). v3.31 base: — স্যারের game file integrated, lazy-loaded.
+/* Run v3.33: instant swipe (starts on finger move, fixed-duration lane/lean/camera), dizzy stars on hit
+   and on swipe past the last lane, all outfits body-fitted (sleeves follow arms, headwear seated).
+   v3.32 performance optimizations kept. v3.31 base: — স্যারের game file integrated, lazy-loaded.
    Fixes: sound grading, high config/smooth, realistic animation, outfit look, coin site-logo both sides,
    EN/BN, best score per device, fullscreen/ESC/back, manual laptop-only. Avatar Honey unchanged, no honey theme. */
 (function(){
@@ -712,7 +714,9 @@ return lp;}
       // 11 TAILORED OUTFITS + AUTO WINTER/SPACE GEAR
       // ============================================================
       function makeFabric(c1,c2){return makeTex(256,256,ctx=>{const g=ctx.createLinearGradient(0,0,256,256);g.addColorStop(0,c1);g.addColorStop(0.5,c2);g.addColorStop(1,c1);ctx.fillStyle=g;ctx.fillRect(0,0,256,256);});}
-      const coatProf = [new THREE.Vector2(0.82,0.18),new THREE.Vector2(1.08,0.4),new THREE.Vector2(1.16,0.78),new THREE.Vector2(1.12,1.24),new THREE.Vector2(0.99,1.6),new THREE.Vector2(0.82,1.82)];
+      // v3.33 fit audit vs torso lathe (x*1.04, z*0.74, outline +3.2%): every coat radius now clears
+      // the torso outline at its height, so jackets/hoodie/vest sit ON the body, never sunk into it.
+      const coatProf = [new THREE.Vector2(0.90,0.14),new THREE.Vector2(1.14,0.38),new THREE.Vector2(1.22,0.78),new THREE.Vector2(1.18,1.24),new THREE.Vector2(1.08,1.60),new THREE.Vector2(0.96,1.86),new THREE.Vector2(0.84,2.02)];
       const OUTFITS = [
         { id:'classic', name:'Classic', tag:'Default', grad:'linear-gradient(135deg,#c41c24,#7f1d1d)', icon:'<circle cx="12" cy="12" r="7" stroke="#fde047" stroke-width="2" fill="none"/>' },
         { id:'royal_jacket', name:'Royal Jacket', tag:'Fitted', grad:'linear-gradient(135deg,#312e81,#0f766e)', icon:'<path d="M12 3l6 4v11l-6 3-6-3V7l6-4z" stroke="#e0f2fe" stroke-width="2" fill="none"/>' },
@@ -727,18 +731,129 @@ return lp;}
         { id:'space_helmet', name:'Space Visor', tag:'Solar Auto', grad:'linear-gradient(135deg,#0f172a,#38bdf8)', icon:'<circle cx="12" cy="12" r="8" stroke="#bae6fd" stroke-width="2" fill="none"/>' }
       ];
       const outfitMeshes = {};
-      const rG=new THREE.Group(),rg=new THREE.LatheGeometry(coatProf,34,Math.PI*0.28,Math.PI*1.44);rg.scale(1.045,1,0.76);rg.rotateY(Math.PI);rG.add(new THREE.Mesh(rg,new THREE.MeshStandardMaterial({map:makeFabric('#1e1b4b','#312e81'),roughness:0.42,metalness:0.25,side:THREE.DoubleSide})));bodyGroup.add(rG);outfitMeshes.royal_jacket=rG;
-      const cG=new THREE.Group();cG.position.set(0,1.98,-0.62);const cg=new THREE.PlaneGeometry(1.85,2.35,8,10);cG.add(new THREE.Mesh(cg,new THREE.MeshStandardMaterial({map:makeFabric('#9f1239','#be123c'),side:THREE.DoubleSide})));bodyGroup.add(cG);outfitMeshes.super_cape=cG;
-      const sfG=new THREE.Group();const sc=new THREE.Mesh(new THREE.TorusGeometry(0.76,0.14,10,28),new THREE.MeshStandardMaterial({color:0x22d3ee,roughness:0.6}));sc.rotation.x=Math.PI/2+0.06;sc.scale.set(1.12,1,0.92);sc.position.set(0,1.95,0.06);sfG.add(sc);bodyGroup.add(sfG);outfitMeshes.sky_scarf=sfG;
-      const hG=new THREE.Group(),hg2=new THREE.LatheGeometry(coatProf,34,Math.PI*0.26,Math.PI*1.48);hg2.scale(1.045,1,0.76);hg2.rotateY(Math.PI);hG.add(new THREE.Mesh(hg2,new THREE.MeshStandardMaterial({map:makeFabric('#0f766e','#14b8a6'),side:THREE.DoubleSide})));bodyGroup.add(hG);outfitMeshes.star_hoodie=hG;
-      const cyG=new THREE.Group(),cyg=new THREE.LatheGeometry(coatProf,34,Math.PI*0.3,Math.PI*1.4);cyg.scale(1.05,0.98,0.77);cyg.rotateY(Math.PI);cyG.add(new THREE.Mesh(cyg,new THREE.MeshStandardMaterial({map:makeFabric('#0f172a','#1e293b'),metalness:0.65,side:THREE.DoubleSide})));bodyGroup.add(cyG);outfitMeshes.cyber_vest=cyG;
-      const pG=new THREE.Group();pG.position.set(0.08,1.04,0.02);pG.rotation.z=-0.16;const pc=new THREE.Mesh(new THREE.ConeGeometry(0.56,1.28,22,4,true),new THREE.MeshStandardMaterial({map:makeFabric('#0891b2','#a855f7'),side:THREE.DoubleSide}));pc.position.y=0.6;pG.add(pc);headGroup.add(pG);outfitMeshes.party_hat=pG;
-      const glG=new THREE.Group();glG.position.set(0,0.26,0.98);function sl(xo){const m=new THREE.Mesh(new THREE.TorusGeometry(0.28,0.05,8,16),new THREE.MeshBasicMaterial({color:0x38bdf8}));m.position.x=xo;return m;}glG.add(sl(-0.36),sl(0.36));headGroup.add(glG);outfitMeshes.star_glasses=glG;
-      const crG=new THREE.Group();crG.position.set(0,0.98,0.02);crG.add(new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.56,0.32,20,1,true),new THREE.MeshStandardMaterial({color:0x38bdf8,metalness:0.85,side:THREE.DoubleSide})));headGroup.add(crG);outfitMeshes.prince_crown=crG;
-      const wG=new THREE.Group();wG.position.set(0,0.92,-0.02);const wm=new THREE.MeshStandardMaterial({map:makeFabric('#312e81','#4338ca'),side:THREE.DoubleSide});const wb=new THREE.Mesh(new THREE.RingGeometry(0.6,1.48,28),wm);wb.rotation.x=-Math.PI/2;wG.add(wb);const wc=new THREE.Mesh(new THREE.ConeGeometry(0.68,1.65,20),wm);wc.position.set(0.08,0.78,-0.06);wc.rotation.z=-0.18;wG.add(wc);headGroup.add(wG);outfitMeshes.wizard_hat=wG;
-      const spG=new THREE.Group();const dm=new THREE.Mesh(new THREE.SphereGeometry(1.42,24,18),new THREE.MeshStandardMaterial({color:0xbae6fd,transparent:true,opacity:0.24,roughness:0.06,metalness:0.6,side:THREE.DoubleSide,depthWrite:false}));dm.scale.set(1.06,0.88,0.92);spG.add(dm);headGroup.add(spG);outfitMeshes.space_helmet=spG;
+      // v3.33: sleeves/caps are parented to the arm pivots themselves, so they follow the arms in
+      // idle, dress-room rotate, run, jump, duck and lean. Torso/head pieces stay on bodyGroup/headGroup.
+      const heSleeveSets={};
+      function heAddSleeves(id,mat,full){
+        const set=[];
+        [leftArm,rightArm].forEach(arm=>{
+          const cap=new THREE.Mesh(new THREE.SphereGeometry(0.28,14,12),mat);
+          cap.scale.set(1,0.92,1); cap.position.y=-0.04; arm.shoulderPivot.add(cap); set.push(cap);
+          if(full){
+            const up=new THREE.Mesh(new THREE.CylinderGeometry(0.265,0.23,0.80,14),mat);
+            up.position.y=-0.36; arm.shoulderPivot.add(up); set.push(up);
+            const fo=new THREE.Mesh(new THREE.CylinderGeometry(0.225,0.20,0.52,14),mat);
+            fo.position.y=-0.24; arm.elbowPivot.add(fo); set.push(fo);
+            const cuff=new THREE.Mesh(new THREE.TorusGeometry(0.205,0.045,8,18),mat);
+            cuff.rotation.x=Math.PI/2; cuff.position.y=-0.48; arm.elbowPivot.add(cuff); set.push(cuff);
+          }
+        });
+        set.forEach(m=>m.visible=false); heSleeveSets[id]=set;
+      }
+      function heBarBetween(a,b,r,mat){
+        const dir=new THREE.Vector3().subVectors(b,a), len=dir.length();
+        const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,8),mat);
+        m.position.copy(a).addScaledVector(dir,0.5);
+        m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
+        return m;
+      }
+      const royalMat=new THREE.MeshStandardMaterial({map:makeFabric('#1e1b4b','#312e81'),roughness:0.42,metalness:0.25,side:THREE.DoubleSide});
+      const rG=new THREE.Group(),rg=new THREE.LatheGeometry(coatProf,34,Math.PI*0.28,Math.PI*1.44);rg.scale(1.045,1,0.76);rg.rotateY(Math.PI);rG.add(new THREE.Mesh(rg,royalMat));
+      const rCollar=new THREE.Mesh(new THREE.TorusGeometry(0.78,0.10,10,30),royalMat);rCollar.rotation.x=Math.PI/2+0.05;rCollar.scale.set(1.08,0.82,1);rCollar.position.set(0,2.0,0.02);rG.add(rCollar);
+      bodyGroup.add(rG);outfitMeshes.royal_jacket=rG;heAddSleeves('royal_jacket',royalMat,true);
+      // Cape: curved drape (wraps the back, flares at the hem) + shoulder pads + neck clasp ring,
+      // replacing the old flat plane that cut through the torso and head.
+      const capeMat=new THREE.MeshStandardMaterial({map:makeFabric('#9f1239','#be123c'),side:THREE.DoubleSide});
+      const cG=new THREE.Group();cG.position.set(0,2.04,-0.58);
+      const cg=new THREE.PlaneGeometry(1.9,2.15,10,12);cg.translate(0,-1.075,0);
+      const cgp=cg.attributes.position;
+      for(let i=0;i<cgp.count;i++){const cx=cgp.getX(i),cy=cgp.getY(i),ct=-cy/2.15;
+        cgp.setX(i,cx*(1+0.12*ct));
+        cgp.setZ(i,-0.30*(1-Math.pow(cx/0.95,2))-0.42*ct*ct);}
+      cg.computeVertexNormals();cG.add(new THREE.Mesh(cg,capeMat));
+      [-1,1].forEach(sd=>{const pad=new THREE.Mesh(new THREE.SphereGeometry(0.30,14,12),capeMat);
+        pad.scale.set(1.15,0.62,1.05);pad.position.set(sd*0.88,-0.06,0.30);cG.add(pad);});
+      const clasp=new THREE.Mesh(new THREE.TorusGeometry(0.80,0.035,8,30),new THREE.MeshBasicMaterial({color:0xf5c451}));
+      clasp.rotation.x=Math.PI/2+0.05;clasp.scale.set(1.08,0.82,1);clasp.position.set(0,-0.06,0.60);cG.add(clasp);
+      bodyGroup.add(cG);outfitMeshes.super_cape=cG;
+      // Scarf: ring hugs the neck (was floating in front), tail lies on the chest.
+      const scarfMat=new THREE.MeshStandardMaterial({color:0x22d3ee,roughness:0.6});
+      const sfG=new THREE.Group();const sc=new THREE.Mesh(new THREE.TorusGeometry(0.74,0.15,10,28),scarfMat);sc.rotation.x=Math.PI/2+0.06;sc.scale.set(1.08,0.84,1);sc.position.set(0,2.0,0.04);sfG.add(sc);
+      const scTail=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.95,0.13),scarfMat);scTail.position.set(0.34,1.48,0.74);scTail.rotation.set(-0.08,0,0.06);sfG.add(scTail);
+      for(let i=0;i<3;i++){const fr=new THREE.Mesh(new THREE.BoxGeometry(0.09,0.16,0.05),scarfMat);fr.position.set(0.22+i*0.13,0.95,0.78);sfG.add(fr);}
+      bodyGroup.add(sfG);outfitMeshes.sky_scarf=sfG;
+      const hoodieMat=new THREE.MeshStandardMaterial({map:makeFabric('#0f766e','#14b8a6'),side:THREE.DoubleSide});
+      const hG=new THREE.Group(),hg2=new THREE.LatheGeometry(coatProf,34,Math.PI*0.26,Math.PI*1.48);hg2.scale(1.045,1,0.76);hg2.rotateY(Math.PI);hG.add(new THREE.Mesh(hg2,hoodieMat));
+      const hood=new THREE.Mesh(new THREE.SphereGeometry(0.62,18,14),hoodieMat);hood.scale.set(1.15,0.75,0.62);hood.position.set(0,2.02,-0.52);hG.add(hood);
+      const hoodRim=new THREE.Mesh(new THREE.TorusGeometry(0.55,0.11,10,26),hoodieMat);hoodRim.rotation.x=Math.PI/2+0.35;hoodRim.scale.set(1.12,0.85,1);hoodRim.position.set(0,2.08,-0.34);hG.add(hoodRim);
+      const pocket=new THREE.Mesh(new THREE.BoxGeometry(0.85,0.42,0.12),hoodieMat);pocket.position.set(0,0.62,0.88);pocket.rotation.x=-0.10;hG.add(pocket);
+      bodyGroup.add(hG);outfitMeshes.star_hoodie=hG;heAddSleeves('star_hoodie',hoodieMat,true);
+      const vestMat=new THREE.MeshStandardMaterial({map:makeFabric('#0f172a','#1e293b'),metalness:0.65,side:THREE.DoubleSide});
+      const cyG=new THREE.Group(),cyg=new THREE.LatheGeometry(coatProf,34,Math.PI*0.3,Math.PI*1.4);cyg.scale(1.05,0.96,0.77);cyg.rotateY(Math.PI);cyG.add(new THREE.Mesh(cyg,vestMat));
+      bodyGroup.add(cyG);outfitMeshes.cyber_vest=cyG;heAddSleeves('cyber_vest',vestMat,false);
+      // Party hat: base seated into the head top (was floating above it) + brim ring + pom.
+      const pG=new THREE.Group();pG.position.set(0.08,0.74,0.02);pG.rotation.z=-0.16;
+      const pc=new THREE.Mesh(new THREE.ConeGeometry(0.56,1.28,22,4,true),new THREE.MeshStandardMaterial({map:makeFabric('#0891b2','#a855f7'),side:THREE.DoubleSide}));pc.position.y=0.6;pG.add(pc);
+      const pBrim=new THREE.Mesh(new THREE.TorusGeometry(0.54,0.055,8,24),new THREE.MeshStandardMaterial({color:0xf0abfc,roughness:0.5}));pBrim.rotation.x=Math.PI/2;pBrim.position.y=0.02;pG.add(pBrim);
+      const pom=new THREE.Mesh(new THREE.SphereGeometry(0.13,12,10),new THREE.MeshStandardMaterial({color:0xfde047,roughness:0.6}));pom.position.y=1.28;pG.add(pom);
+      headGroup.add(pG);outfitMeshes.party_hat=pG;
+      // Glasses: lenses on the face (was floating 0.12 in front) + bridge + temples to the ears.
+      const glG=new THREE.Group();glG.position.set(0,0.26,0.90);
+      const glMat=new THREE.MeshBasicMaterial({color:0x38bdf8});
+      function sl(xo){const m=new THREE.Mesh(new THREE.TorusGeometry(0.28,0.05,8,16),glMat);m.position.x=xo;return m;}
+      glG.add(sl(-0.36),sl(0.36));
+      const bridge=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.22,8),glMat);bridge.rotation.z=Math.PI/2;bridge.position.y=0.04;glG.add(bridge);
+      [-1,1].forEach(sd=>glG.add(heBarBetween(new THREE.Vector3(sd*0.62,0.06,0),new THREE.Vector3(sd*1.16,0.10,-0.82),0.035,glMat)));
+      headGroup.add(glG);outfitMeshes.star_glasses=glG;
+      // Crown: lowered and widened so the band sits on the head, points + gems on the rim.
+      const crG=new THREE.Group();crG.position.set(0,0.86,0.02);
+      const crMat=new THREE.MeshStandardMaterial({color:0x38bdf8,metalness:0.85,side:THREE.DoubleSide});
+      crG.add(new THREE.Mesh(new THREE.CylinderGeometry(0.66,0.60,0.34,20,1,true),crMat));
+      const crBand=new THREE.Mesh(new THREE.TorusGeometry(0.61,0.05,8,26),new THREE.MeshBasicMaterial({color:0xf5c451}));crBand.rotation.x=Math.PI/2;crBand.position.y=-0.16;crG.add(crBand);
+      for(let i=0;i<8;i++){const a=i/8*Math.PI*2;const pt=new THREE.Mesh(new THREE.ConeGeometry(0.13,0.30,8),crMat);
+        pt.position.set(Math.sin(a)*0.62,0.30,Math.cos(a)*0.62);crG.add(pt);
+        const gem=new THREE.Mesh(new THREE.SphereGeometry(0.055,10,8),new THREE.MeshBasicMaterial({color:i%2?0xfb7185:0xfde047}));
+        gem.position.set(Math.sin(a)*0.65,0.02,Math.cos(a)*0.65);crG.add(gem);}
+      headGroup.add(crG);outfitMeshes.prince_crown=crG;
+      // Wizard hat: lowered, brim inner edge overlaps the head (no floating gap), band on the cone.
+      const wG=new THREE.Group();wG.position.set(0,0.80,-0.02);const wm=new THREE.MeshStandardMaterial({map:makeFabric('#312e81','#4338ca'),side:THREE.DoubleSide});
+      const wb=new THREE.Mesh(new THREE.RingGeometry(0.45,1.42,28),wm);wb.rotation.x=-Math.PI/2;wb.rotation.z=0.04;wG.add(wb);
+      const wc=new THREE.Mesh(new THREE.ConeGeometry(0.68,1.65,20),wm);wc.position.set(0.08,0.80,-0.06);wc.rotation.z=-0.18;wG.add(wc);
+      const wBand=new THREE.Mesh(new THREE.TorusGeometry(0.64,0.06,8,26),new THREE.MeshBasicMaterial({color:0xf5c451}));wBand.rotation.x=Math.PI/2;wBand.position.set(0.03,0.05,-0.03);wG.add(wBand);
+      headGroup.add(wG);outfitMeshes.wizard_hat=wG;
+      // Space visor: bubble brought in to the head + neck ring seated on the collar + side pods.
+      const spG=new THREE.Group();const dm=new THREE.Mesh(new THREE.SphereGeometry(1.30,24,18),new THREE.MeshStandardMaterial({color:0xbae6fd,transparent:true,opacity:0.24,roughness:0.06,metalness:0.6,side:THREE.DoubleSide,depthWrite:false}));dm.scale.set(1.08,0.92,0.94);spG.add(dm);
+      const neckRing=new THREE.Mesh(new THREE.TorusGeometry(0.78,0.09,10,28),new THREE.MeshStandardMaterial({color:0xe2e8f0,metalness:0.7,roughness:0.3}));neckRing.rotation.x=Math.PI/2;neckRing.scale.set(1.08,0.86,1);neckRing.position.y=-0.92;spG.add(neckRing);
+      [-1,1].forEach(sd=>{const pod=new THREE.Mesh(new THREE.SphereGeometry(0.20,12,10),neckRing.material);pod.position.set(sd*1.34,-0.55,0);spG.add(pod);});
+      headGroup.add(spG);outfitMeshes.space_helmet=spG;
+      // v3.33 dizzy stars: self-built 3D stars circling above the head (hit / swipe past last lane).
+      const heDizzy=new THREE.Group();heDizzy.visible=false;scene.add(heDizzy);
+      const heStarShape=new THREE.Shape();
+      for(let i=0;i<10;i++){const a=i/10*Math.PI*2-Math.PI/2,r=i%2?0.075:0.17;
+        const px=Math.cos(a)*r,py=Math.sin(a)*r;if(i===0)heStarShape.moveTo(px,py);else heStarShape.lineTo(px,py);}
+      heStarShape.closePath();
+      const heStarGeo=new THREE.ExtrudeGeometry(heStarShape,{depth:0.05,bevelEnabled:true,bevelThickness:0.015,bevelSize:0.015,bevelSegments:1});heStarGeo.center();
+      const heStarMat=new THREE.MeshBasicMaterial({color:0xfde047});
+      const heDizzyStars=[];
+      for(let i=0;i<5;i++){const st=new THREE.Mesh(heStarGeo,heStarMat);heDizzy.add(st);heDizzyStars.push(st);}
+      let heDizzyTimer=0,heDizzyDur=1;
+      function heShowDizzy(dur){heDizzyTimer=dur;heDizzyDur=dur;heDizzy.visible=true;}
+      function heHideDizzy(){heDizzyTimer=0;heDizzy.visible=false;}
+      function heUpdateDizzy(dt,elapsed){
+        if(heDizzyTimer<=0){if(heDizzy.visible)heDizzy.visible=false;return;}
+        if(gameState==='paused')return;
+        heDizzyTimer-=dt;
+        if(heDizzyTimer<=0||(gameState!=='playing'&&gameState!=='gameover')){heHideDizzy();return;}
+        const fade=Math.min(1,heDizzyTimer/0.25,(heDizzyDur-heDizzyTimer)/0.08+0.25);
+        heDizzy.position.set(playerX,playerY+(duckTimer>0?1.98:3.10)+Math.sin(elapsed*7)*0.05,0);
+        heDizzy.rotation.y=elapsed*6.5;
+        for(let i=0;i<heDizzyStars.length;i++){const a=i/heDizzyStars.length*Math.PI*2,st=heDizzyStars[i];
+          st.position.set(Math.cos(a)*0.55,Math.sin(elapsed*9+i*1.7)*0.07,Math.sin(a)*0.55);
+          st.rotation.set(0,-a,elapsed*4+i);
+          const sc2=fade*(0.9+0.25*Math.sin(elapsed*10+i*2.1));st.scale.setScalar(Math.max(0.01,sc2));}
+      }
 
-      function applyOutfitVisuals(id){Object.keys(outfitMeshes).forEach(k=>outfitMeshes[k].visible=(k===id));}
+      function applyOutfitVisuals(id){Object.keys(outfitMeshes).forEach(k=>outfitMeshes[k].visible=(k===id));Object.keys(heSleeveSets).forEach(k=>heSleeveSets[k].forEach(m=>m.visible=(k===id)));}
       function applyOutfit(id){saveData.outfit=id;persistSave();applyOutfitVisuals(id);document.querySelectorAll('#dress-tray .tray-card').forEach(c=>{c.classList.toggle('active',c.dataset.outfit===id);c.querySelector('.tray-tag').textContent=c.dataset.outfit===id?tr('Equipped'):tr(c.dataset.tag);});}
       applyOutfit(saveData.outfit||'classic');
 
@@ -887,8 +1002,9 @@ return lp;}
       function spawnBurst(x,y,z,c,n=10){n=Math.max(3,Math.round(n*(heQuality>=2?0.4:heQuality===1?0.7:1)));for(let i=0;i<n;i++){let m=particlePool.pop();if(!m)m=new THREE.Mesh(ptGeo,new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:1}));m.material.color.setHex(c);m.material.opacity=1;m.position.set(x,y,z);const a=Math.random()*Math.PI*2,sp=2.4+Math.random()*5;m.userData.vx=Math.cos(a)*sp;m.userData.vy=2+Math.random()*4.4;m.userData.vz=(Math.random()-0.5)*4;m.userData.life=0.55+Math.random()*0.25;m.userData.maxLife=0.72;scene.add(m);particles.push(m);}}
 
       // State
-      let gameState='home', laneIdx=1, targetX=0, playerX=0, playerY=0, playerVy=0, isGrounded=true, jumpCount=0, duckTimer=0, stumbleTimer=0, invulnTimer=0, shakeAmt=0;
+      let gameState='home', laneIdx=1, targetX=0, playerX=0, heLaneFromX=0, heLaneT=1, playerY=0, playerVy=0, isGrounded=true, jumpCount=0, duckTimer=0, stumbleTimer=0, invulnTimer=0, shakeAmt=0;
       let coins=0, distance=0, level=1, lives=3, combo=0, comboTimer=0, spawnTimer=0.65, nextLevelDist=250;
+      const HE_LANE_DUR=0.18, HE_SWIPE_PX=14; // v3.33: fixed lane-change duration; swipe fires after 14px of finger travel
       let lastBlink=-1, currentFace='happy', dressTheta=0.25, dressAutoSpin=true, isDragging=false, dragLastX=0;
       const activePU={skate:0,rocket:0,shield:0,magnet:0,double:0,slow:0};
       const PU_KEYS=['skate','rocket','shield','magnet','double','slow']; let hudTimer=0;
@@ -919,18 +1035,18 @@ return lp;}
 
       function setScreen(n){['home','hud','countdown','dress','world','pause','gameover'].forEach(id=>document.getElementById(`screen-${id}`).classList.toggle('hidden',id!==n));}
       function showHudOverlay(ov){document.getElementById('screen-home').classList.add('hidden');document.getElementById('screen-dress').classList.add('hidden');document.getElementById('screen-world').classList.add('hidden');document.getElementById('screen-hud').classList.remove('hidden');['countdown','pause','gameover'].forEach(id=>document.getElementById(`screen-${id}`).classList.toggle('hidden',id!==ov));}
-      function resetRun(){clearEntities();laneIdx=1;targetX=0;playerX=0;playerY=0;playerVy=0;isGrounded=true;jumpCount=0;duckTimer=0;stumbleTimer=0;invulnTimer=0;shakeAmt=0;coins=0;distance=0;level=1;nextLevelDist=250;lives=3;combo=0;comboTimer=0;spawnTimer=0.6;seasonalIdx=0;applyEnvironment(saveData.worldMode==='seasonal'?SEASONAL_ORDER[0]:saveData.worldMode,false);currentFace='happy';renderFaceTexture('happy',0);Object.keys(activePU).forEach(k=>activePU[k]=0);skateGroup.visible=false;rocketGroup.visible=false;shieldAura.visible=false;avatarRoot.position.set(0,0,0);avatarRoot.rotation.set(0,Math.PI,0);updateHUD();}
+      function resetRun(){clearEntities();laneIdx=1;targetX=0;playerX=0;heLaneFromX=0;heLaneT=1;heHideDizzy();playerY=0;playerVy=0;isGrounded=true;jumpCount=0;duckTimer=0;stumbleTimer=0;invulnTimer=0;shakeAmt=0;coins=0;distance=0;level=1;nextLevelDist=250;lives=3;combo=0;comboTimer=0;spawnTimer=0.6;seasonalIdx=0;applyEnvironment(saveData.worldMode==='seasonal'?SEASONAL_ORDER[0]:saveData.worldMode,false);currentFace='happy';renderFaceTexture('happy',0);Object.keys(activePU).forEach(k=>activePU[k]=0);skateGroup.visible=false;rocketGroup.visible=false;shieldAura.visible=false;avatarRoot.position.set(0,0,0);avatarRoot.rotation.set(0,Math.PI,0);updateHUD();}
       let cdTimer=null;
       function startCountdown(done){clearInterval(cdTimer);let c=3;const el=document.getElementById('countdown-num');showHudOverlay('countdown');gameState='countdown';el.textContent=c;AudioEngine.playCountdown(false);cdTimer=setInterval(()=>{c--;if(c>0){el.textContent=c;el.style.animation='none';void el.offsetWidth;el.style.animation='pulsePop 0.65s';AudioEngine.playCountdown(false);}else if(c===0){el.textContent=tr('GO!');AudioEngine.playCountdown(true);}else{clearInterval(cdTimer);document.getElementById('screen-countdown').classList.add('hidden');done();}},680);}
       function startGame(){try{if(window.heLogGamePlay)window.heLogGamePlay(0,0,'start');}catch(e){}AudioEngine.unlock();AudioEngine.playButton();resetRun();if(isTouchDevice)document.getElementById('touch-controls').classList.add('enabled');startCountdown(()=>{gameState='playing';});}
       function pauseGame(){if(gameState!=='playing')return;gameState='paused';showHudOverlay('pause');}
       function resumeGame(){if(gameState!=='paused')return;startCountdown(()=>{gameState='playing';});}
-      function goHome(){clearInterval(cdTimer);clearEntities();gameState='home';avatarRoot.position.set(0,0,0);avatarRoot.rotation.set(0,0,0);skateGroup.visible=false;rocketGroup.visible=false;shieldAura.visible=false;document.getElementById('speed-lines').style.opacity='0';heLastVig='';document.getElementById('touch-controls').classList.remove('enabled');setScreen('home');updateHUD();}
+      function goHome(){clearInterval(cdTimer);clearEntities();heHideDizzy();gameState='home';avatarRoot.position.set(0,0,0);avatarRoot.rotation.set(0,0,0);skateGroup.visible=false;rocketGroup.visible=false;shieldAura.visible=false;document.getElementById('speed-lines').style.opacity='0';heLastVig='';document.getElementById('touch-controls').classList.remove('enabled');setScreen('home');updateHUD();}
       function openDressRoom(){clearInterval(cdTimer);AudioEngine.unlock();gameState='dress';dressTheta=0.28;setScreen('dress');}
       function openWorldRoom(){clearInterval(cdTimer);AudioEngine.unlock();gameState='world';setScreen('world');}
       function triggerGameOver(){gameState='gameover';AudioEngine.playGameOver();document.getElementById('touch-controls').classList.remove('enabled');const score=coins*10+Math.floor(distance);const b=score>(saveData.bestScore||0);if(b)saveData.bestScore=score;if(coins>saveData.bestCoins)saveData.bestCoins=coins;persistSave();try{if(window.heLogGamePlay)window.heLogGamePlay(score,Math.floor(distance),'over');}catch(e){}document.getElementById('go-coins').textContent=coins.toLocaleString();document.getElementById('go-best').textContent=Math.floor(saveData.bestCoins).toLocaleString();document.getElementById('go-level').textContent=level;document.getElementById('go-dist').textContent=`${Math.floor(distance)}m`;document.getElementById('new-best-badge').style.display=b?'':'none';showHudOverlay('gameover');}
 
-      function changeLane(d){if(gameState!=='playing')return;const n=THREE.MathUtils.clamp(laneIdx+d,0,2);if(n!==laneIdx){laneIdx=n;targetX=LANE_X[n];AudioEngine.playLane();}}
+      function changeLane(d){if(gameState!=='playing')return;const n=THREE.MathUtils.clamp(laneIdx+d,0,2);if(n!==laneIdx){laneIdx=n;heLaneFromX=playerX;heLaneT=0;targetX=LANE_X[n];AudioEngine.playLane();}else{heShowDizzy(0.7);}}
       function doJump(){if(gameState!=='playing'||activePU.rocket>0)return;if(isGrounded){playerVy=14;isGrounded=false;jumpCount=1;duckTimer=0;AudioEngine.playJump();}else if(jumpCount<2){playerVy=12.8;jumpCount=2;AudioEngine.playDoubleJump();}}
       function doDuck(){if(gameState!=='playing'||activePU.rocket>0)return;if(!isGrounded)playerVy=Math.min(playerVy,-18.5);duckTimer=0.68;AudioEngine.playDuck();}
 
@@ -945,6 +1061,7 @@ return lp;}
 
       function handleHit(t){
         if(invulnTimer>0||activePU.rocket>0)return;
+        heShowDizzy(0.9);
         if(activePU.skate>0){activePU.skate=0;invulnTimer=1.2;shakeAmt=0.24;AudioEngine.playPain('skate_break');spawnBurst(playerX,playerY+0.4,0,0x38bdf8,18);showPopup('Skate Saved You!','#38bdf8');updateHUD();return;}
         if(activePU.shield>0){activePU.shield=0;invulnTimer=1.1;shakeAmt=0.22;AudioEngine.playShieldBreak();showPopup('Shield Saved!','#2dd4bf');updateHUD();return;}
         lives--;combo=0;stumbleTimer=0.52;invulnTimer=1.55;shakeAmt=0.42;AudioEngine.playPain(t);spawnBurst(playerX,playerY+1.4,0,0xfb7185,16);
@@ -1041,7 +1158,7 @@ return lp;}
           if(vig!==heLastVig){heLastVig=vig;heEl('shield-vignette').style.opacity=activePU.shield>0?'1':'0';heEl('slow-vignette').style.opacity=activePU.slow>0?'1':'0';heEl('speed-lines').style.opacity=activePU.rocket>0?'0.95':'0';}
           if(combo>0){comboTimer-=dt;if(comboTimer<=0)combo=0;}
 
-          playerX+=(targetX-playerX)*Math.min(1,dt*15);
+          if(heLaneT<1){heLaneT=Math.min(1,heLaneT+dt/HE_LANE_DUR);const heE=1-Math.pow(1-heLaneT,3);playerX=heLaneFromX+(targetX-heLaneFromX)*heE;}else playerX=targetX;
           if(activePU.rocket>0){
             playerY += (3.85 - playerY) * Math.min(1, dt*6);
             isGrounded = false;
@@ -1088,10 +1205,11 @@ return lp;}
           hudTimer+=dt; if(hudTimer>=0.12){hudTimer=0;updateHUD();}
         }
 
+        heUpdateDizzy(dt,elapsed);
         let desiredFov=48;
         if(gameState==='home'||gameState==='world'){camera.position.lerp(heCamV.set(Math.sin(elapsed*0.35)*0.6,2.35,7.6),0.06);camera.lookAt(0,1.55,0);}
         else if(gameState==='dress'){camera.position.lerp(heCamV.set(0,1.85,6.1),0.12);camera.lookAt(0,1.48,0);desiredFov=42;}
-        else{desiredFov=activePU.rocket>0?66:48+Math.min(8,(level-1)*1.2);const sx=shakeAmt>0?(Math.random()-0.5)*shakeAmt:0,sy=shakeAmt>0?(Math.random()-0.5)*shakeAmt:0;camera.position.lerp(heCamV.set(playerX*0.55+sx,4.35+playerY*0.65+sy,8.8),0.12);camera.lookAt(playerX*0.32,1.65+playerY*0.55,-10);}
+        else{desiredFov=activePU.rocket>0?66:48+Math.min(8,(level-1)*1.2);const sx=shakeAmt>0?(Math.random()-0.5)*shakeAmt:0,sy=shakeAmt>0?(Math.random()-0.5)*shakeAmt:0;const heCamK=1-Math.exp(-dt*10);camera.position.x=playerX*0.55+sx;camera.position.y+=(4.35+playerY*0.65+sy-camera.position.y)*heCamK;camera.position.z+=(8.8-camera.position.z)*heCamK;camera.lookAt(playerX*0.32,1.65+playerY*0.55,-10);}
         if(Math.abs(camera.fov-desiredFov)>0.1){camera.fov+=(desiredFov-camera.fov)*0.12;camera.updateProjectionMatrix();}
         for(let i=0;i<hePoseParts.length;i++){const o=hePoseParts[i],j=i*9;hePosePrev[j]=o.position.x;hePosePrev[j+1]=o.position.y;hePosePrev[j+2]=o.position.z;hePosePrev[j+3]=o.rotation.x;hePosePrev[j+4]=o.rotation.y;hePosePrev[j+5]=o.rotation.z;hePosePrev[j+6]=o.scale.x;hePosePrev[j+7]=o.scale.y;hePosePrev[j+8]=o.scale.z;}
         animateAvatar(elapsed);
@@ -1116,10 +1234,14 @@ return lp;}
         if(gameState==='playing'){if(k==='a'||k==='arrowleft')changeLane(-1);else if(k==='d'||k==='arrowright')changeLane(1);else if(k==='w'||k==='arrowup'||k===' ')doJump();else if(k==='s'||k==='arrowdown')doDuck();}
       });
 
-      let tx=0,ty=0,tt=0;
-      wrapEl.addEventListener('pointerdown',e=>{AudioEngine.unlock();if(gameState==='dress'){isDragging=true;dragLastX=e.clientX;dressAutoSpin=false;document.getElementById('btn-rot-auto').textContent=tr('Auto Spin: OFF');try{wrapEl.setPointerCapture(e.pointerId);}catch(err){}return;}if(gameState==='playing'){tx=e.clientX;ty=e.clientY;tt=performance.now();}});
-      wrapEl.addEventListener('pointermove',e=>{if(gameState==='dress'&&isDragging){dressTheta+=(e.clientX-dragLastX)*0.015;dragLastX=e.clientX;}});
-      wrapEl.addEventListener('pointerup',e=>{isDragging=false;if(gameState!=='playing')return;const dx=e.clientX-tx,dy=e.clientY-ty;if(performance.now()-tt>450)return;if(Math.abs(dx)<24&&Math.abs(dy)<24)doJump();else if(Math.abs(dx)>Math.abs(dy))changeLane(dx>0?1:-1);else if(dy<0)doJump();else doDuck();});
+      let tx=0,ty=0,tt=0,heSwiped=false,hePointerActive=false;
+      wrapEl.addEventListener('pointerdown',e=>{AudioEngine.unlock();if(gameState==='dress'){isDragging=true;dragLastX=e.clientX;dressAutoSpin=false;document.getElementById('btn-rot-auto').textContent=tr('Auto Spin: OFF');try{wrapEl.setPointerCapture(e.pointerId);}catch(err){}return;}if(gameState==='playing'){tx=e.clientX;ty=e.clientY;tt=performance.now();heSwiped=false;hePointerActive=true;try{wrapEl.setPointerCapture(e.pointerId);}catch(err){}}});
+      // v3.33 Subway-style swipe: the move fires the moment the finger has travelled HE_SWIPE_PX,
+      // while the finger is still down (not on lift). The anchor then resets to the finger, so one
+      // long drag can chain lane -> lane, and a quick tap (no swipe) still jumps on lift as before.
+      wrapEl.addEventListener('pointermove',e=>{if(gameState==='dress'&&isDragging){dressTheta+=(e.clientX-dragLastX)*0.015;dragLastX=e.clientX;return;}if(gameState!=='playing'||!hePointerActive)return;const dx=e.clientX-tx,dy=e.clientY-ty;if(Math.max(Math.abs(dx),Math.abs(dy))<HE_SWIPE_PX)return;heSwiped=true;tx=e.clientX;ty=e.clientY;if(Math.abs(dx)>=Math.abs(dy))changeLane(dx>0?1:-1);else if(dy<0)doJump();else doDuck();});
+      wrapEl.addEventListener('pointerup',e=>{isDragging=false;const wasActive=hePointerActive;hePointerActive=false;if(gameState!=='playing'||!wasActive||heSwiped){heSwiped=false;return;}heSwiped=false;const dx=e.clientX-tx,dy=e.clientY-ty;if(performance.now()-tt<=450&&Math.abs(dx)<HE_SWIPE_PX&&Math.abs(dy)<HE_SWIPE_PX)doJump();});
+      wrapEl.addEventListener('pointercancel',()=>{isDragging=false;hePointerActive=false;heSwiped=false;});
 
       document.getElementById('btn-rot-left').addEventListener('click',()=>{dressAutoSpin=false;document.getElementById('btn-rot-auto').textContent=tr('Auto Spin: OFF');dressTheta-=0.65;});
       document.getElementById('btn-rot-right').addEventListener('click',()=>{dressAutoSpin=false;document.getElementById('btn-rot-auto').textContent=tr('Auto Spin: OFF');dressTheta+=0.65;});
