@@ -9911,8 +9911,15 @@ body.dark-mode .he-dt-cancel323:hover{background:#4e4f50}
     <img src="https://i.pinimg.com/736x/46/61/22/466122f19be6cc6f70a074bc9036531a.jpg" alt="Web 3">
 </a>
     </div>
+    <div class="he-menu-row327" id="heDownloadAppRow">
+      <a class="menu-h-btn" href="https://sks-he.github.io/Honey-Entertainment/HoneyEntertainment-v1.0.0.apk" download style="text-decoration:none;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;"><path d="M12 3v12"/><path d="M6 11l6 6 6-6"/><path d="M4 21h16"/></svg>
+        <span id="downloadAppText">Download App</span>
+      </a>
+    </div>
 </div>
 </div>
+<script>if(/HoneyEntertainmentApp/.test(navigator.userAgent)){var _heDlRow=document.getElementById('heDownloadAppRow');if(_heDlRow)_heDlRow.style.display='none';}</script>
 <div id="mainContent" class="app-container main-content">
 <header class="header-wrapper">
 <div class="custom-logo-placeholder">
@@ -12572,12 +12579,14 @@ function showMainPage() {
 // ===== END WELCOME PAGE NAVIGATION =====
 function toggleLang() {
     currentLang = currentLang === 'EN' ? 'BN' : 'EN';
+    try { localStorage.setItem('he_lang_v1', currentLang); } catch (e) {}
     const t = translations[currentLang];
     const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
     const setHtml = (id, val) => { const el = document.getElementById(id); if (el) el.innerHTML = val; };
     setTxt('feedTitleText', t.feedTitle);
     setTxt('welcomeVideoTitle', currentLang === 'BN' ? '🎬 সম্পূর্ণ পর্বের ভিডিও' : '🎬 Full Episode Videos');
     setTxt('shareBtnText', t.shareBtn);
+    setTxt('downloadAppText', currentLang === 'BN' ? 'অ্যাপ ডাউনলোড করুন' : 'Download App');
     setTxt('welcomeThankYouTxt', t.thanks);
     setTxt('fullEpisodeTitle', t.fullEpisodeTitle);
     setTxt('fullEpisodeBtnText', t.fullEpisodeBtn);
@@ -20455,6 +20464,35 @@ body.light-mode #heEmojiScroll h4{color:#be185d;background:linear-gradient(180de
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",hookSearchPoster); else hookSearchPoster();
 
+})();
+</script>
+<script>
+/* v3.33 app patch: language restore + notification exact post (he_post) */
+try {
+  if (localStorage.getItem('he_lang_v1') === 'BN' && typeof currentLang !== 'undefined' && currentLang !== 'BN'
+      && typeof toggleLang === 'function') toggleLang();
+} catch (e) {}
+(function () {
+  try {
+    var q = new URLSearchParams(location.search);
+    var post = q.get('he_post');
+    if (!post) return;
+    var tries = 0;
+    var iv = setInterval(function () {
+      tries++;
+      var imgs = document.querySelectorAll('img');
+      for (var i = 0; i < imgs.length; i++) {
+        if (imgs[i].src && imgs[i].src.indexOf(post) !== -1) {
+          clearInterval(iv);
+          imgs[i].scrollIntoView({ behavior: 'smooth', block: 'center' });
+          var el = imgs[i].closest('button, a, [onclick], .feed-item, div');
+          setTimeout(function () { try { (el || imgs[i]).click(); } catch (e) {} }, 600);
+          return;
+        }
+      }
+      if (tries > 20) clearInterval(iv);
+    }, 500);
+  } catch (e) {}
 })();
 </script>
 </body>
