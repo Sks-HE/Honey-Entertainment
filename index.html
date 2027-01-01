@@ -21051,5 +21051,69 @@ html.he-in-app335 .dropdown-menu .he-mood3-seg:not(.is-active) .he-mood3-ico{opa
   setInterval(ensureFooter337,4000);
 })();
 </script>
+
+<style id="he338">
+/* v3.38 app drawer: fully opaque, no per-item backdrop blur (was torn/laggy in WebView) */
+html.he-in-app335 .dropdown-menu{
+ top:0!important;bottom:0!important;right:0!important;left:auto!important;
+ height:100dvh!important;max-height:100dvh!important;min-height:100dvh!important;
+ width:min(88vw,350px)!important;z-index:99990!important;
+ background:#fff7e0!important;opacity:1!important;contain:none!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ box-shadow:-12px 0 32px rgba(0,0,0,.25)!important;
+ transform:translate3d(105%,0,0);transition:transform .32s cubic-bezier(.22,1,.36,1),visibility 0s linear .32s;
+ overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;
+ -webkit-overflow-scrolling:touch;will-change:transform}
+html.he-in-app335 body.light-mode .dropdown-menu{background:#f8fafc!important}
+html.he-in-app335 body.dark-mode .dropdown-menu{background:#12121e!important}
+html.he-in-app335 .dropdown-menu.active{transform:translate3d(0,0,0);visibility:visible;transition:transform .32s cubic-bezier(.22,1,.36,1),visibility 0s}
+html.he-in-app335 .dropdown-menu::before,html.he-in-app335 .dropdown-menu::after{display:none!important;content:none!important;animation:none!important}
+html.he-in-app335 .dropdown-menu .menu-h-btn,
+html.he-in-app335 .dropdown-menu .menu-h-social,
+html.he-in-app335 .dropdown-menu .he-mood3,
+html.he-in-app335 .dropdown-menu .he-lang-pill{
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ box-shadow:none!important;transition:none!important;animation:none!important}
+html.he-in-app335 .dropdown-menu .menu-h-btn{background:#fffdf4!important;color:#292524!important;border:1px solid rgba(146,64,14,.28)!important}
+html.he-in-app335 body.light-mode .dropdown-menu .menu-h-btn{background:#ffffff!important;color:#1e293b!important;border-color:rgba(100,116,139,.3)!important}
+html.he-in-app335 body.dark-mode .dropdown-menu .menu-h-btn{background:#1e1e2e!important;color:#f1f5f9!important;border-color:rgba(255,255,255,.22)!important}
+html.he-in-app335 .dropdown-menu .menu-h-btn::before{display:none!important}
+html.he-in-app335 .dropdown-menu .menu-h-social{background:#fffdf4!important}
+html.he-in-app335 body.dark-mode .dropdown-menu .menu-h-social{background:#1e1e2e!important;color:#f1f5f9!important}
+/* while drawer open, pause heavy background painting behind opaque panel */
+body.he-menu-open338 canvas,body.he-menu-open338 .glass-overlay,body.he-menu-open338 .cursor-glow{visibility:hidden!important}
+body.he-menu-open338 *{animation-play-state:paused!important}
+body.he-menu-open338 .dropdown-menu,body.he-menu-open338 .dropdown-menu *{animation-play-state:running!important}
+</style>
+<script>
+/* v3.38: menu-open pause + footer on every app page (home/Full Episode/Bahubali 2D/Rock) */
+(function(){
+ var inApp=/HoneyEntertainmentApp/.test(navigator.userAgent)||!!window.HoneyApp;
+ if(!inApp)return;
+ document.documentElement.classList.add("he-in-app335");
+ var dd=document.getElementById("dropdown");
+ if(dd&&window.MutationObserver){
+   new MutationObserver(function(){
+     document.body.classList.toggle("he-menu-open338",dd.classList.contains("active"));
+   }).observe(dd,{attributes:true,attributeFilter:["class"]});
+ }
+ function footer338(){
+   var bars=document.querySelectorAll(".thank-you-bar");
+   for(var i=0;i<bars.length;i++){
+     if(!bars[i].querySelector(".he-app-site337")){
+       if(window.heForceAppFooter337)window.heForceAppFooter337();
+       return;
+     }
+   }
+ }
+ ["showWelcomePage","showMainPage","showBaahubaliPage","showRockSongPage","hideWelcomePage","hideBaahubaliPage","hideRockSongPage"].forEach(function(n){
+   if(typeof window[n]==="function"&&!window[n]._he338){
+     var o=window[n];window[n]=function(){var r=o.apply(this,arguments);setTimeout(footer338,60);return r;};window[n]._he338=true;
+   }
+ });
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",footer338);else footer338();
+ setInterval(footer338,3000);
+})();
+</script>
 </body>
 </html>
