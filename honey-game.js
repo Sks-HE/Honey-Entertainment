@@ -1,5 +1,6 @@
-/* Run v3.33: instant swipe (starts on finger move, fixed-duration lane/lean/camera), dizzy stars on hit
-   and on swipe past the last lane, all outfits body-fitted (sleeves follow arms, headwear seated).
+/* Run v3.34: one swipe = exactly one lane (no chaining on a continuous drag; re-arms only after
+   finger lift, a clear pause, or a clear reversal), keyboard repeat ignored. v3.33 instant swipe,
+   fixed-duration lane/lean/camera, dizzy stars and body-fitted outfits preserved.
    v3.32 performance optimizations kept. v3.31 base: — স্যারের game file integrated, lazy-loaded.
    Fixes: sound grading, high config/smooth, realistic animation, outfit look, coin site-logo both sides,
    EN/BN, best score per device, fullscreen/ESC/back, manual laptop-only. Avatar Honey unchanged, no honey theme. */
@@ -1225,6 +1226,7 @@ return lp;}
       window.addEventListener('resize',handleResize);
 
       window.addEventListener('keydown',e=>{
+        if(e.repeat)return; // v3.34: one press = one lane; held-key auto-repeat must not chain lanes
         if(!rootEl.classList.contains('he-open'))return;
         const k=e.key.toLowerCase(); if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault(); AudioEngine.unlock();
         if(k==='m')return AudioEngine.toggle(); if(k==='f')return toggleFs();
@@ -1235,13 +1237,37 @@ return lp;}
       });
 
       let tx=0,ty=0,tt=0,heSwiped=false,hePointerActive=false;
-      wrapEl.addEventListener('pointerdown',e=>{AudioEngine.unlock();if(gameState==='dress'){isDragging=true;dragLastX=e.clientX;dressAutoSpin=false;document.getElementById('btn-rot-auto').textContent=tr('Auto Spin: OFF');try{wrapEl.setPointerCapture(e.pointerId);}catch(err){}return;}if(gameState==='playing'){tx=e.clientX;ty=e.clientY;tt=performance.now();heSwiped=false;hePointerActive=true;try{wrapEl.setPointerCapture(e.pointerId);}catch(err){}}});
-      // v3.33 Subway-style swipe: the move fires the moment the finger has travelled HE_SWIPE_PX,
-      // while the finger is still down (not on lift). The anchor then resets to the finger, so one
-      // long drag can chain lane -> lane, and a quick tap (no swipe) still jumps on lift as before.
-      wrapEl.addEventListener('pointermove',e=>{if(gameState==='dress'&&isDragging){dressTheta+=(e.clientX-dragLastX)*0.015;dragLastX=e.clientX;return;}if(gameState!=='playing'||!hePointerActive)return;const dx=e.clientX-tx,dy=e.clientY-ty;if(Math.max(Math.abs(dx),Math.abs(dy))<HE_SWIPE_PX)return;heSwiped=true;tx=e.clientX;ty=e.clientY;if(Math.abs(dx)>=Math.abs(dy))changeLane(dx>0?1:-1);else if(dy<0)doJump();else doDuck();});
-      wrapEl.addEventListener('pointerup',e=>{isDragging=false;const wasActive=hePointerActive;hePointerActive=false;if(gameState!=='playing'||!wasActive||heSwiped){heSwiped=false;return;}heSwiped=false;const dx=e.clientX-tx,dy=e.clientY-ty;if(performance.now()-tt<=450&&Math.abs(dx)<HE_SWIPE_PX&&Math.abs(dy)<HE_SWIPE_PX)doJump();});
-      wrapEl.addEventListener('pointercancel',()=>{isDragging=false;hePointerActive=false;heSwiped=false;});
+      // v3.34 swipe lock: ONE swipe = exactly ONE action (one lane / one jump / one duck).
+      // v3.33 reset the anchor after every 14px, so one continuous drag chained lane->lane
+      // (right lane -> far left + dizzy stars from a single swipe). Now, once a swipe fires,
+      // it stays locked for the rest of that drag. It re-arms only when the finger lifts
+      // (pointerup/cancel), or on a CLEAR new swipe with the finger still down: the finger
+      // pauses (>=200ms between moves) and then moves again, or clearly reverses direction
+      // (>=28px back against the fired direction). A continuous same-direction drag, however
+      // long, can never fire twice — so dizzy stars show only on a real hit or a deliberate
+      // swipe past the last lane. Quick tap (no swipe) still jumps on lift, as before.
+      let heSwipeArmed=true,heSwipeDirX=0,heSwipeDirY=0,heSwipeExtremeX=0,heSwipeExtremeY=0,heLastMoveT=0,heLastMoveX=0,heLastMoveY=0;
+      function heArmSwipe(x,y){heSwipeArmed=true;tx=x;ty=y;heSwipeDirX=0;heSwipeDirY=0;}
+      wrapEl.addEventListener('pointerdown',e=>{AudioEngine.unlock();if(gameState==='dress'){isDragging=true;dragLastX=e.clientX;dressAutoSpin=false;document.getElementById('btn-rot-auto').textContent=tr('Auto Spin: OFF');try{wrapEl.setPointerCapture(e.pointerId);}catch(err){}return;}if(gameState==='playing'){tt=performance.now();heSwiped=false;hePointerActive=true;heArmSwipe(e.clientX,e.clientY);heLastMoveT=tt;heLastMoveX=e.clientX;heLastMoveY=e.clientY;try{wrapEl.setPointerCapture(e.pointerId);}catch(err){}}});
+      wrapEl.addEventListener('pointermove',e=>{if(gameState==='dress'&&isDragging){dressTheta+=(e.clientX-dragLastX)*0.015;dragLastX=e.clientX;return;}if(gameState!=='playing'||!hePointerActive)return;const now=performance.now();
+        if(!heSwipeArmed){
+          // locked: track the furthest point reached in the fired direction
+          if(heSwipeDirX>0)heSwipeExtremeX=Math.max(heSwipeExtremeX,e.clientX);else if(heSwipeDirX<0)heSwipeExtremeX=Math.min(heSwipeExtremeX,e.clientX);
+          if(heSwipeDirY>0)heSwipeExtremeY=Math.max(heSwipeExtremeY,e.clientY);else if(heSwipeDirY<0)heSwipeExtremeY=Math.min(heSwipeExtremeY,e.clientY);
+          const backX=heSwipeDirX?(heSwipeExtremeX-e.clientX)*heSwipeDirX:0;
+          const backY=heSwipeDirY?(heSwipeExtremeY-e.clientY)*heSwipeDirY:0;
+          const paused=now-heLastMoveT>=200&&(Math.abs(e.clientX-heLastMoveX)>=2||Math.abs(e.clientY-heLastMoveY)>=2);
+          if(backX>=28||backY>=28||paused)heArmSwipe(heLastMoveX,heLastMoveY); // clear new swipe
+          else{heLastMoveT=now;heLastMoveX=e.clientX;heLastMoveY=e.clientY;return;}
+        }
+        heLastMoveT=now;heLastMoveX=e.clientX;heLastMoveY=e.clientY;
+        const dx=e.clientX-tx,dy=e.clientY-ty;if(Math.max(Math.abs(dx),Math.abs(dy))<HE_SWIPE_PX)return;
+        heSwiped=true;heSwipeArmed=false; // lock until lift / clear new swipe — no chaining
+        heSwipeExtremeX=e.clientX;heSwipeExtremeY=e.clientY;
+        if(Math.abs(dx)>=Math.abs(dy)){heSwipeDirX=dx>0?1:-1;heSwipeDirY=0;changeLane(heSwipeDirX);}
+        else{heSwipeDirX=0;heSwipeDirY=dy>0?1:-1;if(dy<0)doJump();else doDuck();}});
+      wrapEl.addEventListener('pointerup',e=>{isDragging=false;const wasActive=hePointerActive;hePointerActive=false;heSwipeArmed=true;if(gameState!=='playing'||!wasActive||heSwiped){heSwiped=false;return;}heSwiped=false;const dx=e.clientX-tx,dy=e.clientY-ty;if(performance.now()-tt<=450&&Math.abs(dx)<HE_SWIPE_PX&&Math.abs(dy)<HE_SWIPE_PX)doJump();});
+      wrapEl.addEventListener('pointercancel',()=>{isDragging=false;hePointerActive=false;heSwiped=false;heSwipeArmed=true;});
 
       document.getElementById('btn-rot-left').addEventListener('click',()=>{dressAutoSpin=false;document.getElementById('btn-rot-auto').textContent=tr('Auto Spin: OFF');dressTheta-=0.65;});
       document.getElementById('btn-rot-right').addEventListener('click',()=>{dressAutoSpin=false;document.getElementById('btn-rot-auto').textContent=tr('Auto Spin: OFF');dressTheta+=0.65;});
