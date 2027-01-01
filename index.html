@@ -11151,6 +11151,11 @@ function ensureGalleryFbBinding() {
 }
 
 function loadAndPlayYt(index) {
+    const item339 = window.galleryItems[index];
+    if (typeof window.heSong339TryPhoto === "function" && window.heSong339TryPhoto(item339, function(){ loadAndPlayYtOriginal339(index); })) return;
+    loadAndPlayYtOriginal339(index);
+}
+function loadAndPlayYtOriginal339(index) {
     const item = window.galleryItems[index];
     stopGalleryFbSong();
     const useFb = !!(item && ((item.songSource === 'fb' && item.fbEmbed) || (!item.ytId && item.fbEmbed)));
@@ -11206,6 +11211,7 @@ function loadAndPlayYt(index) {
 }
 
 function toggleYtPlayPause() {
+    if (typeof window.heSong339TogglePhoto === "function" && window.heSong339TogglePhoto()) return;
     if (heGalleryActiveSongType === 'fb') {
         if (!heGalleryFbController) return;
         try {
@@ -11994,6 +12000,7 @@ function updateWelcomeProBarUI() {
 const heInterruptedBySource = {};
 function hePauseOtherPlayersFor(activeSource, saveForResume) {
     const saved = [];
+    if (typeof window.heSong339Stop === "function" && activeSource !== 'songLibrary339' && activeSource !== 'fullPhoto' && activeSource !== 'logoSpotlight') window.heSong339Stop();
     if (activeSource !== 'welcomeModal') {
         const wModal = document.getElementById('welcomeVideoModal');
         const isWPopup = !!(wModal && wModal.classList.contains('active') && isWelcomePopupMode);
@@ -17108,9 +17115,20 @@ document.addEventListener('DOMContentLoaded', function() {
             <label class="he-label" id="heEditTitleLabel">ক্যাপশন / টাইটেল</label>
             <input type="text" id="heEditTitleInput" class="he-input" placeholder="Title or Caption">
         </div>
-        <div id="heEditGallerySongSourceTabs" class="he-wp-mode-tabs" style="display:none;margin-bottom:8px;">
+        <div id="heEditGallerySongSourceTabs" class="he-wp-mode-tabs" style="display:none;margin-bottom:8px;flex-wrap:wrap;">
+            <button type="button" class="he-wp-mode-tab" id="heEditGalSrcUploadBtn" onclick="selectHeEditGallerySongSource('upload')" title="Upload your own song (recommended)"><span data-he339-label="upload">⬆ Upload Own Song (recommended)</span></button>
+            <button type="button" class="he-wp-mode-tab" id="heEditGalSrcDriveBtn" onclick="selectHeEditGallerySongSource('drive')" title="Choose from Drive Library"><span data-he339-label="drive">🎵 Drive Library</span></button>
             <button type="button" class="he-wp-mode-tab active" id="heEditGalSrcYtBtn" onclick="selectHeEditGallerySongSource('yt')" title="Use YouTube song link or ID">▶️ YouTube</button>
             <button type="button" class="he-wp-mode-tab" id="heEditGalSrcFbBtn" onclick="selectHeEditGallerySongSource('fb')" title="Use Facebook embed code">📘 Facebook</button>
+        </div>
+        <div id="heEditSongUploadWrap" style="display:none;margin-bottom:8px;">
+            <label class="he-label" data-he339-label="chooseFile">Choose song file (mp3/m4a/ogg/wav, max 2 MB)</label>
+            <input type="file" class="he-input" accept="audio/*,.mp3,.m4a,.ogg,.wav" onchange="heSong339UploadChange('edit',this)">
+            <div id="heEditUploadName" style="font-size:12.5px;opacity:.85;margin-top:4px;"></div>
+        </div>
+        <div id="heEditSongDriveWrap" style="display:none;margin-bottom:8px;">
+            <div id="heEditDriveName" style="font-size:13px;font-weight:700;margin-bottom:6px;"></div>
+            <button type="button" class="he-btn-primary" onclick="heSong339OpenLibrary('edit')"><span data-he339-label="openLib">Open Song Library</span></button>
         </div>
         <div id="heEditCodeWrap">
             <label class="he-label" id="heEditCodeLabel">Facebook Embed কোড / গানের YouTube ID</label>
@@ -17126,6 +17144,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <input type="number" id="heEditSongEnd" class="he-input" min="0" placeholder="0">
             </div>
         </div>
+        <button type="button" class="he-logo-toggle-btn" id="heEditSongPreview339" style="display:none;margin-top:8px;" onclick="heSong339PreviewForm('edit')"><span data-he339-label="preview">▶ Preview Range</span></button>
         <div id="heEditKeywordsWrap" style="display:none;margin-top:6px;">
             <label class="he-label" id="heEditKeywordsLabel">হিডেন সার্চ কিওয়ার্ড (ওয়েবসাইটে দেখাবে না)</label>
             <input type="text" id="heEditKeywordsInput" class="he-input" placeholder="e.g. romantic, honey, sad, 2026">
@@ -17599,9 +17618,20 @@ document.addEventListener('DOMContentLoaded', function() {
                                 <span class="he-label" id="admLblLogoSongTitle" style="margin:0;">🎵 Spotlight Song on Logo Click (Optional)</span>
                                 <button type="button" class="he-logo-toggle-btn" id="admBtnClearLogoSong" onclick="clearHeLogoSongInputs()" title="Remove spotlight song (optional)">🗑️ <span id="admTxtClearLogoSong">Remove Song</span></button>
                             </div>
-                            <div class="he-wp-mode-tabs" style="margin-bottom:10px;">
+                            <div class="he-wp-mode-tabs" style="margin-bottom:10px;flex-wrap:wrap;">
+                                <button type="button" class="he-wp-mode-tab" id="heLogoSongSrcUploadBtn" onclick="selectHeLogoSongSource('upload')" title="Upload your own song (recommended)"><span data-he339-label="upload">⬆ Upload Own Song (recommended)</span></button>
+                                <button type="button" class="he-wp-mode-tab" id="heLogoSongSrcDriveBtn" onclick="selectHeLogoSongSource('drive')" title="Choose from Drive Library"><span data-he339-label="drive">🎵 Drive Library</span></button>
                                 <button type="button" class="he-wp-mode-tab active" id="heLogoSongSrcYtBtn" onclick="selectHeLogoSongSource('yt')" title="Use YouTube song link or ID">▶️ YouTube</button>
                                 <button type="button" class="he-wp-mode-tab" id="heLogoSongSrcFbBtn" onclick="selectHeLogoSongSource('fb')" title="Use Facebook embed code">📘 Facebook</button>
+                            </div>
+                            <div id="heLogoSongUploadWrap" style="display:none;margin-bottom:8px;">
+                                <label class="he-label" data-he339-label="chooseFile">Choose song file (mp3/m4a/ogg/wav, max 2 MB)</label>
+                                <input type="file" class="he-input" accept="audio/*,.mp3,.m4a,.ogg,.wav" onchange="heSong339UploadChange('logo',this)">
+                                <div id="heLogoUploadName" style="font-size:12.5px;opacity:.85;margin-top:4px;"></div>
+                            </div>
+                            <div id="heLogoSongDriveWrap" style="display:none;margin-bottom:8px;">
+                                <div id="heLogoDriveName" style="font-size:13px;font-weight:700;margin-bottom:6px;"></div>
+                                <button type="button" class="he-btn-primary" onclick="heSong339OpenLibrary('logo')"><span data-he339-label="openLib">Open Song Library</span></button>
                             </div>
                             <div class="he-field-grid two-col" style="align-items:end;">
                                 <div id="heLogoSongYtWrap" style="grid-column:1 / -1;">
@@ -17622,6 +17652,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                 </div>
                             </div>
                         </div>
+                        <button type="button" class="he-logo-toggle-btn" onclick="heSong339PreviewForm('logo')" style="margin-top:8px;"><span data-he339-label="preview">▶ Preview Range</span></button>
                         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
                             <button type="button" class="he-btn-primary" id="admBtnSaveLogoFx" onclick="admSaveLogoSpotlight()" style="flex:1;" title="Save Logo Light, Animations &amp; Optional Song globally">Save Logo Effects</button>
                             <button type="button" class="he-logo-toggle-btn" id="admBtnResetLogoFx" onclick="admResetLogoSpotlight()" title="Reset Logo Light & Animation to defaults">↺ <span id="admTxtResetLogoFx">Reset Default</span></button>
@@ -17928,12 +17959,23 @@ document.addEventListener('DOMContentLoaded', function() {
                             <div id="admHintPhotoPublishAt" style="font-size:11.5px;opacity:0.8;margin-top:4px;line-height:1.45;">Tap to pick a date & time — no typing. Leave unset to publish now; with a time set, the photo stays hidden until then. The date/time above is only shown on the photo — separate from scheduling.</div>
                         </div>
                         <div>
-                            <label class="he-label" id="admLblPhotoSongSource">Photo Song Source (YouTube or Facebook)</label>
-                            <div class="he-wp-mode-tabs" style="margin-bottom:8px;">
-                                <button type="button" class="he-wp-mode-tab active" id="heGallerySongSrcYtBtn" onclick="selectHeGallerySongSource('yt')" title="Use YouTube song link or ID">▶️ YouTube</button>
+                            <label class="he-label" id="admLblPhotoSongSource">Photo Song Source</label>
+                            <div class="he-wp-mode-tabs" style="margin-bottom:8px;flex-wrap:wrap;">
+                                <button type="button" class="he-wp-mode-tab active" id="heGallerySongSrcUploadBtn" onclick="selectHeGallerySongSource('upload')" title="Upload your own song (recommended)"><span data-he339-label="upload">⬆ Upload Own Song (recommended)</span></button>
+                                <button type="button" class="he-wp-mode-tab" id="heGallerySongSrcDriveBtn" onclick="selectHeGallerySongSource('drive')" title="Choose from Drive Library"><span data-he339-label="drive">🎵 Drive Library</span></button>
+                                <button type="button" class="he-wp-mode-tab" id="heGallerySongSrcYtBtn" onclick="selectHeGallerySongSource('yt')" title="Use YouTube song link or ID">▶️ YouTube</button>
                                 <button type="button" class="he-wp-mode-tab" id="heGallerySongSrcFbBtn" onclick="selectHeGallerySongSource('fb')" title="Use Facebook embed code">📘 Facebook</button>
                             </div>
-                            <div id="heGallerySongYtWrap">
+                            <div id="heGallerySongUploadWrap">
+                                <label class="he-label" data-he339-label="chooseFile">Choose song file (mp3/m4a/ogg/wav, max 2 MB)</label>
+                                <input type="file" class="he-input" accept="audio/*,.mp3,.m4a,.ogg,.wav" onchange="heSong339UploadChange('add',this)">
+                                <div id="heGalleryUploadName" style="font-size:12.5px;opacity:.85;margin-top:4px;"></div>
+                            </div>
+                            <div id="heGallerySongDriveWrap" style="display:none;">
+                                <div id="heGalleryDriveName" style="font-size:13px;font-weight:700;margin-bottom:6px;"></div>
+                                <button type="button" class="he-btn-primary" onclick="heSong339OpenLibrary('add')"><span data-he339-label="openLib">Open Song Library</span></button>
+                            </div>
+                            <div id="heGallerySongYtWrap" style="display:none;">
                                 <label class="he-label" id="admLblPhotoYt">Song YouTube ID or Link</label>
                                 <input type="text" id="admPhotoYt" class="he-input" placeholder="e.g. ebZj_nrmH-c">
                             </div>
@@ -17953,6 +17995,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             </div>
                         </div>
                     </div>
+                    <button type="button" class="he-logo-toggle-btn" onclick="heSong339PreviewForm('add')" style="margin-top:8px;"><span data-he339-label="preview">▶ Preview Range</span></button>
                     <div id="heGalleryLiveCardPreview" class="he-photo-live-cap-preview"></div>
                     <div class="he-action-btn-row" id="heRowPhotoBtn">
                         <button type="button" class="he-btn-primary" id="admBtnAddPhoto" onclick="openHeGalleryStep2()" title="Continue to select filters &amp; keywords">Next →</button>
@@ -17990,6 +18033,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     </div>
                 </div>
 
+                <div class="he-admin-card">
+                    <div class="he-admin-card-title"><span id="he339GalleryCardTitle">🎵 Drive Song Library</span></div>
+                    <p id="he339GalleryCardText" style="font-size:13px;line-height:1.55;opacity:.9;">Songs from your Google Drive folder. Upload a new mp3 to that folder and it appears here automatically after the one-time setup inside the library (Apps Script URL or Drive API key). Rename any song — the new name reaches every device, and search finds both names.</p>
+                    <button type="button" class="he-btn-primary" onclick="heSong339OpenLibrary('add')"><span data-he339-label="openLib">Open Song Library</span></button>
+                </div>
                 <div class="he-admin-card">
                     <div class="he-admin-card-title">
                         <span id="admTitleSchedPhotos">8. Scheduled Photos (Not Published Yet)</span>
@@ -21115,5 +21163,734 @@ body.he-menu-open338 .dropdown-menu,body.he-menu-open338 .dropdown-menu *{animat
  setInterval(footer338,3000);
 })();
 </script>
+<style id="heSong339Style">
+/* v3.39 Drive Song Library drawer: fully opaque, no backdrop blur (v3.38 lag lesson) */
+#heSong339Tab{position:fixed;right:0;top:42%;z-index:99989;writing-mode:vertical-rl;padding:14px 7px;border:2px solid var(--accent);border-right:none;border-radius:12px 0 0 12px;background:#fff7e0;color:#78350f;font-weight:900;font-size:13px;cursor:pointer;box-shadow:none}
+body.light-mode #heSong339Tab{background:#ffffff;color:#1a1a1a}
+body.dark-mode #heSong339Tab{background:#171717;color:#ffffff}
+#heSong339Drawer{position:fixed;top:0;right:0;height:100dvh;width:min(92vw,380px);z-index:100000;background:#fff7e0;color:#78350f;border-left:3px solid var(--accent);transform:translateX(105%);transition:transform .28s ease;display:flex;flex-direction:column;visibility:hidden}
+body.light-mode #heSong339Drawer{background:#ffffff;color:#1a1a1a}
+body.dark-mode #heSong339Drawer{background:#171717;color:#ffffff}
+#heSong339Drawer.open{transform:translateX(0);visibility:visible}
+.he339-head{position:relative;padding:14px 52px 8px 16px;border-bottom:2px solid var(--accent)}
+.he339-head h3{margin:0;font-size:19px}
+#heSong339EditBtn{position:absolute;top:8px;right:44px;width:32px;height:32px;border-radius:50%;border:2px solid var(--accent);background:transparent;color:inherit;font-size:15px;font-weight:900;cursor:pointer;align-items:center;justify-content:center}
+#heSong339EditBtn.active{background:var(--accent);color:#fff}
+#heSong339CloseBtn{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:2px solid var(--accent);background:transparent;color:inherit;font-size:16px;font-weight:900;cursor:pointer}
+.he339-searchwrap{padding:10px 14px 4px}
+#heSong339Search{width:100%;box-sizing:border-box;padding:11px 13px;border-radius:12px;border:2px solid var(--accent);background:#ffffff;color:#1a1a1a;font-size:15px}
+body.dark-mode #heSong339Search{background:#262626;color:#ffffff}
+#heSong339Status{padding:6px 14px;font-size:12.5px;line-height:1.5;opacity:.92}
+#heSong339Settings{padding:8px 14px;border-bottom:1px solid var(--accent)}
+#heSong339Settings label{display:block;font-size:12px;font-weight:800;margin:8px 0 3px}
+#heSong339Settings input{width:100%;box-sizing:border-box;padding:9px 11px;border-radius:10px;border:1.5px solid var(--accent);background:#ffffff;color:#1a1a1a;font-size:13px}
+body.dark-mode #heSong339Settings input{background:#262626;color:#ffffff}
+.he339-btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.he339-btn{padding:9px 14px;border-radius:11px;border:2px solid var(--accent);background:var(--accent);color:#fff;font-weight:900;cursor:pointer;font-size:13px}
+.he339-btn.ghost{background:transparent;color:inherit}
+#heSong339Now{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--accent);font-size:13px}
+#heSong339Now b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#heSong339Now span{font-variant-numeric:tabular-nums;font-weight:900;white-space:nowrap}
+.he339-range{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--accent)}
+.he339-range input{width:76px;box-sizing:border-box;padding:9px;border-radius:10px;border:1.5px solid var(--accent);background:#ffffff;color:#1a1a1a;font-size:14px}
+body.dark-mode .he339-range input{background:#262626;color:#ffffff}
+#heSong339List{flex:1;overflow-y:auto;overflow-x:hidden;padding:10px 12px 18px;-webkit-overflow-scrolling:touch}
+.he339-item{display:flex;align-items:center;gap:9px;background:#ffedb8;border:1.5px solid var(--accent);border-radius:14px;padding:9px 10px;margin-bottom:8px}
+body.light-mode .he339-item{background:#fdf2f8}
+body.dark-mode .he339-item{background:#262626}
+.he339-item.current{outline:3px solid var(--accent)}
+.he339-play{flex:0 0 auto;width:42px;height:42px;border-radius:50%;border:none;background:var(--accent);color:#fff;font-size:15px;font-weight:900;cursor:pointer}
+.he339-meta{flex:1;min-width:0;cursor:pointer}
+.he339-name{font-weight:900;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.he339-sub{font-size:11.5px;opacity:.78;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.he339-use{flex:0 0 auto;padding:8px 11px;border-radius:10px;border:none;background:var(--accent);color:#fff;font-weight:900;cursor:pointer;font-size:12.5px}
+.he339-mini{flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:2px solid var(--accent);background:transparent;color:inherit;font-weight:900;cursor:pointer}
+.he339-rename{flex:1;min-width:0;padding:9px;border-radius:10px;border:2px solid var(--accent);font-size:14px;background:#ffffff;color:#1a1a1a}
+.he339-more{width:100%;padding:12px;border-radius:12px;border:2px solid var(--accent);background:transparent;color:inherit;font-weight:900;cursor:pointer}
+.he339-empty{font-size:13.5px;line-height:1.6;padding:14px 6px}
+body.he-song339-open{overflow:hidden}
+</style>
+<button type="button" id="heSong339Tab" onclick="heSong339OpenLibrary('')" title="Song Library">🎵 <span id="heSong339TabText">Songs</span></button>
+<div id="heSong339Drawer" aria-hidden="true" role="dialog" aria-label="Song Library">
+  <div class="he339-head">
+    <h3 id="heSong339Title">Song Library</h3>
+    <button type="button" id="heSong339EditBtn" onclick="heSong339ToggleEdit()" title="Edit song names">✎</button>
+    <button type="button" id="heSong339CloseBtn" onclick="heSong339Close()" title="Close">✕</button>
+  </div>
+  <div class="he339-searchwrap"><input type="search" id="heSong339Search" placeholder="Search song name…" oninput="heSong339Search(this.value)"></div>
+  <div id="heSong339Status"></div>
+  <div id="heSong339Settings" style="display:none;">
+    <label id="he339LblScript">Apps Script Web App URL (one-time setup — recommended)</label>
+    <input type="url" id="heSong339ScriptUrl" placeholder="https://script.google.com/macros/s/…/exec">
+    <label id="he339LblApi">OR Drive API Key</label>
+    <input type="text" id="heSong339ApiKey" placeholder="AIza…">
+    <label id="he339LblFolder">Drive Folder ID</label>
+    <input type="text" id="heSong339FolderId" placeholder="12wiB75cjRzBIn_-VlMG1pOvFIAaoeaSl">
+    <div class="he339-btnrow">
+      <button type="button" class="he339-btn" id="he339SaveSettingsBtn" onclick="heSong339SaveSettings()">Save Settings</button>
+      <button type="button" class="he339-btn ghost" id="he339RefreshBtn" onclick="heSong339Refresh()">↻ Refresh List</button>
+    </div>
+  </div>
+  <div id="heSong339Now"><b>No song selected</b><span>0:00 / --:--</span></div>
+  <div class="he339-range">
+    <input type="number" id="heSong339RangeStart" min="0" value="0" title="Start second">
+    <span>–</span>
+    <input type="number" id="heSong339RangeEnd" min="0" value="0" title="End second (0 = full)">
+    <button type="button" class="he339-btn" id="he339RangeBtn" onclick="heSong339PlayRange()">▶ Range</button>
+  </div>
+  <div id="heSong339List"></div>
+</div>
+
+<script id="heSong339Script">
+/* ===== v3.39 Drive Song Library =====
+   Listing order: (1) admin Apps Script web-app URL, (2) admin Drive API key,
+   (3) embeddedfolderview parse attempt. Cache: Firebase config songLibrary
+   (admin-saved) + localStorage. Renamed names: Firebase config, all devices.
+   No fake songs: if no listing source works and no cache exists, list is empty
+   and photo/logo songs keep their existing YouTube/Facebook fallback. */
+(function(){
+"use strict";
+var FOLDER_DEFAULT="12wiB75cjRzBIn_-VlMG1pOvFIAaoeaSl";
+var LS_KEY="he_song_library339_v1";
+var state={files:[],source:"",status:"",loading:false,lastFetch:0,attempted:false,editMode:false,query:"",shown:80,target:"",current:null,rangeStart:0,rangeEnd:0,playing:false,adminCtx:false,lang:""};
+var forms={add:{source:"upload",driveFileId:"",driveName:"",uploadName:"",uploadData:""},
+           edit:{source:"yt",driveFileId:"",driveName:"",uploadName:"",uploadData:""},
+           logo:{source:"yt",driveFileId:"",driveName:"",uploadName:"",uploadData:""}};
+var audio=null,audioCfg=null,audioUrls=[],audioUrlIdx=0,tickTimer=null;
+function bn(){return typeof currentLang!=="undefined"&&currentLang==="BN";}
+function T(en,b){return bn()?b:en;}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
+function cfgLib(){
+  try{
+    if(typeof heLiveConfig==="undefined"||!heLiveConfig)return {folderId:FOLDER_DEFAULT,appsScriptUrl:"",apiKey:"",names:{},namesByFile:{},cache:[],cacheAt:0,cacheSource:""};
+    if(!heLiveConfig.songLibrary||typeof heLiveConfig.songLibrary!=="object")heLiveConfig.songLibrary={folderId:FOLDER_DEFAULT,appsScriptUrl:"",apiKey:"",names:{},namesByFile:{},cache:[],cacheAt:0,cacheSource:""};
+    var c=heLiveConfig.songLibrary;
+    if(!c.folderId)c.folderId=FOLDER_DEFAULT;
+    if(!c.names||typeof c.names!=="object")c.names={};
+    if(!c.namesByFile||typeof c.namesByFile!=="object")c.namesByFile={};
+    if(!Array.isArray(c.cache))c.cache=[];
+    return c;
+  }catch(e){return {folderId:FOLDER_DEFAULT,appsScriptUrl:"",apiKey:"",names:{},namesByFile:{},cache:[],cacheAt:0,cacheSource:""};}
+}
+function baseName(name){return String(name||"").replace(/\.[a-z0-9]+$/i,"");}
+function safeKey(s){try{return "k_"+btoa(unescape(encodeURIComponent(String(s||"")))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}catch(e){return "k_"+String(s||"").replace(/[^a-zA-Z0-9_-]/g,"_");}}
+function isAudioFile(f){return f&&f.id&&f.name&&(/\.mp3$/i.test(f.name)||/audio/i.test(f.mimeType||"")||/\.(m4a|ogg|wav)$/i.test(f.name));}
+function cleanFiles(arr){
+  var seen={},out=[];
+  (Array.isArray(arr)?arr:[]).forEach(function(f){
+    if(!f)return;
+    var item={id:String(f.id||"").trim(),name:String(f.name||"").trim(),size:Number(f.size)||0,mimeType:String(f.mimeType||"")};
+    if(!isAudioFile(item)||seen[item.id])return;
+    seen[item.id]=1;out.push(item);
+  });
+  out.sort(function(a,b){return a.name.localeCompare(b.name);});
+  return out.slice(0,500);
+}
+function parseApps(data){return cleanFiles(Array.isArray(data)?data:(data&&data.files));}
+function parseApi(data){return cleanFiles(data&&data.files);}
+function parseEmbedded(html){
+  var out=[],re=/entry-([A-Za-z0-9_-]{10,})[\s\S]{0,600}?flip-entry-title[^>]*>([^<]+\.(?:mp3|m4a|ogg|wav))</gi,m;
+  while((m=re.exec(String(html||"")))!==null){out.push({id:m[1],name:m[2].trim(),size:0});}
+  if(!out.length){
+    var re2=/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]{10,})[\s\S]{0,600}?>([^<]+\.(?:mp3|m4a|ogg|wav))</gi;
+    while((m=re2.exec(String(html||"")))!==null){out.push({id:m[1],name:m[2].trim(),size:0});}
+  }
+  return cleanFiles(out);
+}
+function displayName(f,lib){
+  lib=lib||cfgLib();
+  if(!f)return "";
+  return lib.names[f.id]||lib.namesByFile[safeKey(baseName(f.name))]||lib.namesByFile[safeKey(f.name)]||baseName(f.name);
+}
+function mergeNames(files,lib){
+  lib=lib||cfgLib();
+  return (files||[]).map(function(f){return {id:f.id,name:f.name,size:f.size||0,display:displayName(f,lib)};});
+}
+function searchFiles(files,q,lib){
+  q=String(q||"").trim().toLowerCase();
+  var merged=mergeNames(files,lib);
+  if(!q)return merged;
+  return merged.filter(function(f){return f.name.toLowerCase().indexOf(q)>=0||baseName(f.name).toLowerCase().indexOf(q)>=0||String(f.display||"").toLowerCase().indexOf(q)>=0;});
+}
+function matchByYt(files,ytId){
+  if(!ytId)return null;
+  var want=String(ytId).trim().toLowerCase();
+  var list=files||state.files;
+  for(var i=0;i<list.length;i++){if(baseName(list[i].name).toLowerCase()===want)return list[i];}
+  return null;
+}
+function rangeValid(s,e,dur){
+  s=Math.max(0,Number(s)||0);e=Math.max(0,Number(e)||0);
+  if(e>0&&e<=s)return {ok:false,start:s,end:e};
+  if(dur&&isFinite(dur)&&s>=dur)return {ok:false,start:s,end:e};
+  return {ok:true,start:s,end:e};
+}
+function fmtTime(sec){
+  sec=Math.max(0,Math.floor(Number(sec)||0));
+  var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;
+  var mm=(h?String(m).padStart(2,"0"):String(m)),ss=String(s).padStart(2,"0");
+  return h?(h+":"+mm+":"+ss):(mm+":"+ss);
+}
+function fmtSize(n){n=Number(n)||0;if(!n)return "";if(n<1024*1024)return Math.round(n/1024)+" KB";return (n/1024/1024).toFixed(1)+" MB";}
+function driveUrls(id){
+  var e=encodeURIComponent(id);
+  return ["https://drive.google.com/uc?export=download&id="+e,
+          "https://docs.google.com/uc?export=download&id="+e,
+          "https://drive.usercontent.google.com/download?id="+e+"&export=download&confirm=t"];
+}
+function loadCache(){
+  var lib=cfgLib(),best=[];
+  if(lib.cache&&lib.cache.length)best=cleanFiles(lib.cache);
+  try{
+    var raw=localStorage.getItem(LS_KEY);
+    if(raw){var p=JSON.parse(raw);var lf=cleanFiles(p.files);if(lf.length&&(!best.length||(p.at||0)>(lib.cacheAt||0))){best=lf;state.source=p.source||"cache";}}
+  }catch(e){}
+  if(best.length&&!state.files.length){state.files=best;if(!state.source)state.source=lib.cacheSource||"cache";}
+  return state.files;
+}
+function saveLocalCache(){
+  try{localStorage.setItem(LS_KEY,JSON.stringify({files:state.files,at:Date.now(),source:state.source}));}catch(e){}
+}
+function isAdminCtx(){
+  return state.adminCtx||document.body.classList.contains("admin-panel-open")||!!state.target;
+}
+function persistCacheToFirebase(){
+  if(!isAdminCtx()||typeof saveHeLiveConfig!=="function")return;
+  var lib=cfgLib(),sig=JSON.stringify(state.files);
+  if(lib._cacheSig339===sig)return;
+  lib.cache=state.files;lib.cacheAt=Date.now();lib.cacheSource=state.source;lib._cacheSig339=sig;
+  /* _cacheSig339 is stripped by normalize on save */
+  saveHeLiveConfig().then(function(ok){if(ok)setStatus(T("Song list saved — all devices will see it.","গানের লিস্ট সেভ হয়েছে — সব ডিভাইসে দেখাবে।"));});
+}
+function fetchTimeout(url,opts,ms){
+  opts=opts||{};
+  if(typeof AbortController!=="undefined"){var c=new AbortController();opts.signal=c.signal;setTimeout(function(){try{c.abort();}catch(e){}},ms||12000);}
+  return fetch(url,opts);
+}
+async function tryApps(lib){
+  if(!lib.appsScriptUrl)return null;
+  var u=lib.appsScriptUrl+(lib.appsScriptUrl.indexOf("?")>=0?"&":"?")+"t="+Date.now();
+  var r=await fetchTimeout(u,{cache:"no-store"},15000);
+  if(!r.ok)throw new Error("Apps Script HTTP "+r.status);
+  var files=parseApps(await r.json());
+  return files.length?files:null;
+}
+async function tryApi(lib){
+  if(!lib.apiKey)return null;
+  var q=encodeURIComponent("'"+(lib.folderId||FOLDER_DEFAULT)+"' in parents and trashed=false");
+  var fields=encodeURIComponent("nextPageToken,files(id,name,size,mimeType)");
+  var all=[],page="";
+  for(var i=0;i<5;i++){
+    var u="https://www.googleapis.com/drive/v3/files?q="+q+"&fields="+fields+"&pageSize=1000&orderBy=name&key="+encodeURIComponent(lib.apiKey)+(page?"&pageToken="+encodeURIComponent(page):"");
+    var r=await fetchTimeout(u,{cache:"no-store"},15000);
+    if(!r.ok)throw new Error("Drive API HTTP "+r.status);
+    var data=await r.json();
+    all=all.concat(data.files||[]);
+    page=data.nextPageToken||"";
+    if(!page)break;
+  }
+  var files=parseApi({files:all});
+  return files.length?files:null;
+}
+async function tryEmbedded(lib){
+  var u="https://drive.google.com/embeddedfolderview?id="+encodeURIComponent(lib.folderId||FOLDER_DEFAULT)+"#list";
+  var r=await fetchTimeout(u,{cache:"no-store"},12000);
+  if(!r.ok)throw new Error("Embedded HTTP "+r.status);
+  var files=parseEmbedded(await r.text());
+  return files.length?files:null;
+}
+async function refresh(force){
+  loadCache();
+  if(state.loading)return state.files;
+  if(!force&&state.attempted&&Date.now()-state.lastFetch<60000)return state.files;
+  state.loading=true;state.attempted=true;state.lastFetch=Date.now();
+  setStatus(T("Loading song list…","গানের লিস্ট লোড হচ্ছে…"));
+  var lib=cfgLib(),errors=[];
+  var steps=[["apps-script",tryApps],["drive-api",tryApi],["embedded",tryEmbedded]];
+  for(var i=0;i<steps.length;i++){
+    try{
+      var files=await steps[i][1](lib);
+      if(files&&files.length){
+        state.files=files;state.source=steps[i][0];state.loading=false;
+        saveLocalCache();persistCacheToFirebase();
+        setStatus(T(files.length+" songs found. New Drive uploads appear automatically on refresh.",files.length+"টা গান পাওয়া গেছে। Drive-এ নতুন গান দিলে রিফ্রেশেই আসবে।"));
+        renderList();return files;
+      }
+    }catch(e){errors.push(steps[i][0]+": "+(e&&e.message||e));}
+  }
+  state.loading=false;
+  if(state.files.length)setStatus(T("Showing saved list ("+state.files.length+" songs). Live Drive list could not be read now.", "সেভ করা লিস্ট দেখাচ্ছে ("+state.files.length+"টা গান)। এখন Drive থেকে সরাসরি পড়া যায়নি।"));
+  else setStatus(T("No songs yet. One-time setup needed: paste your Apps Script URL or Drive API key in Song Library settings below (admin). Until then YouTube/Facebook songs keep working.","এখনো গান আসেনি। একবার সেটআপ লাগবে: নিচে Song Library settings-এ Apps Script URL অথবা Drive API key বসান (admin)। ততক্ষণ YouTube/Facebook গান আগের মতোই চলবে।"));
+  renderList();
+  return state.files;
+}
+/* ---------- audio engine ---------- */
+function ensureAudio(){
+  if(audio)return audio;
+  audio=new Audio();audio.preload="none";
+  audio.addEventListener("timeupdate",onTime);
+  audio.addEventListener("loadedmetadata",function(){
+    if(audioCfg&&audioCfg.start>0){try{audio.currentTime=audioCfg.start;}catch(e){}}
+    updateNow();
+  });
+  audio.addEventListener("ended",function(){
+    if(audioCfg&&audioCfg.loop){try{audio.currentTime=audioCfg.start||0;audio.play();}catch(e){}}
+    else{state.playing=false;updateNow();renderList();}
+  });
+  audio.addEventListener("error",function(){
+    if(audioUrlIdx<audioUrls.length-1){audioUrlIdx++;audio.src=audioUrls[audioUrlIdx];audio.load();var p=audio.play();if(p&&p.catch)p.catch(function(){});return;}
+    state.playing=false;
+    var cb=audioCfg&&audioCfg.onFail;audioCfg=null;
+    setStatus(T("This Drive song could not play (file may be too large or not shared).","এই Drive গানটা বাজানো যায়নি (ফাইল খুব বড় হতে পারে বা শেয়ার করা নেই)।"));
+    updateNow();renderList();
+    if(cb)cb();
+  });
+  return audio;
+}
+function onTime(){
+  if(!audio||!audioCfg)return;
+  var end=audioCfg.end||0;
+  if(end>audioCfg.start&&audio.currentTime>=end-0.15){
+    if(audioCfg.loop){try{audio.currentTime=audioCfg.start||0;}catch(e){}}
+    else{audio.pause();state.playing=false;renderList();}
+  }
+  updateNow();
+}
+function playAudio(cfg){
+  ensureAudio();
+  audioCfg=cfg;audioUrls=cfg.urls||[cfg.url];audioUrlIdx=0;
+  state.current=cfg.file||state.current;state.rangeStart=cfg.start||0;state.rangeEnd=cfg.end||0;
+  audio.src=audioUrls[0];audio.load();
+  var p=audio.play();
+  state.playing=true;
+  if(p&&p.catch)p.catch(function(){/* autoplay may need tap; error event handles fallback */});
+  startTick();updateNow();renderList();
+}
+function stopAudio(){
+  if(audio){try{audio.pause();audio.removeAttribute("src");audio.load();}catch(e){}}
+  audioCfg=null;state.playing=false;stopTick();updateNow();
+}
+window.heSong339Stop=function(){stopAudio();renderList();};
+function startTick(){stopTick();tickTimer=setInterval(function(){updateNow();checkLang();},300);}
+function stopTick(){if(tickTimer){clearInterval(tickTimer);tickTimer=null;}}
+function checkLang(){
+  var l=bn()?"BN":"EN";
+  if(state.lang&&state.lang!==l){state.lang=l;renderAll();}
+  state.lang=l;
+}
+/* ---------- resolve photo/logo ---------- */
+function resolveSong(song){
+  if(!song)return null;
+  var src=song.songSource||song.source||"";
+  var start=Math.max(0,Number(song.start)||0),end=Math.max(0,Number(song.end)||0);
+  if(src==="upload"&&song.uploadData)return {urls:[song.uploadData],start:start,end:end,name:song.uploadName||"Upload"};
+  if(src==="drive"&&song.driveFileId)return {urls:driveUrls(song.driveFileId),start:start,end:end,name:song.driveName||""};
+  if(src!=="fb"&&song.ytId){
+    loadCache();
+    var f=matchByYt(state.files,song.ytId);
+    if(f)return {urls:driveUrls(f.id),start:start,end:end,name:displayName(f),file:f};
+  }
+  return null;
+}
+window.heSong339TryPhoto=function(item,fallback){
+  loadCache();
+  var r=resolveSong(item);
+  if(r){
+    if(typeof hePauseOtherPlayersFor==="function")try{hePauseOtherPlayersFor("fullPhoto",false);}catch(e){}
+    if(typeof stopGalleryFbSong==="function")try{stopGalleryFbSong();}catch(e){}
+    if(typeof ytPlayer!=="undefined"&&ytPlayer&&ytPlayer.stopVideo)try{ytPlayer.stopVideo();}catch(e){}
+    window.heGalleryActiveSongType339="drive";
+    if(typeof heGalleryActiveSongType!=="undefined")try{heGalleryActiveSongType="drive";}catch(e){}
+    playAudio({urls:r.urls,start:r.start,end:r.end,loop:true,file:r.file||null,onFail:function(){window.heGalleryActiveSongType339="";if(fallback)fallback();}});
+    if(typeof isYtPlaying!=="undefined")try{isYtPlaying=true;}catch(e){}
+    if(typeof updatePlayPauseUI==="function")updatePlayPauseUI();
+    return true;
+  }
+  /* unknown library + yt song: one listing attempt, then decide (no fake) */
+  if(item&&item.ytId&&item.songSource!=="fb"&&!state.attempted){
+    window.heGalleryActiveSongType339="drive";
+    refresh(false).then(function(){
+      var r2=resolveSong(item);
+      if(r2){window.heSong339TryPhoto(item,fallback);}
+      else{window.heGalleryActiveSongType339="";if(fallback)fallback();}
+    });
+    return true;
+  }
+  if(!state.attempted)setTimeout(function(){refresh(false);},50);
+  return false;
+};
+window.heSong339TogglePhoto=function(){
+  if(window.heGalleryActiveSongType339!=="drive"||!audio)return false;
+  if(state.playing){audio.pause();state.playing=false;if(typeof isYtPlaying!=="undefined")try{isYtPlaying=false;}catch(e){}}
+  else{var p=audio.play();if(p&&p.catch)p.catch(function(){});state.playing=true;if(typeof isYtPlaying!=="undefined")try{isYtPlaying=true;}catch(e){}}
+  if(typeof updatePlayPauseUI==="function")updatePlayPauseUI();
+  return true;
+};
+/* ---------- drawer UI ---------- */
+function setStatus(msg){state.status=msg;var el=document.getElementById("heSong339Status");if(el)el.textContent=msg;}
+function drawerEl(){return document.getElementById("heSong339Drawer");}
+function openLibrary(target){
+  state.target=target||"";
+  state.adminCtx=!!target||document.body.classList.contains("admin-panel-open");
+  state.shown=80;
+  loadCache();
+  var d=drawerEl();if(d){d.classList.add("open");d.setAttribute("aria-hidden","false");}
+  document.body.classList.add("he-song339-open");
+  syncSettingsInputs();renderAll();
+  refresh(false);
+}
+window.heSong339OpenLibrary=openLibrary;
+window.heSong339Close=function(){
+  var d=drawerEl();if(d){d.classList.remove("open");d.setAttribute("aria-hidden","true");}
+  document.body.classList.remove("he-song339-open");
+  state.target="";
+};
+function syncSettingsInputs(){
+  var lib=cfgLib();
+  var a=document.getElementById("heSong339ScriptUrl"),k=document.getElementById("heSong339ApiKey"),f=document.getElementById("heSong339FolderId");
+  if(a&&document.activeElement!==a)a.value=lib.appsScriptUrl||"";
+  if(k&&document.activeElement!==k)k.value=lib.apiKey||"";
+  if(f&&document.activeElement!==f)f.value=lib.folderId||FOLDER_DEFAULT;
+  var box=document.getElementById("heSong339Settings");
+  if(box)box.style.display=isAdminCtx()?"block":"none";
+  var eb=document.getElementById("heSong339EditBtn");
+  if(eb)eb.style.display=isAdminCtx()?"inline-flex":"none";
+}
+window.heSong339SaveSettings=async function(){
+  var lib=cfgLib();
+  lib.appsScriptUrl=(document.getElementById("heSong339ScriptUrl")||{}).value.trim();
+  lib.apiKey=(document.getElementById("heSong339ApiKey")||{}).value.trim();
+  lib.folderId=((document.getElementById("heSong339FolderId")||{}).value.trim()||FOLDER_DEFAULT);
+  if(typeof logHeActivity==="function")try{logHeActivity("Song Library","Gallery","Drive Songs","Drive song library settings updated (folder "+lib.folderId+")");}catch(e){}
+  var ok=(typeof saveHeLiveConfig==="function")?await saveHeLiveConfig():false;
+  setStatus(ok?T("Settings saved to all devices. Refreshing list…","সেটিংস সব ডিভাইসে সেভ হয়েছে। লিস্ট রিফ্রেশ হচ্ছে…"):T("Settings could not save — check internet.","সেটিংস সেভ হয়নি — ইন্টারনেট দেখুন।"));
+  state.lastFetch=0;refresh(true);
+};
+window.heSong339Refresh=function(){state.lastFetch=0;refresh(true);};
+window.heSong339ToggleEdit=function(){
+  state.editMode=!state.editMode;
+  var b=document.getElementById("heSong339EditBtn");
+  if(b)b.classList.toggle("active",state.editMode);
+  renderList();
+};
+window.heSong339Search=function(v){state.query=v||"";state.shown=80;renderList();};
+window.heSong339More=function(){state.shown+=80;renderList();};
+function renderAll(){
+  checkLang();
+  var title=document.getElementById("heSong339Title");
+  if(title)title.textContent=T("Song Library","গানের লাইব্রেরি");
+  var tab=document.getElementById("heSong339TabText");
+  if(tab)tab.textContent=T("Songs","গান");
+  var search=document.getElementById("heSong339Search");
+  if(search)search.placeholder=T("Search song name…","গানের নাম খুঁজুন…");
+  var eb=document.getElementById("heSong339EditBtn");
+  if(eb){eb.title=T("Edit song names","গানের নাম এডিট করুন");eb.innerHTML=state.editMode?"✓":"✎";}
+  var setT=function(id,en,b){var e=document.getElementById(id);if(e)e.textContent=T(en,b);};
+  setT("he339LblScript","Apps Script Web App URL (one-time setup — recommended)","Apps Script Web App URL (একবার সেটআপ — সাজেস্ট করা)");
+  setT("he339LblApi","OR Drive API Key","অথবা Drive API Key");
+  setT("he339LblFolder","Drive Folder ID","Drive ফোল্ডার ID");
+  setT("he339SaveSettingsBtn","Save Settings","সেটিংস সেভ করুন");
+  setT("he339RefreshBtn","↻ Refresh List","↻ লিস্ট রিফ্রেশ");
+  setT("he339RangeBtn","▶ Range","▶ রেঞ্জ");
+  setT("he339GalleryCardTitle","🎵 Drive Song Library","🎵 Drive গানের লাইব্রেরি");
+  setT("he339GalleryCardText","Songs from your Google Drive folder. Upload a new mp3 to that folder and it appears here automatically after the one-time setup inside the library (Apps Script URL or Drive API key). Rename any song — the new name reaches every device, and search finds both names.","আপনার Google Drive ফোল্ডারের গান। ওই ফোল্ডারে নতুন mp3 দিলেই, লাইব্রেরির ভেতরে একবার সেটআপের (Apps Script URL অথবা Drive API key) পর, গানটা অটোমেটিক এখানে আসবে। যেকোনো গানের নাম বদলান — নতুন নাম সব ডিভাইসে পৌঁছাবে, আর দুই নামেই খুঁজলে পাবেন।");
+  setT("admLblPhotoSongSource","Photo Song Source","ছবির গানের সোর্স");
+  syncSettingsInputs();
+  if(state.status)setStatus(state.status);
+  renderList();updateNow();refreshFormLabels();
+}
+function renderList(){
+  var host=document.getElementById("heSong339List");
+  if(!host)return;
+  var all=searchFiles(state.files,state.query);
+  if(!all.length){
+    host.innerHTML='<div class="he339-empty">'+esc(state.files.length?T("No song matches this search.","এই খোঁজে কোনো গান মেলেনি।"):T("No songs loaded yet. Admin: add Apps Script URL or Drive API key in settings above, then Refresh. New songs uploaded to the Drive folder will then appear automatically.","এখনো গান লোড হয়নি। Admin: উপরে settings-এ Apps Script URL অথবা Drive API key বসিয়ে Refresh চাপুন। তারপর Drive ফোল্ডারে নতুন গান দিলেই অটোমেটিক আসবে।"))+'</div>';
+    return;
+  }
+  var slice=all.slice(0,state.shown);
+  var html=slice.map(function(f){
+    var isCur=state.current&&state.current.id===f.id;
+    var renamed=f.display!==baseName(f.name);
+    return '<div class="he339-item'+(isCur?" current":"")+'" data-id="'+esc(f.id)+'">'
+      +'<button type="button" class="he339-play" onclick="heSong339Play(\''+esc(f.id)+'\')" title="'+esc(T("Play full song","পুরো গান বাজান"))+'">'+(isCur&&state.playing?"❚❚":"▶")+'</button>'
+      +'<div class="he339-meta" onclick="heSong339Select(\''+esc(f.id)+'\')"><div class="he339-name">'+esc(f.display)+'</div>'
+      +'<div class="he339-sub">'+esc(f.name)+(f.size?" • "+fmtSize(f.size):"")+(renamed?" • "+esc(T("renamed","নাম বদলানো")):"")+'</div></div>'
+      +(state.editMode&&isAdminCtx()?'<button type="button" class="he339-mini" onclick="heSong339Rename(\''+esc(f.id)+'\')" title="'+esc(T("Rename","নাম বদলান"))+'">✎</button>':"")
+      +(state.target?'<button type="button" class="he339-use" onclick="heSong339Use(\''+esc(f.id)+'\')">'+esc(T("Use","ব্যবহার করুন"))+'</button>':"")
+      +'</div>';
+  }).join("");
+  if(all.length>state.shown)html+='<button type="button" class="he339-more" onclick="heSong339More()">'+esc(T("Show more","আরো দেখুন"))+" ("+(all.length-state.shown)+")</button>";
+  host.innerHTML=html;
+}
+function findFile(id){for(var i=0;i<state.files.length;i++)if(state.files[i].id===id)return state.files[i];return null;}
+window.heSong339Select=function(id){
+  var f=findFile(id);if(!f)return;
+  state.current=f;
+  var s=document.getElementById("heSong339RangeStart"),e=document.getElementById("heSong339RangeEnd");
+  if(s&&!s.value)s.value="0";if(e&&!e.value)e.value="0";
+  updateNow();renderList();
+};
+window.heSong339Play=function(id){
+  var f=findFile(id);if(!f)return;
+  if(state.current&&state.current.id===id&&audio&&audioCfg&&!audioCfg.loop){
+    if(state.playing){audio.pause();state.playing=false;}
+    else{var p=audio.play();if(p&&p.catch)p.catch(function(){});state.playing=true;}
+    updateNow();renderList();return;
+  }
+  if(typeof hePauseOtherPlayersFor==="function")try{hePauseOtherPlayersFor("songLibrary339",false);}catch(err){}
+  state.current=f;
+  playAudio({urls:driveUrls(f.id),start:0,end:0,loop:false,file:f});
+};
+window.heSong339PlayRange=function(){
+  var f=state.current;
+  if(!f){setStatus(T("Select a song first.","আগে একটা গান সিলেক্ট করুন।"));return;}
+  var s=Math.max(0,Number((document.getElementById("heSong339RangeStart")||{}).value)||0);
+  var e=Math.max(0,Number((document.getElementById("heSong339RangeEnd")||{}).value)||0);
+  var v=rangeValid(s,e,audio&&isFinite(audio.duration)?audio.duration:0);
+  if(!v.ok){setStatus(T("End time must be after start time.","শেষের সময় শুরুর সময়ের পরে হতে হবে।"));return;}
+  playAudio({urls:driveUrls(f.id),start:s,end:e,loop:false,file:f});
+};
+window.heSong339Use=function(id){
+  var f=findFile(id);if(!f||!state.target)return;
+  var s=Math.max(0,Number((document.getElementById("heSong339RangeStart")||{}).value)||0);
+  var e=Math.max(0,Number((document.getElementById("heSong339RangeEnd")||{}).value)||0);
+  if(e>0&&e<=s){setStatus(T("End time must be after start time.","শেষের সময় শুরুর সময়ের পরে হতে হবে।"));return;}
+  var target=state.target;
+  forms[target].source="drive";forms[target].driveFileId=f.id;forms[target].driveName=displayName(f);
+  forms[target].uploadData="";forms[target].uploadName="";
+  setFormRange(target,s,e);
+  selectSource(target,"drive");
+  stopAudio();
+  window.heSong339Close();
+  focusForm(target);
+};
+window.heSong339Rename=function(id){
+  var f=findFile(id);if(!f||!isAdminCtx())return;
+  var host=document.querySelector('.he339-item[data-id="'+CSS.escape(id)+'"]');
+  if(!host)return;
+  var cur=displayName(f);
+  host.innerHTML='<input class="he339-rename" value="'+esc(cur)+'" maxlength="120">'
+    +'<button type="button" class="he339-use" onclick="heSong339RenameSave(\''+esc(id)+'\')">'+esc(T("Save","সেভ"))+'</button>'
+    +'<button type="button" class="he339-mini" onclick="heSong339Render339()">✕</button>';
+  var inp=host.querySelector("input");if(inp){inp.focus();inp.select();}
+};
+window.heSong339Render339=function(){renderList();};
+window.heSong339RenameSave=async function(id){
+  var f=findFile(id);if(!f)return;
+  var host=document.querySelector('.he339-item[data-id="'+CSS.escape(id)+'"]');
+  var inp=host?host.querySelector("input"):null;
+  var name=inp?inp.value.trim():"";
+  var lib=cfgLib();
+  if(name&&name!==baseName(f.name)){lib.names[f.id]=name;lib.namesByFile[safeKey(baseName(f.name))]=name;}
+  else{delete lib.names[f.id];delete lib.namesByFile[safeKey(baseName(f.name))];}
+  if(typeof logHeActivity==="function")try{logHeActivity("Song Rename","Gallery",name||baseName(f.name),"Drive song renamed: "+f.name+" → "+(name||baseName(f.name)));}catch(e){}
+  renderList();
+  var ok=(typeof saveHeLiveConfig==="function")?await saveHeLiveConfig():false;
+  setStatus(ok?T("Name saved — same on all devices. Search finds old file name and new name both.","নাম সেভ হয়েছে — সব ডিভাইসে একই। পুরোনো ফাইলের নাম আর নতুন নাম দুটো দিয়েই খুঁজলে পাবেন।"):T("Name could not save — check internet.","নাম সেভ হয়নি — ইন্টারনেট দেখুন।"));
+};
+function updateNow(){
+  var el=document.getElementById("heSong339Now");
+  if(!el)return;
+  var cur=audio?audio.currentTime:0,dur=audio&&isFinite(audio.duration)?audio.duration:0;
+  var name=state.current?displayName(state.current):T("No song selected","কোনো গান সিলেক্ট করা নেই");
+  el.innerHTML="<b>"+esc(name)+"</b><span>"+fmtTime(cur)+" / "+(dur?fmtTime(dur):"--:--")+"</span>";
+  var s=document.getElementById("heSong339RangeStart"),e=document.getElementById("heSong339RangeEnd");
+  if(s)s.placeholder=T("Start sec","শুরু সেকেন্ড");
+  if(e)e.placeholder=T("End sec (0=full)","শেষ সেকেন্ড (০=পুরো)");
+}
+/* ---------- forms ---------- */
+var formIds={
+ add:{tabs:{upload:"heGallerySongSrcUploadBtn",drive:"heGallerySongSrcDriveBtn",yt:"heGallerySongSrcYtBtn",fb:"heGallerySongSrcFbBtn"},
+      wraps:{upload:"heGallerySongUploadWrap",drive:"heGallerySongDriveWrap",yt:"heGallerySongYtWrap",fb:"heGallerySongFbWrap"},
+      start:"admPhotoStart",end:"admPhotoEnd",driveName:"heGalleryDriveName",uploadName:"heGalleryUploadName"},
+ edit:{tabs:{upload:"heEditGalSrcUploadBtn",drive:"heEditGalSrcDriveBtn",yt:"heEditGalSrcYtBtn",fb:"heEditGalSrcFbBtn"},
+      wraps:{upload:"heEditSongUploadWrap",drive:"heEditSongDriveWrap",yt:"heEditCodeWrap",fb:"heEditCodeWrap"},
+      start:"heEditSongStart",end:"heEditSongEnd",driveName:"heEditDriveName",uploadName:"heEditUploadName"},
+ logo:{tabs:{upload:"heLogoSongSrcUploadBtn",drive:"heLogoSongSrcDriveBtn",yt:"heLogoSongSrcYtBtn",fb:"heLogoSongSrcFbBtn"},
+      wraps:{upload:"heLogoSongUploadWrap",drive:"heLogoSongDriveWrap",yt:"heLogoSongYtWrap",fb:"heLogoSongFbWrap"},
+      start:"heLogoSongStart",end:"heLogoSongEnd",driveName:"heLogoDriveName",uploadName:"heLogoUploadName"}
+};
+function setFormRange(form,s,e){
+  var ids=formIds[form];if(!ids)return;
+  var se=document.getElementById(ids.start),ee=document.getElementById(ids.end);
+  if(se)se.value=String(s||0);if(ee)ee.value=String(e||0);
+  if(form==="logo"&&window._heLogoOrigInput339)try{window._heLogoOrigInput339();}catch(err){}
+}
+function focusForm(form){
+  var ids=formIds[form];var el=ids&&document.getElementById(ids.tabs.drive);
+  if(el){try{el.scrollIntoView({block:"center",behavior:"smooth"});el.focus();}catch(e){}}
+}
+function selectSource(form,src){
+  if(!forms[form])return;
+  forms[form].source=src;
+  var ids=formIds[form];
+  Object.keys(ids.tabs).forEach(function(k){
+    var b=document.getElementById(ids.tabs[k]);if(b)b.classList.toggle("active",k===src);
+  });
+  if(form==="edit"){
+    var up=document.getElementById(ids.wraps.upload),dr=document.getElementById(ids.wraps.drive),code=document.getElementById(ids.wraps.yt);
+    if(up)up.style.display=src==="upload"?"block":"none";
+    if(dr)dr.style.display=src==="drive"?"block":"none";
+    if(code)code.style.display=(src==="yt"||src==="fb")?"block":"none";
+    var pv=document.getElementById("heEditSongPreview339");if(pv)pv.style.display="inline-flex";
+    var lbl=document.getElementById("heEditCodeLabel"),inp=document.getElementById("heEditCodeInput");
+    if(lbl&&(src==="yt"||src==="fb"))lbl.textContent=src==="fb"?T("Facebook Song Embed Code (<iframe ...>)","Facebook গানের Embed কোড (<iframe ...>)"):T("Song YouTube ID or Link","গানের YouTube ID / লিংক");
+    if(inp)inp.placeholder=src==="fb"?"Paste Facebook <iframe ...></iframe> code":"e.g. ebZj_nrmH-c";
+  }else{
+    Object.keys(ids.wraps).forEach(function(k){
+      var w=document.getElementById(ids.wraps[k]);if(w)w.style.display=k===src?"block":"none";
+    });
+  }
+  refreshFormLabels();
+}
+window.heSong339SelectSource=function(form,src){
+  if(form==="add"&&typeof selectHeGallerySongSource==="function"&&!window._he339InSelect){window._he339InSelect=true;try{selectHeGallerySongSource(src);}finally{window._he339InSelect=false;}return;}
+  if(form==="edit"&&typeof selectHeEditGallerySongSource==="function"&&!window._he339InSelect){window._he339InSelect=true;try{selectHeEditGallerySongSource(src);}finally{window._he339InSelect=false;}return;}
+  if(form==="logo"&&(src==="yt"||src==="fb")&&window._heLogoOrigSelect339){window._heLogoOrigSelect339(src);}
+  selectSource(form,src);
+};
+window.heSong339SyncForm=function(form,src){selectSource(form,src);};
+window.heSong339GetForm=function(form){return forms[form]||{};};
+window.heSong339SetFormFromSong=function(form,song){
+  song=song||{};
+  var src=song.songSource||song.source||(song.fbEmbed&&!song.ytId?"fb":"yt");
+  if(["upload","drive","yt","fb"].indexOf(src)<0)src="yt";
+  forms[form]={source:src,driveFileId:song.driveFileId||"",driveName:song.driveName||"",uploadName:song.uploadName||"",uploadData:song.uploadData||""};
+  selectSource(form,src);
+};
+window.heSong339UploadChange=function(form,input){
+  var f=input&&input.files&&input.files[0];if(!f)return;
+  var MAX=2*1024*1024;
+  if(f.size>MAX){
+    alert(T("This song is "+fmtSize(f.size)+". Upload here keeps max 2 MB so the website stays fast on all devices. For a bigger song, put it in the Drive folder and choose Drive Library.","এই গানটা "+fmtSize(f.size)+"। ওয়েবসাইট সব ডিভাইসে দ্রুত রাখতে এখানে সর্বোচ্চ 2 MB আপলোড হয়। বড় গান হলে Drive ফোল্ডারে রেখে Drive Library থেকে বেছে নিন।"));
+    input.value="";return;
+  }
+  var reader=new FileReader();
+  reader.onload=function(){
+    forms[form].source="upload";forms[form].uploadName=f.name;forms[form].uploadData=String(reader.result||"");
+    forms[form].driveFileId="";forms[form].driveName="";
+    selectSource(form,"upload");
+  };
+  reader.readAsDataURL(f);
+};
+window.heSong339PreviewForm=function(form){
+  var ids=formIds[form];
+  var s=Math.max(0,Number((document.getElementById(ids.start)||{}).value)||0);
+  var e=Math.max(0,Number((document.getElementById(ids.end)||{}).value)||0);
+  if(e>0&&e<=s){alert(T("End time must be after start time.","শেষের সময় শুরুর সময়ের পরে হতে হবে।"));return;}
+  var st=forms[form],urls=null,name="";
+  if(st.source==="upload"&&st.uploadData){urls=[st.uploadData];name=st.uploadName;}
+  else if(st.source==="drive"&&st.driveFileId){urls=driveUrls(st.driveFileId);name=st.driveName;}
+  else{alert(T("Choose an uploaded song or a Drive Library song first to preview. YouTube/Facebook preview stays as before.","প্রিভিউর জন্য আগে আপলোড করা গান অথবা Drive Library-র গান বেছে নিন। YouTube/Facebook আগের মতোই।"));return;}
+  state.current=null;
+  playAudio({urls:urls,start:s,end:e,loop:false,file:null});
+  setStatus(T("Preview: ","প্রিভিউ: ")+(name||"")+" ("+fmtTime(s)+"–"+(e?fmtTime(e):T("full","পুরো"))+")");
+};
+function refreshFormLabels(){
+  ["add","edit","logo"].forEach(function(form){
+    var ids=formIds[form],st=forms[form];
+    var dn=document.getElementById(ids.driveName);
+    if(dn)dn.textContent=st.driveFileId?(st.driveName||st.driveFileId):T("No Drive song selected yet","এখনো Drive গান বেছে নেওয়া হয়নি");
+    var un=document.getElementById(ids.uploadName);
+    if(un)un.textContent=st.uploadData?(st.uploadName||T("Uploaded song ready","আপলোড করা গান তৈরি")):T("No song uploaded yet (max 2 MB)","এখনো গান আপলোড হয়নি (সর্বোচ্চ 2 MB)");
+  });
+  document.querySelectorAll("[data-he339-label]").forEach(function(el){
+    var key=el.getAttribute("data-he339-label");
+    var map={
+      upload:[ "⬆ Upload Own Song (recommended)","⬆ নিজের গান আপলোড (সাজেস্ট করা)"],
+      drive:["🎵 Drive Library","🎵 Drive লাইব্রেরি"],
+      openLib:["Open Song Library","গানের লাইব্রেরি খুলুন"],
+      preview:["▶ Preview Range","▶ রেঞ্জ প্রিভিউ"],
+      chooseFile:["Choose song file (mp3/m4a/ogg/wav, max 2 MB)","গানের ফাইল বেছে নিন (mp3/m4a/ogg/wav, সর্বোচ্চ 2 MB)"]
+    };
+    if(map[key])el.textContent=bn()?map[key][1]:map[key][0];
+  });
+}
+/* ---------- logo wrapping (honey-ui.js untouched) ---------- */
+function wrapLogo(){
+  if(window._he339LogoWrapped)return;
+  if(typeof startHeLogoSpotlightSong!=="function")return;
+  window._he339LogoWrapped=true;
+  var origStart=startHeLogoSpotlightSong,origStop=(typeof stopHeLogoSpotlightSong==="function")?stopHeLogoSpotlightSong:null;
+  window._heLogoOrigSelect339=(typeof selectHeLogoSongSource==="function")?selectHeLogoSongSource:null;
+  window._heLogoOrigInput339=(typeof onHeLogoSongInputChange==="function")?onHeLogoSongInputChange:null;
+  var origSave=(typeof admSaveLogoSpotlight==="function")?admSaveLogoSpotlight:null;
+  var origClear=(typeof clearHeLogoSongInputs==="function")?clearHeLogoSongInputs:null;
+  var origRender=(typeof renderHeLogoAdminPanel==="function")?renderHeLogoAdminPanel:null;
+  window.startHeLogoSpotlightSong=function(fx){
+    loadCache();
+    var song=fx&&fx.song;
+    var r=resolveSong(song?{songSource:song.source,ytId:song.ytId,fbEmbed:song.fbEmbed,start:song.start,end:song.end,driveFileId:song.driveFileId,driveName:song.driveName,uploadName:song.uploadName,uploadData:song.uploadData}:null);
+    if(r){
+      if(origStop)try{origStop();}catch(e){}
+      var wave=document.getElementById("heLogoSoundWave");if(wave)wave.classList.add("active");
+      playAudio({urls:r.urls,start:r.start,end:r.end,loop:true,file:r.file||null,onFail:function(){try{origStart(fx);}catch(e){}}});
+      return;
+    }
+    if(song&&song.ytId&&song.source!=="fb"&&!state.attempted){
+      refresh(false).then(function(){
+        var r2=resolveSong({songSource:song.source,ytId:song.ytId,start:song.start,end:song.end});
+        if(r2)window.startHeLogoSpotlightSong(fx);else origStart(fx);
+      });
+      return;
+    }
+    origStart(fx);
+  };
+  window.stopHeLogoSpotlightSong=function(){stopAudio();if(origStop)origStop();};
+  window.selectHeLogoSongSource=function(src){window.heSong339SelectSource("logo",src);};
+  if(origClear)window.clearHeLogoSongInputs=function(){
+    forms.logo={source:forms.logo.source,driveFileId:"",driveName:"",uploadName:"",uploadData:""};
+    origClear();selectSource("logo",forms.logo.source);
+  };
+  if(origRender)window.renderHeLogoAdminPanel=function(){
+    var r=origRender.apply(this,arguments);
+    try{
+      var song=heLiveConfig&&heLiveConfig.logoSpotlight&&heLiveConfig.logoSpotlight.song;
+      if(song&&(song.source==="drive"||song.source==="upload"))window.heSong339SetFormFromSong("logo",song);
+      else if(song)selectSource("logo",song.source==="fb"?"fb":"yt");
+    }catch(e){}
+    return r;
+  };
+  if(origSave)window.admSaveLogoSpotlight=async function(){
+    var st=forms.logo;
+    var r=await origSave.apply(this,arguments);
+    if(st.source==="drive"||st.source==="upload"){
+      var s=Math.max(0,Number((document.getElementById("heLogoSongStart")||{}).value)||0);
+      var e=Math.max(0,Number((document.getElementById("heLogoSongEnd")||{}).value)||0);
+      if(!heLiveConfig.logoSpotlight)heLiveConfig.logoSpotlight={};
+      heLiveConfig.logoSpotlight.song={source:st.source,ytId:"",fbEmbed:"",start:s,end:e,driveFileId:st.driveFileId||"",driveName:st.driveName||"",uploadName:st.uploadName||"",uploadData:st.uploadData||""};
+      if(typeof saveHeLiveConfig==="function")await saveHeLiveConfig();
+    }
+    return r;
+  };
+}
+/* language switch keeps drawer + form labels instant */
+["toggleLang","heAdmToggleLang"].forEach(function(name){
+  var orig=window[name];
+  if(typeof orig==="function"&&!orig._he339){
+    var wrapped=function(){var r=orig.apply(this,arguments);setTimeout(renderAll,60);return r;};
+    wrapped._he339=true;window[name]=wrapped;
+  }
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"&&drawerEl()&&drawerEl().classList.contains("open"))window.heSong339Close();
+});
+function init(){
+  loadCache();state.lang=bn()?"BN":"EN";
+  wrapLogo();
+  var tries=0,t=setInterval(function(){wrapLogo();if(window._he339LogoWrapped||++tries>20)clearInterval(t);},500);
+  refreshFormLabels();renderAll();
+  /* idle listing only when configured, so boot stays fast; embedded attempt on drawer/photo need */
+  setTimeout(function(){
+    var lib=cfgLib();
+    if(lib.appsScriptUrl||lib.apiKey)refresh(false);
+  },2500);
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+window.heSong339Test={parseApps:parseApps,parseApi:parseApi,parseEmbedded:parseEmbedded,matchByYt:matchByYt,searchFiles:searchFiles,mergeNames:mergeNames,rangeValid:rangeValid,fmtTime:fmtTime,baseName:baseName,safeKey:safeKey,displayName:displayName,cleanFiles:cleanFiles,driveUrls:driveUrls};
+window.heSong339RefreshList=refresh;
+})();
+</script>
+
 </body>
 </html>
