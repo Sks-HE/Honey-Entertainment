@@ -1,7 +1,7 @@
     // ===== HONEY ENTERTAINMENT ADMIN, BILINGUAL I18N, LOCKOUT, FONTS & CLOUD SYNC ENGINE =====
 /* ===== WEBSITE VERSION — প্রতিটা নতুন update-এ শুধু এই এক জায়গা বদলালেই
    admin panel-এ Cloud Sync-এর পাশে নতুন version automatic দেখাবে ===== */
-const HE_WEBSITE_VERSION = "v3.32";
+const HE_WEBSITE_VERSION = "v3.33";
 window.HE_WEBSITE_VERSION = HE_WEBSITE_VERSION;
 function heRenderVersionPill320() {
     var sync = document.getElementById("heSyncStatusPill");
@@ -4755,7 +4755,10 @@ function getHeDeviceDetails() {
     let browser = "Unknown Browser";
     let browserIcon = "🌐";
 
-    if (window._heIsBrave || (navigator.brave && typeof navigator.brave.isBrave === "function") || brands.some(b => b.includes("brave")) || /brave/i.test(ua)) {
+    if (/HoneyEntertainmentApp/i.test(ua)) {
+        browser = "Honey App";
+        browserIcon = "📱";
+    } else if (window._heIsBrave || (navigator.brave && typeof navigator.brave.isBrave === "function") || brands.some(b => b.includes("brave")) || /brave/i.test(ua)) {
         browser = "Brave";
         browserIcon = "🦁";
     } else if (/fban|fbav|fb_iab/i.test(ua)) {
