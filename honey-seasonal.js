@@ -1,4 +1,3 @@
-
 (function () {
     const defaultNextYear = () => (typeof heNyDefaultTargetYear === "function" ? heNyDefaultTargetYear() : new Date().getFullYear() + 1);
     const isBn = () => (typeof currentLang !== "undefined" && currentLang === "BN");
@@ -2500,6 +2499,21 @@
                 if (document.hidden) { nyPendingBig = true; return; }
                 nyPendingBig = false;
                 nyBigKey = key;
+                /* v3.38: BIG celebration app-only, once per day per device on
+                   first entry. Website: no big celebration. Small/normal
+                   (light) celebration continues everywhere as before. */
+                var heInApp338 = /HoneyEntertainmentApp/.test(navigator.userAgent) || !!window.HoneyApp;
+                var heDay338 = new Date(), heDayKey338 = st.newYearTarget + "-" + heDay338.getFullYear() + "-" + (heDay338.getMonth()+1) + "-" + heDay338.getDate();
+                var heBigSeen338 = false;
+                try { heBigSeen338 = localStorage.getItem("he_ny_big_day338") === heDayKey338; } catch (e) {}
+                if (!heInApp338 || heBigSeen338) {
+                    nyEnsureLayer();
+                    siteFx.attach(nyFrontCanvas);
+                    siteFx.setStyles(styleIds);
+                    if (!nyReduced() && siteFx.mode() !== "light") siteFx.setMode("light");
+                    return;
+                }
+                try { localStorage.setItem("he_ny_big_day338", heDayKey338); } catch (e) {}
                 nyStartBig({});
                 /* greeting voice only when the countdown just finished here at midnight,
                    never on a later entry or refresh during the celebration window */
