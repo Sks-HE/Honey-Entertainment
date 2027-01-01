@@ -1,7 +1,7 @@
     // ===== HONEY ENTERTAINMENT ADMIN, BILINGUAL I18N, LOCKOUT, FONTS & CLOUD SYNC ENGINE =====
 /* ===== WEBSITE VERSION — প্রতিটা নতুন update-এ শুধু এই এক জায়গা বদলালেই
    admin panel-এ Cloud Sync-এর পাশে নতুন version automatic দেখাবে ===== */
-const HE_WEBSITE_VERSION = "v3.35";
+const HE_WEBSITE_VERSION = "v3.36";
 window.HE_WEBSITE_VERSION = HE_WEBSITE_VERSION;
 function heRenderVersionPill320() {
     var sync = document.getElementById("heSyncStatusPill");
@@ -3971,7 +3971,7 @@ async function admSaveCustomTitles() {
     const gv = id => (document.getElementById(id)?.value || "").trim();
     const rockLabelEn = gv("admTitleRockLabelEn");
     const rockLabelBn = gv("admTitleRockLabelBn");
-    heLiveConfig.customTitles = Object.assign({}, heLiveConfig.customTitles || {}, { /* v3.35 keep game settings/billboards/games list */
+    heLiveConfig.customTitles = Object.assign({}, heLiveConfig.customTitles || {}, { /* v3.36 keep game settings/logo/billboards/games list */
         bhHeadingEn: gv("admTitleBhHeadingEn"),
         bhHeadingBn: gv("admTitleBhHeadingBn"),
         bhLabelEn: gv("admTitleBhLabelEn"),
@@ -7580,6 +7580,9 @@ function heGameRefreshCard(){
     var c=heGameCfg(), bn=(typeof currentLang!=="undefined"&&currentLang==="BN");
     var set=function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;};
     set("admGameTitle",bn?"Run গেম":"Run Game");
+    set("admGameLblLogo",bn?"Run Play গেমের লোগো URL (খালি = ডিফল্ট ব্যাজ)":"Run Play game logo URL (empty = default badge)");
+    set("admGameLblLogoUpload",bn?"অথবা লোগো ছবি আপলোড করুন":"Or upload logo image");
+    set("admGameLogoResetBtn",bn?"ডিফল্ট লোগো ফেরান":"Reset to default logo");
     set("admGameLblPoster",bn?"অ্যাড পোস্টার ছবির URL (খালি = ডিফল্ট গেম পোস্টার)":"Ad Poster Image URL (empty = default game poster)");
     set("admGameLblUpload",bn?"অথবা পোস্টার ছবি আপলোড করুন":"Or upload poster image");
     set("admGameLblAd",bn?"ওয়েবসাইটে ঢুকলে ৩ সেকেন্ডের গেম অ্যাড দেখাও":"Show 3-second game ad on website entry");
@@ -7590,6 +7593,8 @@ function heGameRefreshCard(){
     var cardEl=document.getElementById("admGameCard");
     if(cardEl&&cardEl.classList.contains("he-acc-open")&&window._heGameCardInit) return;
     window._heGameCardInit=true;
+    var lu=document.getElementById("admGameLogoUrl"); if(lu&&document.activeElement!==lu)lu.value=c.gameLogo&&String(c.gameLogo).indexOf("data:")!==0?c.gameLogo:"";
+    var lprev=document.getElementById("admGameLogoPrev"); if(lprev){lprev.innerHTML=c.gameLogo?'<img src="'+String(c.gameLogo).replace(/"/g,"&quot;")+'" style="width:72px;height:72px;object-fit:contain;display:block;margin-top:8px">':"";}
     var u=document.getElementById("admGamePosterUrl"); if(u&&document.activeElement!==u)u.value=c.gamePoster&&String(c.gamePoster).indexOf("data:")!==0?c.gamePoster:"";
     var ad=document.getElementById("admGameAdEnable"); if(ad)ad.checked=c.gameAdEnabled!==false;
     var on=document.getElementById("admGameEnable"); if(on)on.checked=c.gameEnabled!==false;
@@ -7612,8 +7617,28 @@ function admGamePosterFile(input){
     };
     reader.readAsDataURL(f);
 }
+function admGameLogoFile(input){
+    var f=input&&input.files&&input.files[0]; if(!f)return;
+    var reader=new FileReader();
+    reader.onload=function(){
+        var img=new Image();
+        img.onload=function(){
+            var max=512,sc=Math.min(1,max/Math.max(img.width,img.height));
+            var cv=document.createElement("canvas"); cv.width=Math.round(img.width*sc); cv.height=Math.round(img.height*sc);
+            cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+            heGameCfg().gameLogo=cv.toDataURL("image/png");
+            window._heGameCardInit=false; heGameRefreshCard();
+        };
+        img.src=reader.result;
+    };
+    reader.readAsDataURL(f); input.value="";
+}
+function admGameLogoReset(){ heGameCfg().gameLogo=""; var lu=document.getElementById("admGameLogoUrl"); if(lu)lu.value=""; window._heGameCardInit=false; heGameRefreshCard(); }
 async function admSaveGameSettings(){
     var c=heGameCfg();
+    var lu=document.getElementById("admGameLogoUrl");
+    if(lu&&lu.value.trim()) c.gameLogo=lu.value.trim();
+    else if(lu&&!lu.value.trim()&&c.gameLogo&&String(c.gameLogo).indexOf("data:")!==0) c.gameLogo="";
     var u=document.getElementById("admGamePosterUrl");
     if(u&&u.value.trim()) c.gamePoster=u.value.trim();
     else if(u&&!u.value.trim()&&c.gamePoster&&String(c.gamePoster).indexOf("data:")!==0) c.gamePoster="";
