@@ -11159,6 +11159,7 @@ function loadAndPlayYtOriginal339(index) {
     const item = window.galleryItems[index];
     stopGalleryFbSong();
     const useFb = !!(item && ((item.songSource === 'fb' && item.fbEmbed) || (!item.ytId && item.fbEmbed)));
+    he342SetSongPreview(!useFb && !!(item && item.ytId)); /* v3.42 */
     if (useFb) {
         if (ytPlayer && typeof ytPlayer.stopVideo === 'function') {
             try { ytPlayer.stopVideo(); } catch (e) {}
@@ -11241,6 +11242,13 @@ function toggleYtPlayPause() {
     updatePlayPauseUI();
     
 }
+/* v3.42: Drive/uploaded song = no video preview above Pause, only pause button.
+   YouTube song = preview may show. */
+function he342SetSongPreview(show){
+    const c=document.getElementById('ytMiniPlayerContainer');
+    if(c)c.style.display=show?'':'none';
+}
+window.he342SetSongPreview=he342SetSongPreview;
 function updatePlayPauseUI() {
     const label = document.getElementById('playPauseValue');
     const t = translations[currentLang]; // এই লাইনটি ভাষা অনুযায়ী শব্দ ঠিক করবে
@@ -13110,6 +13118,7 @@ if (ytPlayer && typeof ytPlayer.stopVideo === 'function') {
     ytPlayer.stopVideo();
 }
 if (typeof stopGalleryFbSong === 'function') stopGalleryFbSong();
+if (typeof window.heSong339Stop === 'function') window.heSong339Stop(); /* v3.42 */
 isYtPlaying = false;
 updatePlayPauseUI();
 closePhotoMenu();
@@ -20937,6 +20946,12 @@ try {
   var btn=document.getElementById("menuBtn");
   if(btn)btn.addEventListener("click",function(){setTimeout(heRenderNotify336,60);});
   var dd=document.getElementById("dropdown");
+ if(dd&&!document.getElementById("heAppMenuClose341")){
+   var cb=document.createElement("button");cb.id="heAppMenuClose341";cb.type="button";cb.textContent="✕ Close";
+   cb.style.cssText="align-self:flex-end;margin:2px 2px 6px;padding:9px 16px;border-radius:999px;border:2px solid var(--accent,#e84393);background:var(--accent,#e84393);color:#fff;font-weight:900;cursor:pointer";
+   cb.onclick=function(e){e.stopPropagation();dd.classList.remove("active");document.body.classList.remove("he-menu-open338");};
+   dd.insertBefore(cb,dd.firstChild);
+ }
   if(dd){dd.addEventListener("click",function(){if(typeof resetMenuTimer==="function")resetMenuTimer();});dd.addEventListener("touchstart",function(){if(typeof resetMenuTimer==="function")resetMenuTimer();},{passive:true});}
   if(typeof window.toggleLang==="function"&&!window.toggleLang._he336){
     var orig336=window.toggleLang;
@@ -21140,6 +21155,12 @@ body.he-menu-open338 .dropdown-menu,body.he-menu-open338 .dropdown-menu *{animat
  if(!inApp)return;
  document.documentElement.classList.add("he-in-app335");
  var dd=document.getElementById("dropdown");
+ if(dd&&!document.getElementById("heAppMenuClose341")){
+   var cb=document.createElement("button");cb.id="heAppMenuClose341";cb.type="button";cb.textContent="✕ Close";
+   cb.style.cssText="align-self:flex-end;margin:2px 2px 6px;padding:9px 16px;border-radius:999px;border:2px solid var(--accent,#e84393);background:var(--accent,#e84393);color:#fff;font-weight:900;cursor:pointer";
+   cb.onclick=function(e){e.stopPropagation();dd.classList.remove("active");document.body.classList.remove("he-menu-open338");};
+   dd.insertBefore(cb,dd.firstChild);
+ }
  if(dd&&window.MutationObserver){
    new MutationObserver(function(){
      document.body.classList.toggle("he-menu-open338",dd.classList.contains("active"));
@@ -21210,7 +21231,6 @@ body.dark-mode .he339-item{background:#262626}
 .he339-empty{font-size:13.5px;line-height:1.6;padding:14px 6px}
 body.he-song339-open{overflow:hidden}
 </style>
-<button type="button" id="heSong339Tab" onclick="heSong339OpenLibrary('')" title="Song Library">🎵 <span id="heSong339TabText">Songs</span></button>
 <div id="heSong339Drawer" aria-hidden="true" role="dialog" aria-label="Song Library">
   <div class="he339-head">
     <h3 id="heSong339Title">Song Library</h3>
@@ -21458,15 +21478,27 @@ function onTime(){
   }
   updateNow();
 }
+var blobCache341={};
 function playAudio(cfg){
   ensureAudio();
   audioCfg=cfg;audioUrls=cfg.urls||[cfg.url];audioUrlIdx=0;
   state.current=cfg.file||state.current;state.rangeStart=cfg.start||0;state.rangeEnd=cfg.end||0;
-  audio.src=audioUrls[0];audio.load();
-  var p=audio.play();
-  state.playing=true;
-  if(p&&p.catch)p.catch(function(){/* autoplay may need tap; error event handles fallback */});
-  startTick();updateNow();renderList();
+  state.playing=true;startTick();updateNow();renderList();
+  var first=audioUrls[0];
+  function direct(){if(audioCfg!==cfg)return;audio.src=first;audio.load();var p=audio.play();if(p&&p.catch)p.catch(function(){});}
+  /* v3.41: Drive sends Content-Disposition:attachment, direct <audio> often refuses.
+     Fetch (CORS *) -> blob URL plays reliably, range seek works on blob. */
+  if(first&&/^https:\/\/(drive|docs)\.google\.com\//.test(first)){
+    if(blobCache341[first]){audio.src=blobCache341[first];audio.load();var p2=audio.play();if(p2&&p2.catch)p2.catch(function(){});return;}
+    setStatus(T("Loading song…","গান লোড হচ্ছে…"));
+    fetch(first).then(function(r){if(!r.ok)throw new Error(r.status);return r.blob();}).then(function(b){
+      if(audioCfg!==cfg)return;
+      if(!b||b.size<1000)throw new Error("empty");
+      var u=URL.createObjectURL(b);blobCache341[first]=u;
+      audio.src=u;audio.load();var p=audio.play();if(p&&p.catch)p.catch(function(){});
+      setStatus(T("Playing.","বাজছে।"));
+    }).catch(function(){direct();});
+  }else direct();
 }
 function stopAudio(){
   if(audio){try{audio.pause();audio.removeAttribute("src");audio.load();}catch(e){}}
@@ -21502,6 +21534,7 @@ window.heSong339TryPhoto=function(item,fallback){
     if(typeof stopGalleryFbSong==="function")try{stopGalleryFbSong();}catch(e){}
     if(typeof ytPlayer!=="undefined"&&ytPlayer&&ytPlayer.stopVideo)try{ytPlayer.stopVideo();}catch(e){}
     window.heGalleryActiveSongType339="drive";
+    if(typeof he342SetSongPreview==="function")he342SetSongPreview(false); /* v3.42 no preview */
     if(typeof heGalleryActiveSongType!=="undefined")try{heGalleryActiveSongType="drive";}catch(e){}
     playAudio({urls:r.urls,start:r.start,end:r.end,loop:true,file:r.file||null,onFail:function(){window.heGalleryActiveSongType339="";if(fallback)fallback();}});
     if(typeof isYtPlaying!=="undefined")try{isYtPlaying=true;}catch(e){}
@@ -21511,6 +21544,7 @@ window.heSong339TryPhoto=function(item,fallback){
   /* unknown library + yt song: one listing attempt, then decide (no fake) */
   if(item&&item.ytId&&item.songSource!=="fb"&&!state.attempted){
     window.heGalleryActiveSongType339="drive";
+    if(typeof he342SetSongPreview==="function")he342SetSongPreview(false);
     refresh(false).then(function(){
       var r2=resolveSong(item);
       if(r2){window.heSong339TryPhoto(item,fallback);}
@@ -21532,6 +21566,7 @@ window.heSong339TogglePhoto=function(){
 function setStatus(msg){state.status=msg;var el=document.getElementById("heSong339Status");if(el)el.textContent=msg;}
 function drawerEl(){return document.getElementById("heSong339Drawer");}
 function openLibrary(target){
+  if(!target&&!document.body.classList.contains("admin-panel-open"))return; /* v3.41 admin only, never public */
   state.target=target||"";
   state.adminCtx=!!target||document.body.classList.contains("admin-panel-open");
   state.shown=80;
