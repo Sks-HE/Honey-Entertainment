@@ -9885,6 +9885,14 @@ body.dark-mode .he-dt-cancel323:hover{background:#4e4f50}
 <span id="shareBtnText">Share</span>
 </button>
     </div>
+    <div class="he-menu-row327" id="heAppNotifyRow335">
+      <button type="button" class="menu-h-btn" id="heAppNotifyBtn335" onclick="heAppOpenNotifications335(); event.stopPropagation()" title="Notifications">
+        <span aria-hidden="true">🔔</span> <span id="heAppNotifyText335">Notifications</span>
+        <span class="he-app-notify-badge335" id="heAppNotifyBadge335">0</span>
+        <span id="heAppVersion335" style="opacity:.75;font-size:12px"></span>
+      </button>
+      <div id="heAppNotifyPanel336" style="display:none;width:100%"></div>
+    </div>
     <div class="he-menu-row327 he-menu-socials327">
     <a href="https://www.facebook.com/groups/honeysajeeb" target="_blank" class="menu-h-social" title="Facebook Group">
         <svg fill="#1877F2" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.469h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
@@ -9910,13 +9918,6 @@ body.dark-mode .he-dt-cancel323:hover{background:#4e4f50}
 <a href="https://sks-he.github.io/Number-System/" target="_blank" class="menu-h-social" title="Website 3">
     <img src="https://i.pinimg.com/736x/46/61/22/466122f19be6cc6f70a074bc9036531a.jpg" alt="Web 3">
 </a>
-    </div>
-    <div class="he-menu-row327" id="heAppNotifyRow335">
-      <button type="button" class="menu-h-btn" id="heAppNotifyBtn335" onclick="heAppOpenNotifications335(); event.stopPropagation()" title="Notifications">
-        <span aria-hidden="true">🔔</span> <span id="heAppNotifyText335">Notifications</span>
-        <span class="he-app-notify-badge335" id="heAppNotifyBadge335">0</span>
-        <span id="heAppVersion335" style="opacity:.75;font-size:12px"></span>
-      </button>
     </div>
     <div class="he-menu-row327" id="heDownloadAppRow">
       <a class="menu-h-btn" href="https://sks-he.github.io/Honey-Entertainment/HoneyEntertainment-v1.0.0.apk" download style="text-decoration:none;">
@@ -11378,7 +11379,7 @@ function resetMenuTimer() {
             if (dropdown.classList.contains('active')) {
                 toggleMenu();
             }
-        }, 5000);
+        }, 10000);
     }
 }
 // ===== SHARE WEBSITE FUNCTION =====
@@ -17246,7 +17247,13 @@ document.addEventListener('DOMContentLoaded', function() {
             <div class="he-tab-pane active" id="hePaneBrand">
                 <div class="he-admin-card" id="admGameCard">
                     <h3 class="he-admin-card-title" id="admGameTitle">🎮 Run Game</h3>
-                    <label class="he-label" id="admGameLblPoster">Ad Poster Image URL (empty = default game poster)</label>
+                    <label class="he-label" id="admGameLblLogo">Run Play game logo URL (empty = default badge)</label>
+                    <input type="url" id="admGameLogoUrl" class="he-input" placeholder="https://example.com/logo.png" title="Run Play game logo">
+                    <label class="he-label" id="admGameLblLogoUpload" style="margin-top:8px">Or upload logo image</label>
+                    <input type="file" id="admGameLogoFile" class="he-input" accept="image/*" onchange="admGameLogoFile(this)" title="Upload game logo">
+                    <div id="admGameLogoPrev"></div>
+                    <button type="button" class="he-btn-primary" id="admGameLogoResetBtn" onclick="admGameLogoReset()" style="margin-top:8px">Reset to default logo</button>
+                    <label class="he-label" id="admGameLblPoster" style="margin-top:10px">Ad Poster Image URL (empty = default game poster)</label>
                     <input type="url" id="admGamePosterUrl" class="he-input" placeholder="https://example.com/poster.jpg" title="Entry ad poster image">
                     <label class="he-label" id="admGameLblUpload" style="margin-top:8px">Or upload poster image</label>
                     <input type="file" id="admGamePosterFile" class="he-input" accept="image/*" onchange="admGamePosterFile(this)" title="Upload ad poster">
@@ -20463,6 +20470,21 @@ html.he-in-app335 #heAppNotifyRow335{display:flex}
 .he-app-games335{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .he-app-game-btn335{border:1px solid rgba(255,255,255,.35);background:linear-gradient(135deg,rgba(20,184,166,.35),rgba(124,58,237,.4));color:inherit;border-radius:999px;padding:7px 16px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
 .he-app-game-btn335 img{width:22px;height:22px;object-fit:contain}
+
+/* v3.36 app drawer: right vertical bar, notification items inside three-dot menu */
+html.he-in-app335 .dropdown-menu{left:auto;right:0;top:0;width:min(88vw,350px);height:100dvh;min-height:0;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;padding:78px 16px 28px;gap:12px;overflow-y:auto;overflow-x:hidden;transform:translateX(106%);opacity:0;border-bottom:none;border-left:1px solid rgba(255,255,255,.18);border-radius:26px 0 0 26px;transition:transform .48s cubic-bezier(.34,1.3,.64,1),opacity .35s ease}
+html.he-in-app335 .dropdown-menu.active{transform:translateX(0);opacity:1}
+html.he-in-app335 .dropdown-menu::before{bottom:auto;top:0;left:0;width:2px;height:100%}
+html.he-in-app335 .he-menu-row327{flex-direction:column;align-items:stretch;width:100%}
+html.he-in-app335 .he-menu-socials327{flex-direction:row;flex-wrap:wrap;justify-content:center}
+html.he-in-app335 .he-mood3,html.he-in-app335 .he-lang-pill{width:100%}
+html.he-in-app335 #heAppNotifyRow335{flex-direction:column;align-items:stretch}
+html.he-in-app335 #heAppNotifyBtn335{width:100%;justify-content:center}
+.he-notify336-item{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;margin-top:8px;white-space:normal;text-transform:none;letter-spacing:normal}
+.he-notify336-item img{width:48px;height:48px;object-fit:cover;border-radius:10px;flex-shrink:0}
+.he-notify336-del{margin-left:auto;flex-shrink:0}
+.he-notify336-row{display:flex;gap:8px;margin-top:8px}.he-notify336-row .menu-h-btn{flex:1;justify-content:center}
+.he-notify336-set{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:8px;white-space:normal;text-transform:none;letter-spacing:normal}
 @media(max-width:600px){#homeDualSwitchWrap .he-dual-switch-half{padding:13px 4px}.he-game-row-btn{padding:4px 6px}}
 </style>
 <div id="heGameAd328" role="dialog" aria-label="Run">
@@ -20797,6 +20819,78 @@ try {
   if (window.MutationObserver) {
     new MutationObserver(gateGreeting335).observe(document.documentElement,
       { subtree: true, attributes: true, attributeFilter: ["class"] });
+  }
+})();
+</script>
+
+<script>
+/* v3.36: notifications inside app three-dot drawer; admin game logo sync */
+(function(){
+  function bn336(){try{return typeof currentLang!=="undefined"&&currentLang==="BN";}catch(e){return false;}}
+  function esc336(x){return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");}
+  var defaultLogo336="";
+  function applyLogo336(){
+    var img=document.querySelector(".he-run-logo-btn335"); if(!img)return;
+    if(!defaultLogo336)defaultLogo336=img.src;
+    var custom=""; try{custom=(window.heLiveConfig&&heLiveConfig.customTitles&&heLiveConfig.customTitles.gameLogo)||"";}catch(e){}
+    var want=custom||defaultLogo336;
+    if(img.src!==want)img.src=want;
+    var g=document.getElementById("heRunLogo335"); if(g&&g.src!==want)g.src=want;
+  }
+  window.heApplyGameLogo336=applyLogo336;
+  setInterval(applyLogo336,2000); applyLogo336();
+
+  var inApp336=/HoneyEntertainmentApp/.test(navigator.userAgent)||!!window.HoneyApp;
+  if(!inApp336)return;
+  function bridge336(){return window.HoneyApp||null;}
+  function t336(en,bn){return bn336()?bn:en;}
+  window.heRenderNotify336=function(){
+    var host=document.getElementById("heAppNotifyPanel336"); if(!host)return;
+    var b=bridge336();
+    if(!b||!b.notificationsJson){host.style.display="none";return;}
+    var list=[],set={};
+    try{list=JSON.parse(b.notificationsJson()||"[]");}catch(e){}
+    try{set=JSON.parse(b.notificationSettingsJson?b.notificationSettingsJson():"{}");}catch(e){}
+    var html="";
+    html+='<div class="menu-h-btn he-notify336-set"><span>'+t336("App version","অ্যাপ সংস্করণ")+': v'+esc336(b.appVersion?b.appVersion():"")+'</span></div>';
+    html+='<div class="he-notify336-row"><button type="button" class="menu-h-btn" onclick="heNotifyCheck336(event)">'+t336("Check for Update","আপডেট চেক করুন")+'</button></div>';
+    var rows=[["master","All notifications","সব নোটিফিকেশন"],["photo","Photos","ছবি"],["video","Videos","ভিডিও"],["game","Run game","Run গেম"],["update","App updates","অ্যাপ আপডেট"],["quiet","Quiet hours","নীরব সময়"]];
+    rows.forEach(function(r){
+      html+='<label class="menu-h-btn he-notify336-set"><span>'+t336(r[1],r[2])+'</span><input type="checkbox" '+(set[r[0]]?"checked":"")+' onchange="heNotifySet336(event,\''+r[0]+'\',this.checked)"></label>';
+    });
+    html+='<div class="menu-h-btn he-notify336-set"><span>'+t336("Received","আসা নোটিফিকেশন")+' ('+list.length+')</span></div>';
+    if(!list.length)html+='<div class="menu-h-btn he-notify336-set"><span>'+t336("No notifications yet","এখনো কোনো নোটিফিকেশন আসেনি")+'</span></div>';
+    list.forEach(function(n,i){
+      html+='<div class="menu-h-btn he-notify336-item" onclick="heNotifyOpen336(event,'+i+')">'
+        +(n.imageUrl?'<img src="'+esc336(n.imageUrl)+'" alt="">':"")
+        +'<span><b>'+esc336(n.title)+'</b>'+(n.body?'<br>'+esc336(n.body):"")+'<br><small>'+esc336(n.at?new Date(n.at).toLocaleString():"")+'</small></span>'
+        +'<button type="button" class="menu-h-btn he-notify336-del" title="'+t336("Delete","মুছুন")+'" onclick="heNotifyDel336(event,'+i+')">✕</button></div>';
+    });
+    if(list.length)html+='<div class="he-notify336-row"><button type="button" class="menu-h-btn" onclick="heNotifyClear336(event)">'+t336("Delete all","সব মুছুন")+'</button></div>';
+    host.innerHTML=html; host.style.display="block";
+    if(b.markAllNotificationsRead)try{b.markAllNotificationsRead();}catch(e){}
+    if(window.heAppNotify335&&heAppNotify335.refresh)heAppNotify335.refresh();
+  };
+  window.heNotifyDel336=function(e,i){e.stopPropagation();var b=bridge336();if(b&&b.deleteNotification)b.deleteNotification(i);if(typeof resetMenuTimer==="function")resetMenuTimer();heRenderNotify336();};
+  window.heNotifyClear336=function(e){e.stopPropagation();var b=bridge336();if(b&&b.clearNotifications)b.clearNotifications();if(typeof resetMenuTimer==="function")resetMenuTimer();heRenderNotify336();};
+  window.heNotifySet336=function(e,k,on){e.stopPropagation();var b=bridge336();if(b&&b.setNotificationSetting)b.setNotificationSetting(k,!!on);if(typeof resetMenuTimer==="function")resetMenuTimer();};
+  window.heNotifyCheck336=function(e){e.stopPropagation();var b=bridge336();if(b&&b.checkAppUpdate)b.checkAppUpdate();if(typeof resetMenuTimer==="function")resetMenuTimer();};
+  window.heNotifyOpen336=function(e,i){e.stopPropagation();var b=bridge336();if(b&&b.openNotification)b.openNotification(i);};
+  /* menu button now renders items inside drawer instead of opening separate panel */
+  window.heAppOpenNotifications335=function(){
+    var d=document.getElementById("dropdown");
+    if(d&&!d.classList.contains("active")&&typeof toggleMenu==="function")toggleMenu();
+    heRenderNotify336();
+    if(typeof resetMenuTimer==="function")resetMenuTimer();
+  };
+  var btn=document.getElementById("menuBtn");
+  if(btn)btn.addEventListener("click",function(){setTimeout(heRenderNotify336,60);});
+  var dd=document.getElementById("dropdown");
+  if(dd){dd.addEventListener("click",function(){if(typeof resetMenuTimer==="function")resetMenuTimer();});dd.addEventListener("touchstart",function(){if(typeof resetMenuTimer==="function")resetMenuTimer();},{passive:true});}
+  if(typeof window.toggleLang==="function"&&!window.toggleLang._he336){
+    var orig336=window.toggleLang;
+    window.toggleLang=function(){var r=orig336.apply(this,arguments);setTimeout(heRenderNotify336,60);return r;};
+    window.toggleLang._he336=true;
   }
 })();
 </script>
