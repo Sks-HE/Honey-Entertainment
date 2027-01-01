@@ -11014,6 +11014,10 @@ gallery.insertAdjacentHTML('beforeend', html);
     <div class="yt-mini-player-container" id="ytMiniPlayerContainer">
     <!-- YouTube iframe এখানে জাভাস্ক্রিপ্ট দিয়ে লোড হবে -->
 </div>
+<div id="heSong343Btns" style="display:none;gap:10px;padding:10px 4px 4px;">
+    <button type="button" id="heSong343PauseBtn" onclick="heSong343Pause(); event.stopPropagation();" style="flex:1;padding:13px 8px;border-radius:12px;border:2px solid var(--accent,#e84393);background:transparent;color:inherit;font-weight:900;font-size:15px;cursor:pointer;">⏸ Pause</button>
+    <button type="button" id="heSong343PlayBtn" onclick="heSong343Play(); event.stopPropagation();" style="flex:1;padding:13px 8px;border-radius:12px;border:2px solid var(--accent,#e84393);background:var(--accent,#e84393);color:#fff;font-weight:900;font-size:15px;cursor:pointer;">▶ Play</button>
+</div>
 <div id="fbGalleryAudioHost" style="position:fixed;left:-9999px;top:-9999px;width:320px;height:180px;opacity:0.01;pointer-events:none;overflow:hidden;"></div>
 <div class="detail-item play-pause-item" onclick="toggleYtPlayPause(); event.stopPropagation();">
     <span class="detail-label" id="playPauseLabel">Audio Control</span>
@@ -11159,7 +11163,7 @@ function loadAndPlayYtOriginal339(index) {
     const item = window.galleryItems[index];
     stopGalleryFbSong();
     const useFb = !!(item && ((item.songSource === 'fb' && item.fbEmbed) || (!item.ytId && item.fbEmbed)));
-    he342SetSongPreview(!useFb && !!(item && item.ytId)); /* v3.42 */
+    he343SetSongMode((!useFb && item && item.ytId) ? 'yt' : 'other'); /* v3.43 */
     if (useFb) {
         if (ytPlayer && typeof ytPlayer.stopVideo === 'function') {
             try { ytPlayer.stopVideo(); } catch (e) {}
@@ -11242,19 +11246,37 @@ function toggleYtPlayPause() {
     updatePlayPauseUI();
     
 }
-/* v3.42: Drive/uploaded song = no video preview above Pause, only pause button.
-   YouTube song = preview may show. */
-function he342SetSongPreview(show){
+/* v3.43: Drive/uploaded song = NO video preview; BOTH Pause AND Play buttons
+   shown in the preview place. YouTube song = preview shows, buttons hidden.
+   FB / no song = neither (existing single Audio Control row stays). */
+function he343SetSongMode(mode){
     const c=document.getElementById('ytMiniPlayerContainer');
-    if(c)c.style.display=show?'':'none';
+    const b=document.getElementById('heSong343Btns');
+    if(c)c.style.display=(mode==='yt')?'':'none';
+    if(b)b.style.display=(mode==='drive')?'flex':'none';
+    window.he343SongMode=mode;
 }
+window.he343SetSongMode=he343SetSongMode;
+function he342SetSongPreview(show){ he343SetSongMode(show?'yt':'other'); }
 window.he342SetSongPreview=he342SetSongPreview;
+function heSong343Play(){
+    if(typeof window.heSong339SetPlaying==='function'&&window.heSong339SetPlaying(true))return;
+    if(!isYtPlaying)toggleYtPlayPause();
+}
+function heSong343Pause(){
+    if(typeof window.heSong339SetPlaying==='function'&&window.heSong339SetPlaying(false))return;
+    if(isYtPlaying)toggleYtPlayPause();
+}
+window.heSong343Play=heSong343Play;window.heSong343Pause=heSong343Pause;
 function updatePlayPauseUI() {
     const label = document.getElementById('playPauseValue');
     const t = translations[currentLang]; // এই লাইনটি ভাষা অনুযায়ী শব্দ ঠিক করবে
     if (label) {
         label.innerText = isYtPlaying ? t.pause : t.play;
     }
+    const pb=document.getElementById('heSong343PlayBtn'),qb=document.getElementById('heSong343PauseBtn');
+    if(pb)pb.innerText=t.play;
+    if(qb)qb.innerText=t.pause;
 }
 // ===== END YOUTUBE AUDIO CONTROL SYSTEM =====
 let currentLang = 'EN';
@@ -12657,7 +12679,10 @@ function toggleLang() {
     if (window.heSkipNextMenuToggle) {
         window.heSkipNextMenuToggle = false;
     } else if (typeof toggleMenu === 'function') {
-        toggleMenu();
+        /* v3.43: language change may only CLOSE an open menu, never open a
+           closed one (BN restore on app entry was opening the menu). */
+        const _dd343=document.getElementById('dropdown');
+        if(_dd343&&_dd343.classList.contains('active'))toggleMenu();
     }
 }
 function animateCaption(text) {
@@ -20703,7 +20728,12 @@ html.he-in-app335 #heAppNotifyBtn335{width:100%;justify-content:center}
 /* v3.33 app patch: language restore + notification exact post (he_post) */
 try {
   if (localStorage.getItem('he_lang_v1') === 'BN' && typeof currentLang !== 'undefined' && currentLang !== 'BN'
-      && typeof toggleLang === 'function') toggleLang();
+      && typeof toggleLang === 'function') { window.heSkipNextMenuToggle = true; toggleLang(); }
+  /* v3.43: three-dot menu is closed by default on every fresh entry (app+browser) */
+  var _dd343=document.getElementById('dropdown'),_mb343=document.getElementById('menuBtn');
+  if(_dd343)_dd343.classList.remove('active');
+  if(_mb343)_mb343.classList.remove('active');
+  document.body.classList.remove('he-menu-open338');
 } catch (e) {}
 (function () {
   try {
@@ -21356,10 +21386,17 @@ function fmtTime(sec){
 function fmtSize(n){n=Number(n)||0;if(!n)return "";if(n<1024*1024)return Math.round(n/1024)+" KB";return (n/1024/1024).toFixed(1)+" MB";}
 function driveUrls(id){
   var e=encodeURIComponent(id);
-  return ["https://drive.google.com/uc?export=download&id="+e,
-          "https://docs.google.com/uc?export=download&id="+e,
-          "https://drive.usercontent.google.com/download?id="+e+"&export=download&confirm=t"];
+  /* v3.43 root cause: drive/docs uc URLs return 403 for every file (even
+     493 KB) — that made every Drive song fail with the old "too-large"
+     message. The usercontent returns 200, audio/mpeg, CORS * and
+     Accept-Ranges: bytes for small, 63 MB and 172 MB files alike, so the
+     browser streams it with range requests. No size limit anywhere. */
+  return ["https://drive.usercontent.google.com/download?id="+e+"&export=download&confirm=t",
+          "https://drive.google.com/uc?export=download&id="+e,
+          "https://docs.google.com/uc?export=download&id="+e];
 }
+function mmssToSec(m,sec){return Math.max(0,(Number(m)||0)*60+(Number(sec)||0));}
+function secToMmss(v){v=Math.max(0,Math.floor(Number(v)||0));return {m:Math.floor(v/60),s:v%60};}
 function loadCache(){
   var lib=cfgLib(),best=[];
   if(lib.cache&&lib.cache.length)best=cleanFiles(lib.cache);
@@ -21449,62 +21486,130 @@ async function refresh(force){
 /* ---------- audio engine ---------- */
 function ensureAudio(){
   if(audio)return audio;
-  audio=new Audio();audio.preload="none";
+  audio=new Audio();audio.preload="auto";
   audio.addEventListener("timeupdate",onTime);
-  audio.addEventListener("loadedmetadata",function(){
-    if(audioCfg&&audioCfg.start>0){try{audio.currentTime=audioCfg.start;}catch(e){}}
-    updateNow();
-  });
+  audio.addEventListener("loadedmetadata",function(){seekToStart343();updateNow();});
+  audio.addEventListener("canplay",function(){seekToStart343();clearWatch343();});
+  audio.addEventListener("playing",function(){clearWatch343();state.playing=true;setStatus(T("Playing.","বাজছে।"));updateNow();renderList();});
+  audio.addEventListener("progress",function(){if(audioCfg&&audioCfg._watch)armWatch343();});
   audio.addEventListener("ended",function(){
     if(audioCfg&&audioCfg.loop){try{audio.currentTime=audioCfg.start||0;audio.play();}catch(e){}}
     else{state.playing=false;updateNow();renderList();}
   });
   audio.addEventListener("error",function(){
-    if(audioUrlIdx<audioUrls.length-1){audioUrlIdx++;audio.src=audioUrls[audioUrlIdx];audio.load();var p=audio.play();if(p&&p.catch)p.catch(function(){});return;}
-    state.playing=false;
-    var cb=audioCfg&&audioCfg.onFail;audioCfg=null;
-    setStatus(T("This Drive song could not play (file may be too large or not shared).","এই Drive গানটা বাজানো যায়নি (ফাইল খুব বড় হতে পারে বা শেয়ার করা নেই)।"));
-    updateNow();renderList();
-    if(cb)cb();
+    if(!audioCfg||!audio.getAttribute("src"))return;
+    nextAttempt343();
   });
   return audio;
+}
+function seekToStart343(){
+  if(!audio||!audioCfg||audioCfg._seeked)return;
+  var st=audioCfg.start||0;
+  if(st>0&&Math.abs((audio.currentTime||0)-st)>0.4){
+    try{audio.currentTime=st;audioCfg._seeked=true;}catch(e){}
+  }else audioCfg._seeked=true;
+}
+function clearWatch343(){if(audioCfg&&audioCfg._watch){clearTimeout(audioCfg._watch);audioCfg._watch=null;}}
+function armWatch343(){
+  clearWatch343();
+  if(!audioCfg)return;
+  var cfg=audioCfg;
+  cfg._watch=setTimeout(function(){
+    if(audioCfg!==cfg)return;
+    if(audio&&audio.readyState>=2&&!audio.paused)return;
+    nextAttempt343();
+  },20000);
 }
 function onTime(){
   if(!audio||!audioCfg)return;
   var end=audioCfg.end||0;
   if(end>audioCfg.start&&audio.currentTime>=end-0.15){
-    if(audioCfg.loop){try{audio.currentTime=audioCfg.start||0;}catch(e){}}
+    if(audioCfg.loop){try{audio.currentTime=audioCfg.start||0;var p=audio.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}
     else{audio.pause();state.playing=false;renderList();}
   }
   updateNow();
 }
 var blobCache341={};
+function buildAttempts343(urls){
+  var out=[],seen={};
+  (urls||[]).forEach(function(u){
+    if(!u||seen[u])return;seen[u]=1;
+    if(/^https:\/\//.test(u)){out.push({kind:"stream",url:u});out.push({kind:"blob",url:u});}
+    else out.push({kind:"stream",url:u});
+  });
+  return out;
+}
+function runAttempt343(){
+  var cfg=audioCfg;if(!cfg)return;
+  var att=cfg._attempts[cfg._idx];
+  if(!att){failAudio343();return;}
+  cfg._seeked=false;
+  function go(src){
+    if(audioCfg!==cfg)return;
+    audio.src=src;audio.load();
+    if(cfg.wantPlay!==false){var p=audio.play();if(p&&p.catch)p.catch(function(){});}
+  }
+  if(att.kind==="blob"){
+    if(blobCache341[att.url]){go(blobCache341[att.url]);return;}
+    setStatus(T("Loading song…","গান লোড হচ্ছে…"));
+    var ctl=(typeof AbortController!=="undefined")?new AbortController():null;
+    cfg._abort=ctl;
+    fetch(att.url,ctl?{signal:ctl.signal}:undefined).then(function(r){
+      if(!r.ok)throw new Error(r.status);
+      var ct=(r.headers.get("content-type")||"").toLowerCase();
+      if(ct&&ct.indexOf("text/html")>=0)throw new Error("html");
+      return r.blob(); /* no size limit: any Drive song, however large */
+    }).then(function(b){
+      if(audioCfg!==cfg)return;
+      if(!b||b.size<1000)throw new Error("empty");
+      var u=URL.createObjectURL(b);blobCache341[att.url]=u;go(u);
+    }).catch(function(){if(audioCfg===cfg)nextAttempt343();});
+  }else{
+    go(att.url);armWatch343();
+  }
+}
+function nextAttempt343(){
+  var cfg=audioCfg;if(!cfg)return;
+  clearWatch343();
+  if(cfg._abort){try{cfg._abort.abort();}catch(e){}cfg._abort=null;}
+  cfg._idx++;
+  if(cfg._idx<cfg._attempts.length)runAttempt343();else failAudio343();
+}
+function failAudio343(){
+  state.playing=false;
+  var cb=audioCfg&&audioCfg.onFail;audioCfg=null;
+  setStatus(T("This song could not play right now — check internet and try again.","এই গানটা এখন বাজানো যায়নি — ইন্টারনেট দেখে আবার চেষ্টা করুন।"));
+  updateNow();renderList();
+  if(cb)cb();
+}
 function playAudio(cfg){
   ensureAudio();
+  if(audioCfg&&audioCfg._abort){try{audioCfg._abort.abort();}catch(e){}}
+  clearWatch343();
+  cfg.wantPlay=true;cfg._attempts=buildAttempts343(cfg.urls||[cfg.url]);cfg._idx=0;cfg._seeked=false;
   audioCfg=cfg;audioUrls=cfg.urls||[cfg.url];audioUrlIdx=0;
   state.current=cfg.file||state.current;state.rangeStart=cfg.start||0;state.rangeEnd=cfg.end||0;
   state.playing=true;startTick();updateNow();renderList();
-  var first=audioUrls[0];
-  function direct(){if(audioCfg!==cfg)return;audio.src=first;audio.load();var p=audio.play();if(p&&p.catch)p.catch(function(){});}
-  /* v3.41: Drive sends Content-Disposition:attachment, direct <audio> often refuses.
-     Fetch (CORS *) -> blob URL plays reliably, range seek works on blob. */
-  if(first&&/^https:\/\/(drive|docs)\.google\.com\//.test(first)){
-    if(blobCache341[first]){audio.src=blobCache341[first];audio.load();var p2=audio.play();if(p2&&p2.catch)p2.catch(function(){});return;}
-    setStatus(T("Loading song…","গান লোড হচ্ছে…"));
-    fetch(first).then(function(r){if(!r.ok)throw new Error(r.status);return r.blob();}).then(function(b){
-      if(audioCfg!==cfg)return;
-      if(!b||b.size<1000)throw new Error("empty");
-      var u=URL.createObjectURL(b);blobCache341[first]=u;
-      audio.src=u;audio.load();var p=audio.play();if(p&&p.catch)p.catch(function(){});
-      setStatus(T("Playing.","বাজছে।"));
-    }).catch(function(){direct();});
-  }else direct();
+  setStatus(T("Loading song…","গান লোড হচ্ছে…"));
+  runAttempt343();
 }
+window.heSong339SetPlaying=function(want){
+  if(window.heGalleryActiveSongType339!=="drive"||!audio||!audioCfg)return false;
+  audioCfg.wantPlay=!!want;
+  if(want){var p=audio.play();if(p&&p.catch)p.catch(function(){});state.playing=true;if(typeof isYtPlaying!=="undefined")try{isYtPlaying=true;}catch(e){}}
+  else{audio.pause();state.playing=false;if(typeof isYtPlaying!=="undefined")try{isYtPlaying=false;}catch(e){}}
+  if(typeof updatePlayPauseUI==="function")updatePlayPauseUI();
+  updateNow();renderList();
+  return true;
+};
 function stopAudio(){
+  clearWatch343();
+  if(audioCfg&&audioCfg._abort){try{audioCfg._abort.abort();}catch(e){}}
   if(audio){try{audio.pause();audio.removeAttribute("src");audio.load();}catch(e){}}
   audioCfg=null;state.playing=false;stopTick();updateNow();
 }
 window.heSong339Stop=function(){stopAudio();renderList();};
+window.heSong339Audio343=function(){return audio;};
 function startTick(){stopTick();tickTimer=setInterval(function(){updateNow();checkLang();},300);}
 function stopTick(){if(tickTimer){clearInterval(tickTimer);tickTimer=null;}}
 function checkLang(){
@@ -21534,7 +21639,7 @@ window.heSong339TryPhoto=function(item,fallback){
     if(typeof stopGalleryFbSong==="function")try{stopGalleryFbSong();}catch(e){}
     if(typeof ytPlayer!=="undefined"&&ytPlayer&&ytPlayer.stopVideo)try{ytPlayer.stopVideo();}catch(e){}
     window.heGalleryActiveSongType339="drive";
-    if(typeof he342SetSongPreview==="function")he342SetSongPreview(false); /* v3.42 no preview */
+    if(typeof he343SetSongMode==="function")he343SetSongMode("drive"); /* v3.43 pause+play buttons */
     if(typeof heGalleryActiveSongType!=="undefined")try{heGalleryActiveSongType="drive";}catch(e){}
     playAudio({urls:r.urls,start:r.start,end:r.end,loop:true,file:r.file||null,onFail:function(){window.heGalleryActiveSongType339="";if(fallback)fallback();}});
     if(typeof isYtPlaying!=="undefined")try{isYtPlaying=true;}catch(e){}
@@ -21544,7 +21649,7 @@ window.heSong339TryPhoto=function(item,fallback){
   /* unknown library + yt song: one listing attempt, then decide (no fake) */
   if(item&&item.ytId&&item.songSource!=="fb"&&!state.attempted){
     window.heGalleryActiveSongType339="drive";
-    if(typeof he342SetSongPreview==="function")he342SetSongPreview(false);
+    if(typeof he343SetSongMode==="function")he343SetSongMode("drive");
     refresh(false).then(function(){
       var r2=resolveSong(item);
       if(r2){window.heSong339TryPhoto(item,fallback);}
@@ -21795,6 +21900,48 @@ window.heSong339SetFormFromSong=function(form,song){
   forms[form]={source:src,driveFileId:song.driveFileId||"",driveName:song.driveName||"",uploadName:song.uploadName||"",uploadData:song.uploadData||""};
   selectSource(form,src);
 };
+function ensureMmss343(form){
+  var ids=formIds[form];if(!ids)return;
+  var wrap=document.getElementById(ids.wraps.upload);if(!wrap)return;
+  if(wrap.querySelector(".he343-mmss"))return;
+  var box=document.createElement("div");box.className="he343-mmss";
+  box.style.cssText="margin-top:10px;padding:10px;border:1.5px solid var(--accent,#e84393);border-radius:12px;";
+  box.innerHTML='<div class="he343-mmss-title" style="font-weight:900;font-size:13px;margin-bottom:8px;"></div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">'
+    +'<label style="font-size:12px;font-weight:800;"><span class="he343-lbl-start"></span><span style="display:flex;gap:5px;align-items:center;margin-top:4px;"><input type="number" min="0" value="0" class="he-input he343-sm" style="width:64px;">:<input type="number" min="0" max="59" value="0" class="he-input he343-ss" style="width:64px;"></span></label>'
+    +'<label style="font-size:12px;font-weight:800;"><span class="he343-lbl-end"></span><span style="display:flex;gap:5px;align-items:center;margin-top:4px;"><input type="number" min="0" value="0" class="he-input he343-em" style="width:64px;">:<input type="number" min="0" max="59" value="0" class="he-input he343-es" style="width:64px;"></span></label>'
+    +'</div><div class="he343-mmss-note" style="font-size:11.5px;opacity:.85;margin-top:6px;"></div>';
+  wrap.appendChild(box);
+  if(!box.querySelector(".he343-sm"))return;
+  var startEl=document.getElementById(ids.start),endEl=document.getElementById(ids.end);
+  function fromMmss(){
+    var sv=mmssToSec(box.querySelector(".he343-sm").value,box.querySelector(".he343-ss").value);
+    var ev=mmssToSec(box.querySelector(".he343-em").value,box.querySelector(".he343-es").value);
+    if(startEl){startEl.value=String(sv);startEl.dispatchEvent(new Event("input",{bubbles:true}));}
+    if(endEl){endEl.value=String(ev);endEl.dispatchEvent(new Event("input",{bubbles:true}));}
+  }
+  function toMmss(){
+    var a=secToMmss(startEl?startEl.value:0),b=secToMmss(endEl?endEl.value:0);
+    box.querySelector(".he343-sm").value=a.m;box.querySelector(".he343-ss").value=a.s;
+    box.querySelector(".he343-em").value=b.m;box.querySelector(".he343-es").value=b.s;
+  }
+  box.addEventListener("input",fromMmss);
+  if(startEl)startEl.addEventListener("input",function(){if(document.activeElement&&box.contains(document.activeElement))return;toMmss();});
+  if(endEl)endEl.addEventListener("input",function(){if(document.activeElement&&box.contains(document.activeElement))return;toMmss();});
+  box._toMmss343=toMmss;toMmss();
+}
+function refreshMmss343(){
+  ["add","edit","logo"].forEach(function(form){
+    ensureMmss343(form);
+    var ids=formIds[form],wrap=document.getElementById(ids.wraps.upload);
+    var box=wrap&&wrap.querySelector(".he343-mmss");if(!box)return;
+    box.querySelector(".he343-mmss-title").textContent=T("Song range (minutes : seconds) — like YouTube","গানের রেঞ্জ (মিনিট : সেকেন্ড) — YouTube-এর মতো");
+    box.querySelector(".he343-lbl-start").textContent=T("Start","শুরু");
+    box.querySelector(".he343-lbl-end").textContent=T("End (0:00 = full)","শেষ (০:০০ = পুরো গান)");
+    box.querySelector(".he343-mmss-note").textContent=T("After upload, set start–end here, then Preview Range. The selected part plays and loops.","আপলোডের পর এখানে শুরু–শেষ বসিয়ে Preview Range চাপুন। সিলেক্ট করা অংশটাই বাজবে ও লুপ হবে।");
+    if(box._toMmss343&&!(document.activeElement&&box.contains(document.activeElement)))box._toMmss343();
+  });
+}
 window.heSong339UploadChange=function(form,input){
   var f=input&&input.files&&input.files[0];if(!f)return;
   var MAX=2*1024*1024;
@@ -21806,7 +21953,10 @@ window.heSong339UploadChange=function(form,input){
   reader.onload=function(){
     forms[form].source="upload";forms[form].uploadName=f.name;forms[form].uploadData=String(reader.result||"");
     forms[form].driveFileId="";forms[form].driveName="";
-    selectSource(form,"upload");
+    selectSource(form,"upload");refreshMmss343();
+    var _w=document.getElementById(formIds[form].wraps.upload);
+    var _b=_w&&_w.querySelector(".he343-mmss");
+    if(_b)_b.scrollIntoView({block:"center",behavior:"smooth"});
   };
   reader.readAsDataURL(f);
 };
@@ -21842,6 +21992,7 @@ function refreshFormLabels(){
     };
     if(map[key])el.textContent=bn()?map[key][1]:map[key][0];
   });
+  refreshMmss343();
 }
 /* ---------- logo wrapping (honey-ui.js untouched) ---------- */
 function wrapLogo(){
@@ -21924,7 +22075,7 @@ function init(){
   },2500);
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
-window.heSong339Test={parseApps:parseApps,parseApi:parseApi,parseEmbedded:parseEmbedded,matchByYt:matchByYt,searchFiles:searchFiles,mergeNames:mergeNames,rangeValid:rangeValid,fmtTime:fmtTime,baseName:baseName,safeKey:safeKey,displayName:displayName,cleanFiles:cleanFiles,driveUrls:driveUrls};
+window.heSong339Test={parseApps:parseApps,parseApi:parseApi,parseEmbedded:parseEmbedded,matchByYt:matchByYt,searchFiles:searchFiles,mergeNames:mergeNames,rangeValid:rangeValid,fmtTime:fmtTime,baseName:baseName,safeKey:safeKey,displayName:displayName,cleanFiles:cleanFiles,driveUrls:driveUrls,mmssToSec:mmssToSec,secToMmss:secToMmss,buildAttempts:buildAttempts343};
 window.heSong339RefreshList=refresh;
 })();
 </script>
