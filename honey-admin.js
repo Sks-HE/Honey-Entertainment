@@ -1,7 +1,7 @@
     // ===== HONEY ENTERTAINMENT ADMIN, BILINGUAL I18N, LOCKOUT, FONTS & CLOUD SYNC ENGINE =====
 /* ===== WEBSITE VERSION — প্রতিটা নতুন update-এ শুধু এই এক জায়গা বদলালেই
    admin panel-এ Cloud Sync-এর পাশে নতুন version automatic দেখাবে ===== */
-const HE_WEBSITE_VERSION = "v3.38";
+const HE_WEBSITE_VERSION = "v3.39";
 window.HE_WEBSITE_VERSION = HE_WEBSITE_VERSION;
 function heRenderVersionPill320() {
     var sync = document.getElementById("heSyncStatusPill");
@@ -289,6 +289,7 @@ let heLiveConfig = {
     baahubaliFullThumb: null,
     addedPhotos: [],
     deletedPhotos: [],
+    songLibrary: { folderId: "12wiB75cjRzBIn_-VlMG1pOvFIAaoeaSl", appsScriptUrl: "", apiKey: "", names: {}, namesByFile: {}, cache: [], cacheAt: 0, cacheSource: "" },
     editedPhotos: {},
     activityLog: [],
     recycleBin: [],
@@ -1801,7 +1802,9 @@ function openHeEditModal(type, idx) {
         const galTabs = document.getElementById("heEditGallerySongSourceTabs");
         if (galTabs) galTabs.style.display = "flex";
         const isGalFb = (it.songSource === "fb" && it.fbEmbed) || (!it.ytId && !!it.fbEmbed);
-        selectHeEditGallerySongSource(isGalFb ? "fb" : "yt");
+        const galSrc339 = (it.songSource === "drive" || it.songSource === "upload") ? it.songSource : (isGalFb ? "fb" : "yt");
+        if (typeof window.heSong339SetFormFromSong === "function") window.heSong339SetFormFromSong("edit", it);
+        selectHeEditGallerySongSource(galSrc339);
         if (thumbInp) thumbInp.value = it.img || "";
         if (titleInp) titleInp.value = it.cap || "";
         if (codeInp) codeInp.value = isGalFb ? (it.fbEmbed || "") : (it.ytId || "");
@@ -1861,6 +1864,7 @@ function openHeEditModal(type, idx) {
     if (type !== "gallery") {
         const galTabs = document.getElementById("heEditGallerySongSourceTabs");
         if (galTabs) galTabs.style.display = "none";
+        ["heEditSongUploadWrap", "heEditSongDriveWrap", "heEditSongPreview339"].forEach(id339 => { const e339 = document.getElementById(id339); if (e339) e339.style.display = "none"; });
         /* v3.18: search keywords can be edited for every item type */
         const kwWrap = document.getElementById("heEditKeywordsWrap");
         const kwInp = document.getElementById("heEditKeywordsInput");
@@ -2053,15 +2057,20 @@ function submitHeEditModal() {
             const item = window.galleryItems[idx];
             if (!item) return;
             const isGalFbEdit = (heEditGallerySongSource === "fb");
-            const parsedYt = (!isGalFbEdit && codeVal) ? ((typeof extractYtIdSmart === "function") ? (extractYtIdSmart(codeVal) || codeVal) : codeVal) : "";
+            const galForm339 = (typeof window.heSong339GetForm === "function") ? window.heSong339GetForm("edit") : {};
+            const parsedYt = (heEditGallerySongSource === "yt" && codeVal) ? ((typeof extractYtIdSmart === "function") ? (extractYtIdSmart(codeVal) || codeVal) : codeVal) : "";
             const parsedFb = (isGalFbEdit && codeVal) ? codeVal : "";
             const kwVal = kwVal318;
             const patch = {
                 img: thumbVal || item.img,
                 cap: titleVal,
-                songSource: isGalFbEdit ? "fb" : "yt",
+                songSource: heEditGallerySongSource,
                 ytId: parsedYt,
                 fbEmbed: parsedFb,
+                driveFileId: heEditGallerySongSource === "drive" ? (galForm339.driveFileId || "") : "",
+                driveName: heEditGallerySongSource === "drive" ? (galForm339.driveName || "") : "",
+                uploadName: heEditGallerySongSource === "upload" ? (galForm339.uploadName || "") : "",
+                uploadData: heEditGallerySongSource === "upload" ? (galForm339.uploadData || "") : "",
                 start: startVal,
                 end: endVal,
                 keywords: kwVal,
@@ -3135,6 +3144,46 @@ if (typeof originalFeedData !== "undefined") {
     }
     if (typeof window._heObservePerfCards === "function") window._heObservePerfCards();
 }
+
+/* ===== v3.39 Drive Song Library config (synced to all devices) ===== */
+function heNormalizeSongLibrary339(raw) {
+    const r = (raw && typeof raw === "object") ? raw : {};
+    const strMap = v => {
+        const out = {};
+        if (v && typeof v === "object") Object.keys(v).slice(0, 1000).forEach(k => { if (typeof v[k] === "string" && v[k].trim()) out[k] = v[k].slice(0, 160); });
+        return out;
+    };
+    const cacheRaw = Array.isArray(r.cache) ? r.cache : (r.cache && typeof r.cache === "object" ? Object.values(r.cache) : []);
+    const cache = cacheRaw.filter(f => f && f.id && f.name).slice(0, 500).map(f => ({ id: String(f.id), name: String(f.name), size: Number(f.size) || 0 }));
+    return {
+        folderId: (typeof r.folderId === "string" && r.folderId.trim()) ? r.folderId.trim() : "12wiB75cjRzBIn_-VlMG1pOvFIAaoeaSl",
+        appsScriptUrl: typeof r.appsScriptUrl === "string" ? r.appsScriptUrl.trim() : "",
+        apiKey: typeof r.apiKey === "string" ? r.apiKey.trim() : "",
+        names: strMap(r.names),
+        namesByFile: strMap(r.namesByFile),
+        cache: cache,
+        cacheAt: Number(r.cacheAt) || 0,
+        cacheSource: typeof r.cacheSource === "string" ? r.cacheSource : ""
+    };
+}
+/* honey-ui.js logo normalize only knows yt/fb; restore drive/upload song fields after it */
+function heMergeLogoSong339(normalized, rawLogo) {
+    const out = (normalized && typeof normalized === "object") ? normalized : {};
+    const rawSong = (rawLogo && rawLogo.song && typeof rawLogo.song === "object") ? rawLogo.song : null;
+    if (rawSong && (rawSong.source === "drive" || rawSong.source === "upload")) {
+        out.song = {
+            source: rawSong.source,
+            ytId: "", fbEmbed: "",
+            start: Math.max(0, parseInt(rawSong.start, 10) || 0),
+            end: Math.max(0, parseInt(rawSong.end, 10) || 0),
+            driveFileId: typeof rawSong.driveFileId === "string" ? rawSong.driveFileId : "",
+            driveName: typeof rawSong.driveName === "string" ? rawSong.driveName : "",
+            uploadName: typeof rawSong.uploadName === "string" ? rawSong.uploadName : "",
+            uploadData: typeof rawSong.uploadData === "string" ? rawSong.uploadData : ""
+        };
+    }
+    return out;
+}
 function normalizeHeConfig(raw) {
     const r = (raw && typeof raw === "object") ? raw : {};
     const toArr = v => Array.isArray(v) ? v : (v && typeof v === "object" ? Object.values(v) : []);
@@ -3192,9 +3241,10 @@ function normalizeHeConfig(raw) {
         logoCrop: (typeof normalizeHeLogoCrop === "function")
             ? normalizeHeLogoCrop(r.logoCrop)
             : { zoom: 1.5, x: 50, y: 50 },
-        logoSpotlight: (typeof normalizeHeLogoSpotlightConfig === "function")
+        logoSpotlight: heMergeLogoSong339((typeof normalizeHeLogoSpotlightConfig === "function")
             ? normalizeHeLogoSpotlightConfig(r.logoSpotlight)
-            : (r.logoSpotlight && typeof r.logoSpotlight === "object" ? r.logoSpotlight : {}),
+            : (r.logoSpotlight && typeof r.logoSpotlight === "object" ? r.logoSpotlight : {}), r.logoSpotlight),
+        songLibrary: heNormalizeSongLibrary339(r.songLibrary),
             seasonalModes: {
             winter: Boolean(r.seasonalModes && r.seasonalModes.winter),
             newYear: Boolean(r.seasonalModes && r.seasonalModes.newYear),
@@ -4288,22 +4338,16 @@ function closeHeGalleryStep2() {
     if (modal) modal.classList.remove("active");
 }
 
-let heGallerySongSource = "yt";
+let heGallerySongSource = "upload";
 function selectHeGallerySongSource(src) {
-    heGallerySongSource = (src === "fb") ? "fb" : "yt";
-    const ytBtn = document.getElementById("heGallerySongSrcYtBtn");
-    const fbBtn = document.getElementById("heGallerySongSrcFbBtn");
-    const ytWrap = document.getElementById("heGallerySongYtWrap");
-    const fbWrap = document.getElementById("heGallerySongFbWrap");
-    if (ytBtn) ytBtn.classList.toggle("active", heGallerySongSource === "yt");
-    if (fbBtn) fbBtn.classList.toggle("active", heGallerySongSource === "fb");
-    if (ytWrap) ytWrap.style.display = (heGallerySongSource === "yt") ? "block" : "none";
-    if (fbWrap) fbWrap.style.display = (heGallerySongSource === "fb") ? "block" : "none";
+    heGallerySongSource = (["upload", "drive", "yt", "fb"].indexOf(src) >= 0) ? src : "yt";
+    if (typeof window.heSong339SyncForm === "function") window.heSong339SyncForm("add", heGallerySongSource);
 }
 
 let heEditGallerySongSource = "yt";
 function selectHeEditGallerySongSource(src) {
-    heEditGallerySongSource = (src === "fb") ? "fb" : "yt";
+    heEditGallerySongSource = (["upload", "drive", "yt", "fb"].indexOf(src) >= 0) ? src : "yt";
+    if (typeof window.heSong339SyncForm === "function") { window.heSong339SyncForm("edit", heEditGallerySongSource); return; }
     const isBN = (typeof currentLang !== "undefined" && currentLang === "BN");
     const ytBtn = document.getElementById("heEditGalSrcYtBtn");
     const fbBtn = document.getElementById("heEditGalSrcFbBtn");
@@ -4334,7 +4378,8 @@ async function admAddNewPhoto() {
     const publishAt = (typeof window.heSchedParseDhaka322 === "function") ? window.heSchedParseDhaka322(document.getElementById("admPhotoPublishAt")?.value || "") : 0;
     const assignedFilters = Array.from(document.querySelectorAll(".he-gstep2-filt-cb:checked")).map(cb => cb.value);
     const isFbSong = (heGallerySongSource === "fb");
-    const ytId = !isFbSong ? extractYtIdSmart(document.getElementById("admPhotoYt").value) : "";
+    const galForm339 = (typeof window.heSong339GetForm === "function") ? window.heSong339GetForm("add") : {};
+    const ytId = heGallerySongSource === "yt" ? extractYtIdSmart(document.getElementById("admPhotoYt").value) : "";
     const fbEmbed = isFbSong ? (document.getElementById("admPhotoFbEmbed")?.value || "").trim() : "";
     const start = Number(document.getElementById("admPhotoStart").value) || 0;
     const end = Number(document.getElementById("admPhotoEnd").value) || 30;
@@ -4353,7 +4398,7 @@ async function admAddNewPhoto() {
         h = h % 12 || 12;
         time = `${h}:${min} ${ampm}`;
     }
-    const newPhoto322 = { img, cap, date, time, songSource: isFbSong ? "fb" : "yt", ytId, fbEmbed, start, end, keywords, contentBtn, assignedFilters };
+    const newPhoto322 = { img, cap, date, time, songSource: heGallerySongSource, ytId, fbEmbed, driveFileId: heGallerySongSource === "drive" ? (galForm339.driveFileId || "") : "", driveName: heGallerySongSource === "drive" ? (galForm339.driveName || "") : "", uploadName: heGallerySongSource === "upload" ? (galForm339.uploadName || "") : "", uploadData: heGallerySongSource === "upload" ? (galForm339.uploadData || "") : "", start, end, keywords, contentBtn, assignedFilters };
     if (publishAt > 0 && publishAt <= Date.now()) {
         /* v3.25: a set schedule in the past must NEVER silently publish now */
         return showHeAdminFeedback((typeof currentLang !== "undefined" && currentLang === "BN")
@@ -7130,7 +7175,7 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
             '<label>' + (bn ? "ক্যাপশন" : "Caption") + '</label><input data-f="cap" value="' + esc322(p.cap || "") + '">' +
             '<label>' + (bn ? "ছবির লিংক" : "Photo URL") + '</label><input data-f="img" value="' + esc322(p.img || "") + '">' +
             '<label>' + (bn ? "কিওয়ার্ড (কমা বা #)" : "Keywords (comma or #)") + '</label><input data-f="keywords" value="' + esc322(p.keywords || "") + '">' +
-            '<label>' + (bn ? "গানের ধরন" : "Song type") + '</label><select data-f="songSource"><option value="yt">YouTube</option><option value="fb">Facebook</option></select>' +
+            '<label>' + (bn ? "গানের ধরন" : "Song type") + '</label><select data-f="songSource"><option value="upload">' + (bn ? "আপলোড করা গান" : "Uploaded song") + '</option><option value="drive">Drive Library</option><option value="yt">YouTube</option><option value="fb">Facebook</option></select>' +
             '<label>' + (bn ? "গান (YouTube ID/লিংক বা FB embed)" : "Song (YouTube ID/link or FB embed)") + '</label><input data-f="song" value="' + esc322(p.songSource === "fb" ? (p.fbEmbed || "") : (p.ytId || "")) + '">' +
             '<label>' + (bn ? "শুরু (সেকেন্ড)" : "Start (sec)") + '</label><input data-f="start" type="number" value="' + (Number(p.start) || 0) + '">' +
             '<label>' + (bn ? "শেষ (সেকেন্ড)" : "End (sec)") + '</label><input data-f="end" type="number" value="' + (Number(p.end) || 30) + '">' +
@@ -7151,7 +7196,9 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
             '<button type="button" class="he-sched-btn322 primary" data-f="save">💾 ' + (bn ? "সেভ করুন (শিডিউলেই থাকবে)" : "Save (stays scheduled)") + '</button>' +
             '<button type="button" class="he-sched-btn322" data-f="close">' + (bn ? "বন্ধ করুন" : "Close") + '</button></div>';
         form.classList.add("open");
-        form.querySelector('[data-f="songSource"]').value = (p.songSource === "fb") ? "fb" : "yt";
+        form.querySelector('[data-f="songSource"]').value = (["upload", "drive", "yt", "fb"].indexOf(p.songSource) >= 0) ? p.songSource : "yt";
+        if (p.songSource === "drive") form.querySelector('[data-f="song"]').value = p.driveName || p.driveFileId || "";
+        if (p.songSource === "upload") form.querySelector('[data-f="song"]').value = p.uploadName || "";
         form.querySelector('[data-f="contentBtn"]').value = p.contentBtn || "";
         var newDate = p.date || "", newTime = p.time || "";
         form.querySelector('[data-f="dateBtn"]').addEventListener("click", function () {
@@ -7179,8 +7226,9 @@ document.querySelectorAll("#hePinModal button, #heAdminDashboardModal button, #h
             p.cap = cap; p.img = img;
             p.keywords = (typeof heNormalizeKeywords318 === "function") ? heNormalizeKeywords318(form.querySelector('[data-f="keywords"]').value) : form.querySelector('[data-f="keywords"]').value.trim();
             p.songSource = src;
-            if (src === "fb") { p.fbEmbed = song; p.ytId = ""; }
-            else { p.ytId = (typeof extractYtIdSmart === "function") ? extractYtIdSmart(song) : song; p.fbEmbed = ""; }
+            if (src === "fb") { p.fbEmbed = song; p.ytId = ""; p.driveFileId = ""; p.uploadData = ""; }
+            else if (src === "drive" || src === "upload") { p.ytId = ""; p.fbEmbed = ""; /* driveFileId/uploadData preserved from the photo form */ }
+            else { p.ytId = (typeof extractYtIdSmart === "function") ? extractYtIdSmart(song) : song; p.fbEmbed = ""; p.driveFileId = ""; p.uploadData = ""; }
             p.start = Number(form.querySelector('[data-f="start"]').value) || 0;
             p.end = Number(form.querySelector('[data-f="end"]').value) || 30;
             p.contentBtn = form.querySelector('[data-f="contentBtn"]').value;
