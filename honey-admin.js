@@ -1,7 +1,7 @@
     // ===== HONEY ENTERTAINMENT ADMIN, BILINGUAL I18N, LOCKOUT, FONTS & CLOUD SYNC ENGINE =====
 /* ===== WEBSITE VERSION — প্রতিটা নতুন update-এ শুধু এই এক জায়গা বদলালেই
    admin panel-এ Cloud Sync-এর পাশে নতুন version automatic দেখাবে ===== */
-const HE_WEBSITE_VERSION = "v3.39";
+const HE_WEBSITE_VERSION = "v3.40";
 window.HE_WEBSITE_VERSION = HE_WEBSITE_VERSION;
 function heRenderVersionPill320() {
     var sync = document.getElementById("heSyncStatusPill");
@@ -289,7 +289,7 @@ let heLiveConfig = {
     baahubaliFullThumb: null,
     addedPhotos: [],
     deletedPhotos: [],
-    songLibrary: { folderId: "12wiB75cjRzBIn_-VlMG1pOvFIAaoeaSl", appsScriptUrl: "", apiKey: "", names: {}, namesByFile: {}, cache: [], cacheAt: 0, cacheSource: "" },
+    songLibrary: { folderId: "12wiB75cjRzBIn_-VlMG1pOvFIAaoeaSl", appsScriptUrl: "https://script.google.com/macros/s/AKfycbwSAQwCsJg8Zivz1qQJH1G3QInX4WimHWocH8o1p1o8FZm6cWj15BK-Ym_g-_zm0u-mKA/exec", /* v3.40: built-in default, no admin setup needed */ apiKey: "", names: {}, namesByFile: {}, cache: [], cacheAt: 0, cacheSource: "" },
     editedPhotos: {},
     activityLog: [],
     recycleBin: [],
@@ -3145,7 +3145,7 @@ if (typeof originalFeedData !== "undefined") {
     if (typeof window._heObservePerfCards === "function") window._heObservePerfCards();
 }
 
-/* ===== v3.39 Drive Song Library config (synced to all devices) ===== */
+/* ===== v3.40 Drive Song Library config (Apps Script URL built into code) (synced to all devices) ===== */
 function heNormalizeSongLibrary339(raw) {
     const r = (raw && typeof raw === "object") ? raw : {};
     const strMap = v => {
@@ -3157,7 +3157,7 @@ function heNormalizeSongLibrary339(raw) {
     const cache = cacheRaw.filter(f => f && f.id && f.name).slice(0, 500).map(f => ({ id: String(f.id), name: String(f.name), size: Number(f.size) || 0 }));
     return {
         folderId: (typeof r.folderId === "string" && r.folderId.trim()) ? r.folderId.trim() : "12wiB75cjRzBIn_-VlMG1pOvFIAaoeaSl",
-        appsScriptUrl: typeof r.appsScriptUrl === "string" ? r.appsScriptUrl.trim() : "",
+        appsScriptUrl: (typeof r.appsScriptUrl === "string" && r.appsScriptUrl.trim()) ? r.appsScriptUrl.trim() : "https://script.google.com/macros/s/AKfycbwSAQwCsJg8Zivz1qQJH1G3QInX4WimHWocH8o1p1o8FZm6cWj15BK-Ym_g-_zm0u-mKA/exec", /* v3.40 built-in */
         apiKey: typeof r.apiKey === "string" ? r.apiKey.trim() : "",
         names: strMap(r.names),
         namesByFile: strMap(r.namesByFile),
