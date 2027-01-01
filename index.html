@@ -21391,9 +21391,10 @@ function driveUrls(id){
      message. The usercontent returns 200, audio/mpeg, CORS * and
      Accept-Ranges: bytes for small, 63 MB and 172 MB files alike, so the
      browser streams it with range requests. No size limit anywhere. */
-  return ["https://drive.usercontent.google.com/download?id="+e+"&export=download&confirm=t",
-          "https://drive.google.com/uc?export=download&id="+e,
-          "https://docs.google.com/uc?export=download&id="+e];
+  /* v3.44: export=view serves inline (not attachment); uc URLs 403, removed.
+     CORP same-site blocks no-cors <audio>, so audio uses CORS mode below. */
+  return ["https://drive.usercontent.google.com/download?id="+e+"&export=view&confirm=t",
+          "https://drive.usercontent.google.com/download?id="+e+"&export=download&confirm=t"];
 }
 function mmssToSec(m,sec){return Math.max(0,(Number(m)||0)*60+(Number(sec)||0));}
 function secToMmss(v){v=Math.max(0,Math.floor(Number(v)||0));return {m:Math.floor(v/60),s:v%60};}
@@ -21479,14 +21480,14 @@ async function refresh(force){
   }
   state.loading=false;
   if(state.files.length)setStatus(T("Showing saved list ("+state.files.length+" songs). Live Drive list could not be read now.", "সেভ করা লিস্ট দেখাচ্ছে ("+state.files.length+"টা গান)। এখন Drive থেকে সরাসরি পড়া যায়নি।"));
-  else setStatus(T("Song list could not be loaded right now — check internet and Refresh. YouTube/Facebook songs keep working meanwhile.","এখন গানের লিস্ট লোড হয়নি — ইন্টারনেট দেখে Refresh চাপুন। ততক্ষণ YouTube/Facebook গান আগের মতোই চলবে।"));
+  else setStatus(T("Song list could not be loaded right now — please Refresh. YouTube/Facebook songs keep working meanwhile.","এখন গানের লিস্ট লোড হয়নি — Refresh চাপুন। ততক্ষণ YouTube/Facebook গান আগের মতোই চলবে।"));
   renderList();
   return state.files;
 }
 /* ---------- audio engine ---------- */
 function ensureAudio(){
   if(audio)return audio;
-  audio=new Audio();audio.preload="auto";
+  audio=new Audio();audio.preload="auto";audio.crossOrigin="anonymous";
   audio.addEventListener("timeupdate",onTime);
   audio.addEventListener("loadedmetadata",function(){seekToStart343();updateNow();});
   audio.addEventListener("canplay",function(){seekToStart343();clearWatch343();});
@@ -21498,6 +21499,10 @@ function ensureAudio(){
   });
   audio.addEventListener("error",function(){
     if(!audioCfg||!audio.getAttribute("src"))return;
+    var att=audioCfg._attempts&&audioCfg._attempts[audioCfg._idx];
+    /* ignore stale errors from a previous src (they skipped blob attempts) */
+    if(att&&att.kind==="blob")return;
+    if(att&&audio.getAttribute("src")!==att.url&&audio.src!==att.url)return;
     nextAttempt343();
   });
   return audio;
@@ -21546,8 +21551,11 @@ function runAttempt343(){
   cfg._seeked=false;
   function go(src){
     if(audioCfg!==cfg)return;
+    if(/^https:\/\//.test(src))audio.crossOrigin="anonymous";else audio.removeAttribute("crossorigin");
     audio.src=src;audio.load();
-    if(cfg.wantPlay!==false){var p=audio.play();if(p&&p.catch)p.catch(function(){});}
+    if(cfg.wantPlay!==false){var p=audio.play();if(p&&p.catch)p.catch(function(err){
+      if(err&&err.name==="NotAllowedError"){state.playing=false;setStatus(T("Tap Play to listen.","শুনতে Play বাটন চাপুন।"));updateNow();renderList();}
+    });}
   }
   if(att.kind==="blob"){
     if(blobCache341[att.url]){go(blobCache341[att.url]);return;}
@@ -21578,7 +21586,7 @@ function nextAttempt343(){
 function failAudio343(){
   state.playing=false;
   var cb=audioCfg&&audioCfg.onFail;audioCfg=null;
-  setStatus(T("This song could not play right now — check internet and try again.","এই গানটা এখন বাজানো যায়নি — ইন্টারনেট দেখে আবার চেষ্টা করুন।"));
+  setStatus(T("This song could not play right now — please try again.","এই গানটা এখন বাজানো যায়নি — আবার চেষ্টা করুন।"));
   updateNow();renderList();
   if(cb)cb();
 }
@@ -21705,7 +21713,7 @@ window.heSong339SaveSettings=async function(){
   lib.folderId=((document.getElementById("heSong339FolderId")||{}).value.trim()||FOLDER_DEFAULT);
   if(typeof logHeActivity==="function")try{logHeActivity("Song Library","Gallery","Drive Songs","Drive song library settings updated (folder "+lib.folderId+")");}catch(e){}
   var ok=(typeof saveHeLiveConfig==="function")?await saveHeLiveConfig():false;
-  setStatus(ok?T("Settings saved to all devices. Refreshing list…","সেটিংস সব ডিভাইসে সেভ হয়েছে। লিস্ট রিফ্রেশ হচ্ছে…"):T("Settings could not save — check internet.","সেটিংস সেভ হয়নি — ইন্টারনেট দেখুন।"));
+  setStatus(ok?T("Settings saved to all devices. Refreshing list…","সেটিংস সব ডিভাইসে সেভ হয়েছে। লিস্ট রিফ্রেশ হচ্ছে…"):T("Settings could not save — please try again.","সেটিংস সেভ হয়নি — আবার চেষ্টা করুন।"));
   state.lastFetch=0;refresh(true);
 };
 window.heSong339Refresh=function(){state.lastFetch=0;refresh(true);};
@@ -21828,7 +21836,7 @@ window.heSong339RenameSave=async function(id){
   if(typeof logHeActivity==="function")try{logHeActivity("Song Rename","Gallery",name||baseName(f.name),"Drive song renamed: "+f.name+" → "+(name||baseName(f.name)));}catch(e){}
   renderList();
   var ok=(typeof saveHeLiveConfig==="function")?await saveHeLiveConfig():false;
-  setStatus(ok?T("Name saved — same on all devices. Search finds old file name and new name both.","নাম সেভ হয়েছে — সব ডিভাইসে একই। পুরোনো ফাইলের নাম আর নতুন নাম দুটো দিয়েই খুঁজলে পাবেন।"):T("Name could not save — check internet.","নাম সেভ হয়নি — ইন্টারনেট দেখুন।"));
+  setStatus(ok?T("Name saved — same on all devices. Search finds old file name and new name both.","নাম সেভ হয়েছে — সব ডিভাইসে একই। পুরোনো ফাইলের নাম আর নতুন নাম দুটো দিয়েই খুঁজলে পাবেন।"):T("Name could not save — please try again.","নাম সেভ হয়নি — আবার চেষ্টা করুন।"));
 };
 function updateNow(){
   var el=document.getElementById("heSong339Now");
