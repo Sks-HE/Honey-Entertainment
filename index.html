@@ -20732,6 +20732,7 @@ try {
     return list;
   }
   var lastSig335 = "";
+  window.heForceAppFooter337 = function () { lastSig335 = ""; renderAppFooter335(); };
   function renderAppFooter335() {
     var games = games335();
     var sig = JSON.stringify(games) + "|" + (bn() ? "BN" : "EN");
@@ -20740,8 +20741,10 @@ try {
     var logoBtn = document.querySelector(".he-run-logo-btn335");
     var logoSrc = logoBtn ? logoBtn.src : "";
     var html = '<div class="he-app-footer335">'
-      + '<a href="https://sks-he.github.io/Honey-Entertainment/" target="_blank" rel="noopener">'
-      + (bn() ? "ওয়েবসাইট: " : "Website: ") + "sks-he.github.io/Honey-Entertainment</a>"
+      + '<button type="button" class="he-app-site337" onclick="heOpenWebsite337(event)">'
+      + '<span>' + (bn() ? "Honey Entertainment ওয়েবসাইটে যান" : "Go to Honey Entertainment Website") + '</span>'
+      + '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>'
+      + '</button>'
       + '<div class="he-app-games335">'
       + games.map(function (g) {
           var label = bn() ? g.nameBn : g.nameEn;
@@ -20768,7 +20771,7 @@ try {
     renderAppFooter335();
     refreshNotify335();
     /* cloud config may land after first paint: re-check the games list */
-    setInterval(function () { renderAppFooter335(); refreshNotify335(); }, 4000);
+    setInterval(function () { if (Date.now() < (window.__heDrawerAnimUntil337 || 0)) return; renderAppFooter335(); refreshNotify335(); }, 4000);
     if (typeof window.toggleLang === "function" && !window.toggleLang._he335) {
       var orig = window.toggleLang;
       window.toggleLang = function () { orig.apply(this, arguments); lastSig335 = ""; renderAppFooter335(); refreshNotify335(); };
@@ -20838,7 +20841,7 @@ try {
     var g=document.getElementById("heRunLogo335"); if(g&&g.src!==want)g.src=want;
   }
   window.heApplyGameLogo336=applyLogo336;
-  setInterval(applyLogo336,2000); applyLogo336();
+  setInterval(function(){ if(Date.now()<(window.__heDrawerAnimUntil337||0))return; applyLogo336(); },2000); applyLogo336();
 
   var inApp336=/HoneyEntertainmentApp/.test(navigator.userAgent)||!!window.HoneyApp;
   if(!inApp336)return;
@@ -20892,6 +20895,160 @@ try {
     window.toggleLang=function(){var r=orig336.apply(this,arguments);setTimeout(heRenderNotify336,60);return r;};
     window.toggleLang._he336=true;
   }
+})();
+</script>
+
+<style id="he337">
+/* ===== v3.37 app drawer smoothness + visible mood/lang pills + footer site link =====
+   Causes fixed (app only, browser menu untouched):
+   - drawer was display:none -> flex in the same frame as the transform change,
+     so the slide transition could not run cleanly (jump / dip-dip flicker),
+     and closing vanished instantly with no out-slide;
+   - translucent drawer (rgba .36) with backdrop blur disabled on phones over
+     the animated snow/cover showed moving background through the drawer;
+   - overshoot easing cubic-bezier(.34,1.3,.64,1) + opacity fade = bounce flicker;
+   - ::before shimmer animation repainted every frame; ::after glow overlay sat
+     over the top rows; notification panel re-rendered 60ms into the slide;
+   - mood/lang pills were translucent white (.75/.45) on that translucent
+     drawer over a bright cover, so their labels washed out to blank.
+   Fix: drawer stays rendered (visibility-gated), transform-only slide,
+   opaque mood-graded surface, no blur/shimmer/glow in app, solid pills with
+   explicit label colours, notification render deferred until slide ends. */
+html.he-in-app335 .dropdown-menu{
+  display:flex;visibility:hidden;pointer-events:none;opacity:1;
+  transform:translate3d(105%,0,0);
+  transition:transform .38s cubic-bezier(.22,1,.36,1),visibility 0s linear .38s;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  background:linear-gradient(180deg,#fff8e6,#fef3c7);
+  box-shadow:-18px 0 44px rgba(0,0,0,.28);
+  contain:layout paint;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+html.he-in-app335 body.light-mode .dropdown-menu{
+  background:linear-gradient(180deg,#ffffff,#f1f5f9)}
+html.he-in-app335 body.dark-mode .dropdown-menu{
+  background:linear-gradient(180deg,#171724,#0b0b14)}
+html.he-in-app335 .dropdown-menu.active{
+  visibility:visible;pointer-events:auto;transform:translate3d(0,0,0);
+  transition:transform .38s cubic-bezier(.22,1,.36,1),visibility 0s}
+html.he-in-app335 .dropdown-menu.he-drawer-anim337{will-change:transform}
+html.he-in-app335 .dropdown-menu::before{animation:none}
+html.he-in-app335 .dropdown-menu::after{display:none;content:none}
+html.he-in-app335 .dropdown-menu .menu-h-btn,
+html.he-in-app335 .dropdown-menu .menu-h-social{transition:transform .15s ease}
+/* mood + language pills: solid, explicit colours, always readable in drawer */
+html.he-in-app335 .dropdown-menu .he-mood3,
+html.he-in-app335 .dropdown-menu .he-lang-pill{
+  position:relative;z-index:2;opacity:1!important;visibility:visible;
+  box-sizing:border-box;width:100%;min-height:46px;align-items:stretch;
+  background:linear-gradient(180deg,#ffffff,#fef3c7);
+  border:1px solid rgba(146,64,14,.35)}
+html.he-in-app335 body.dark-mode .dropdown-menu .he-lang-pill{
+  background:linear-gradient(180deg,#1e293b,#0f172a);border-color:rgba(255,255,255,.35)}
+html.he-in-app335 .dropdown-menu .he-mood3-seg,
+html.he-in-app335 .dropdown-menu .he-lang-seg{
+  opacity:1!important;visibility:visible;color:#334155!important;
+  font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;
+  font-size:12.5px;font-weight:800;min-width:0;white-space:nowrap}
+html.he-in-app335 .dropdown-menu .he-mood3-seg.is-active{color:#92400e!important}
+html.he-in-app335 .dropdown-menu .he-mood3[data-state="light"] .he-mood3-seg.is-active{color:#b45309!important}
+html.he-in-app335 .dropdown-menu .he-mood3[data-state="dark"] .he-mood3-seg{color:#cbd5e1!important}
+html.he-in-app335 .dropdown-menu .he-mood3[data-state="dark"] .he-mood3-seg.is-active{color:#e0f2fe!important}
+html.he-in-app335 body.dark-mode .dropdown-menu .he-lang-seg{color:#e2e8f0!important}
+html.he-in-app335 .dropdown-menu .he-lang-seg.is-active{color:#ffffff!important}
+html.he-in-app335 .dropdown-menu .he-mood3-knob,
+html.he-in-app335 .dropdown-menu .he-lang-knob{opacity:1}
+html.he-in-app335 .dropdown-menu .he-mood3-seg:not(.is-active) .he-mood3-ico{opacity:.8;filter:grayscale(.35)}
+/* app footer website link (URL never shown) */
+.he-app-site337{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  background:none;border:none;cursor:pointer;color:inherit;font:inherit;
+  font-weight:800;text-decoration:underline;text-underline-offset:3px;
+  padding:6px 10px;-webkit-tap-highlight-color:transparent}
+.he-app-site337 svg{flex-shrink:0}
+@media (prefers-reduced-motion:reduce){
+  html.he-in-app335 .dropdown-menu,
+  html.he-in-app335 .dropdown-menu.active{transition-duration:.15s,.15s}}
+</style>
+<script>
+/* v3.37 app-only: smooth drawer slide, deferred notification render,
+   footer website link opens in the external browser (never the WebView). */
+(function(){
+  var inApp337=/HoneyEntertainmentApp/.test(navigator.userAgent)||!!window.HoneyApp;
+  var SITE337="https://sks-he.github.io/Honey-Entertainment/";
+  window.heOpenWebsite337=function(e){
+    if(e){e.stopPropagation();e.preventDefault();}
+    var b=window.HoneyApp||null;
+    /* Preferred: native bridge (app must expose openExternal(url) ->
+       Intent.ACTION_VIEW). This is the exact method the app needs. */
+    try{ if(b&&typeof b.openExternal==="function"){ b.openExternal(SITE337); return; } }catch(err){}
+    if(inApp337){
+      /* Current app has no bridge method yet: its WebViewClient already
+         intercepts intent:// and startActivity()s it, and the app declares
+         no https VIEW filter, so this resolves to the external browser.
+         browser_fallback_url is handled by the same app code path. */
+      try{
+        location.href="intent://sks-he.github.io/Honey-Entertainment/#Intent;scheme=https;S.browser_fallback_url="
+          +encodeURIComponent(SITE337)+";end";
+        return;
+      }catch(err){}
+    }
+    window.open(SITE337,"_blank","noopener");
+  };
+  if(!inApp337)return;
+  document.documentElement.classList.add("he-in-app335");
+
+  /* Defer the heavy notification innerHTML render until the slide finishes
+     (v3.36 rendered it 60ms after the menu tap, mid-animation). */
+  if(typeof window.heRenderNotify336==="function"&&!window.heRenderNotify336._he337){
+    var origRender337=window.heRenderNotify336, queued337=null;
+    window.heRenderNotify336=function(){
+      var wait=(window.__heDrawerAnimUntil337||0)-Date.now();
+      if(wait>0){
+        clearTimeout(queued337);
+        queued337=setTimeout(function(){ origRender337(); },wait+30);
+        return;
+      }
+      origRender337();
+    };
+    window.heRenderNotify336._he337=true;
+  }
+
+  /* Wrap toggleMenu (app only): mark animation window, sync pills before
+     opening so labels are correct on the first frame, keep 10s auto-close
+     (resetMenuTimer inside the original) exactly as before. */
+  if(typeof window.toggleMenu==="function"&&!window.toggleMenu._he337){
+    var origToggle337=window.toggleMenu;
+    window.toggleMenu=function(){
+      var d=document.getElementById("dropdown");
+      var opening=!(d&&d.classList.contains("active"));
+      if(opening){
+        if(typeof heSyncMoodToggle==="function")try{heSyncMoodToggle();}catch(e){}
+        if(typeof heSyncLangPill326==="function")try{heSyncLangPill326();}catch(e){}
+      }
+      window.__heDrawerAnimUntil337=Date.now()+400;
+      if(d){
+        d.classList.add("he-drawer-anim337");
+        clearTimeout(d._heAnimT337);
+        d._heAnimT337=setTimeout(function(){ d.classList.remove("he-drawer-anim337"); },430);
+      }
+      return origToggle337.apply(this,arguments);
+    };
+    window.toggleMenu._he337=true;
+  }
+
+  /* Footer website link must always be present in the app: if a thank-you
+     bar was re-rendered by something else, restore the app footer. */
+  function ensureFooter337(){
+    if(Date.now()<(window.__heDrawerAnimUntil337||0))return;
+    var bars=document.querySelectorAll(".thank-you-bar");
+    for(var i=0;i<bars.length;i++){
+      if(!bars[i].querySelector(".he-app-site337")){
+        if(window.heForceAppFooter337)window.heForceAppFooter337();
+        return;
+      }
+    }
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",ensureFooter337);
+  else ensureFooter337();
+  setInterval(ensureFooter337,4000);
 })();
 </script>
 </body>
