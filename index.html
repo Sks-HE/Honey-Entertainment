@@ -18035,7 +18035,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 <div class="he-admin-card">
                     <div class="he-admin-card-title"><span id="he339GalleryCardTitle">🎵 Drive Song Library</span></div>
-                    <p id="he339GalleryCardText" style="font-size:13px;line-height:1.55;opacity:.9;">Songs from your Google Drive folder. Upload a new mp3 to that folder and it appears here automatically after the one-time setup inside the library (Apps Script URL or Drive API key). Rename any song — the new name reaches every device, and search finds both names.</p>
+                    <p id="he339GalleryCardText" style="font-size:13px;line-height:1.55;opacity:.9;">Songs from your Google Drive folder — already connected, nothing to set up. Upload a new mp3 to that folder and it appears here automatically. Rename any song — the new name reaches every device, and search finds both names.</p>
                     <button type="button" class="he-btn-primary" onclick="heSong339OpenLibrary('add')"><span data-he339-label="openLib">Open Song Library</span></button>
                 </div>
                 <div class="he-admin-card">
@@ -21220,7 +21220,7 @@ body.he-song339-open{overflow:hidden}
   <div class="he339-searchwrap"><input type="search" id="heSong339Search" placeholder="Search song name…" oninput="heSong339Search(this.value)"></div>
   <div id="heSong339Status"></div>
   <div id="heSong339Settings" style="display:none;">
-    <label id="he339LblScript">Apps Script Web App URL (one-time setup — recommended)</label>
+    <label id="he339LblScript">Apps Script Web App URL (built-in — change only if needed)</label>
     <input type="url" id="heSong339ScriptUrl" placeholder="https://script.google.com/macros/s/…/exec">
     <label id="he339LblApi">OR Drive API Key</label>
     <input type="text" id="heSong339ApiKey" placeholder="AIza…">
@@ -21242,7 +21242,7 @@ body.he-song339-open{overflow:hidden}
 </div>
 
 <script id="heSong339Script">
-/* ===== v3.39 Drive Song Library =====
+/* ===== v3.40 Drive Song Library (Apps Script URL built into code, no admin setup) =====
    Listing order: (1) admin Apps Script web-app URL, (2) admin Drive API key,
    (3) embeddedfolderview parse attempt. Cache: Firebase config songLibrary
    (admin-saved) + localStorage. Renamed names: Firebase config, all devices.
@@ -21251,6 +21251,7 @@ body.he-song339-open{overflow:hidden}
 (function(){
 "use strict";
 var FOLDER_DEFAULT="12wiB75cjRzBIn_-VlMG1pOvFIAaoeaSl";
+var SCRIPT_DEFAULT="https://script.google.com/macros/s/AKfycbwSAQwCsJg8Zivz1qQJH1G3QInX4WimHWocH8o1p1o8FZm6cWj15BK-Ym_g-_zm0u-mKA/exec"; /* v3.40: built-in, works automatically after upload — no admin setup. Admin field remains as override. */
 var LS_KEY="he_song_library339_v1";
 var state={files:[],source:"",status:"",loading:false,lastFetch:0,attempted:false,editMode:false,query:"",shown:80,target:"",current:null,rangeStart:0,rangeEnd:0,playing:false,adminCtx:false,lang:""};
 var forms={add:{source:"upload",driveFileId:"",driveName:"",uploadName:"",uploadData:""},
@@ -21262,15 +21263,16 @@ function T(en,b){return bn()?b:en;}
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
 function cfgLib(){
   try{
-    if(typeof heLiveConfig==="undefined"||!heLiveConfig)return {folderId:FOLDER_DEFAULT,appsScriptUrl:"",apiKey:"",names:{},namesByFile:{},cache:[],cacheAt:0,cacheSource:""};
-    if(!heLiveConfig.songLibrary||typeof heLiveConfig.songLibrary!=="object")heLiveConfig.songLibrary={folderId:FOLDER_DEFAULT,appsScriptUrl:"",apiKey:"",names:{},namesByFile:{},cache:[],cacheAt:0,cacheSource:""};
+    if(typeof heLiveConfig==="undefined"||!heLiveConfig)return {folderId:FOLDER_DEFAULT,appsScriptUrl:SCRIPT_DEFAULT,apiKey:"",names:{},namesByFile:{},cache:[],cacheAt:0,cacheSource:""};
+    if(!heLiveConfig.songLibrary||typeof heLiveConfig.songLibrary!=="object")heLiveConfig.songLibrary={folderId:FOLDER_DEFAULT,appsScriptUrl:SCRIPT_DEFAULT,apiKey:"",names:{},namesByFile:{},cache:[],cacheAt:0,cacheSource:""};
     var c=heLiveConfig.songLibrary;
     if(!c.folderId)c.folderId=FOLDER_DEFAULT;
+    if(!c.appsScriptUrl||!String(c.appsScriptUrl).trim())c.appsScriptUrl=SCRIPT_DEFAULT; /* v3.40 built-in default */
     if(!c.names||typeof c.names!=="object")c.names={};
     if(!c.namesByFile||typeof c.namesByFile!=="object")c.namesByFile={};
     if(!Array.isArray(c.cache))c.cache=[];
     return c;
-  }catch(e){return {folderId:FOLDER_DEFAULT,appsScriptUrl:"",apiKey:"",names:{},namesByFile:{},cache:[],cacheAt:0,cacheSource:""};}
+  }catch(e){return {folderId:FOLDER_DEFAULT,appsScriptUrl:SCRIPT_DEFAULT,apiKey:"",names:{},namesByFile:{},cache:[],cacheAt:0,cacheSource:""};}
 }
 function baseName(name){return String(name||"").replace(/\.[a-z0-9]+$/i,"");}
 function safeKey(s){try{return "k_"+btoa(unescape(encodeURIComponent(String(s||"")))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}catch(e){return "k_"+String(s||"").replace(/[^a-zA-Z0-9_-]/g,"_");}}
@@ -21420,7 +21422,7 @@ async function refresh(force){
   }
   state.loading=false;
   if(state.files.length)setStatus(T("Showing saved list ("+state.files.length+" songs). Live Drive list could not be read now.", "সেভ করা লিস্ট দেখাচ্ছে ("+state.files.length+"টা গান)। এখন Drive থেকে সরাসরি পড়া যায়নি।"));
-  else setStatus(T("No songs yet. One-time setup needed: paste your Apps Script URL or Drive API key in Song Library settings below (admin). Until then YouTube/Facebook songs keep working.","এখনো গান আসেনি। একবার সেটআপ লাগবে: নিচে Song Library settings-এ Apps Script URL অথবা Drive API key বসান (admin)। ততক্ষণ YouTube/Facebook গান আগের মতোই চলবে।"));
+  else setStatus(T("Song list could not be loaded right now — check internet and Refresh. YouTube/Facebook songs keep working meanwhile.","এখন গানের লিস্ট লোড হয়নি — ইন্টারনেট দেখে Refresh চাপুন। ততক্ষণ YouTube/Facebook গান আগের মতোই চলবে।"));
   renderList();
   return state.files;
 }
@@ -21586,14 +21588,14 @@ function renderAll(){
   var eb=document.getElementById("heSong339EditBtn");
   if(eb){eb.title=T("Edit song names","গানের নাম এডিট করুন");eb.innerHTML=state.editMode?"✓":"✎";}
   var setT=function(id,en,b){var e=document.getElementById(id);if(e)e.textContent=T(en,b);};
-  setT("he339LblScript","Apps Script Web App URL (one-time setup — recommended)","Apps Script Web App URL (একবার সেটআপ — সাজেস্ট করা)");
+  setT("he339LblScript","Apps Script Web App URL (built-in — change only if needed)","Apps Script Web App URL (কোডেই বসানো — দরকার হলেই বদলান)");
   setT("he339LblApi","OR Drive API Key","অথবা Drive API Key");
   setT("he339LblFolder","Drive Folder ID","Drive ফোল্ডার ID");
   setT("he339SaveSettingsBtn","Save Settings","সেটিংস সেভ করুন");
   setT("he339RefreshBtn","↻ Refresh List","↻ লিস্ট রিফ্রেশ");
   setT("he339RangeBtn","▶ Range","▶ রেঞ্জ");
   setT("he339GalleryCardTitle","🎵 Drive Song Library","🎵 Drive গানের লাইব্রেরি");
-  setT("he339GalleryCardText","Songs from your Google Drive folder. Upload a new mp3 to that folder and it appears here automatically after the one-time setup inside the library (Apps Script URL or Drive API key). Rename any song — the new name reaches every device, and search finds both names.","আপনার Google Drive ফোল্ডারের গান। ওই ফোল্ডারে নতুন mp3 দিলেই, লাইব্রেরির ভেতরে একবার সেটআপের (Apps Script URL অথবা Drive API key) পর, গানটা অটোমেটিক এখানে আসবে। যেকোনো গানের নাম বদলান — নতুন নাম সব ডিভাইসে পৌঁছাবে, আর দুই নামেই খুঁজলে পাবেন।");
+  setT("he339GalleryCardText","Songs from your Google Drive folder — already connected, nothing to set up. Upload a new mp3 to that folder and it appears here automatically. Rename any song — the new name reaches every device, and search finds both names.","আপনার Google Drive ফোল্ডারের গান — আগেই কানেক্ট করা আছে, কিছু সেটআপ করতে হবে না। ওই ফোল্ডারে নতুন mp3 দিলেই গানটা অটোমেটিক এখানে আসবে। যেকোনো গানের নাম বদলান — নতুন নাম সব ডিভাইসে পৌঁছাবে, আর দুই নামেই খুঁজলে পাবেন।");
   setT("admLblPhotoSongSource","Photo Song Source","ছবির গানের সোর্স");
   syncSettingsInputs();
   if(state.status)setStatus(state.status);
@@ -21604,7 +21606,7 @@ function renderList(){
   if(!host)return;
   var all=searchFiles(state.files,state.query);
   if(!all.length){
-    host.innerHTML='<div class="he339-empty">'+esc(state.files.length?T("No song matches this search.","এই খোঁজে কোনো গান মেলেনি।"):T("No songs loaded yet. Admin: add Apps Script URL or Drive API key in settings above, then Refresh. New songs uploaded to the Drive folder will then appear automatically.","এখনো গান লোড হয়নি। Admin: উপরে settings-এ Apps Script URL অথবা Drive API key বসিয়ে Refresh চাপুন। তারপর Drive ফোল্ডারে নতুন গান দিলেই অটোমেটিক আসবে।"))+'</div>';
+    host.innerHTML='<div class="he339-empty">'+esc(state.files.length?T("No song matches this search.","এই খোঁজে কোনো গান মেলেনি।"):T("No songs loaded yet — tap Refresh. New songs uploaded to the Drive folder appear automatically.","এখনো গান লোড হয়নি — Refresh চাপুন। Drive ফোল্ডারে নতুন গান দিলেই অটোমেটিক আসবে।"))+'</div>';
     return;
   }
   var slice=all.slice(0,state.shown);
