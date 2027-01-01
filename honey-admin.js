@@ -1,7 +1,7 @@
     // ===== HONEY ENTERTAINMENT ADMIN, BILINGUAL I18N, LOCKOUT, FONTS & CLOUD SYNC ENGINE =====
 /* ===== WEBSITE VERSION — প্রতিটা নতুন update-এ শুধু এই এক জায়গা বদলালেই
    admin panel-এ Cloud Sync-এর পাশে নতুন version automatic দেখাবে ===== */
-const HE_WEBSITE_VERSION = "v3.34";
+const HE_WEBSITE_VERSION = "v3.35";
 window.HE_WEBSITE_VERSION = HE_WEBSITE_VERSION;
 function heRenderVersionPill320() {
     var sync = document.getElementById("heSyncStatusPill");
@@ -292,7 +292,7 @@ let heLiveConfig = {
     editedPhotos: {},
     activityLog: [],
     recycleBin: [],
-    fonts: { EN: {}, BN: {} },
+    fonts: { EN: {}, BN: {}, APP_EN: {}, APP_BN: {} }, /* v3.35 separate app fonts */
     seasonalModes: {
         winter: false,
         newYear: false,
@@ -326,7 +326,7 @@ const HE_BASE_SHORTS = (typeof originalFeedData !== "undefined") ? originalFeedD
 const HE_BASE_FULL_EPS = (typeof welcomeVideoData !== "undefined") ? welcomeVideoData.slice() : [];
 const HE_BASE_BH_SHORTS = (typeof baahubaliFbShortsList !== "undefined") ? baahubaliFbShortsList.slice() : [];
 const HE_BASE_GALLERY = (window.galleryItems) ? window.galleryItems.slice() : [];
-const hePendingFonts = { EN: {}, BN: {} };
+const hePendingFonts = { EN: {}, BN: {}, APP_EN: {}, APP_BN: {} };
 /* ===== NEW YEAR v3: extra seasonalModes keys (shared helper, hoisted) =====
    Returns ALL extra New Year keys, validated, with defaults when missing or invalid.
    nySound: which real recorded celebration sound ("none" = silent); old synthesised ids map to the nearest real one.
@@ -422,13 +422,17 @@ function loadHeGoogleFont(fontName) {
 
 function applyHeFontsToSite() {
     const activeLang = (typeof currentLang !== "undefined" && currentLang === "BN") ? "BN" : "EN";
-    const enMap = (heLiveConfig.fonts && heLiveConfig.fonts.EN) ? heLiveConfig.fonts.EN : {};
-    const bnMap = (heLiveConfig.fonts && heLiveConfig.fonts.BN) ? heLiveConfig.fonts.BN : {};
+    const inApp335 = /HoneyEntertainmentApp/.test(navigator.userAgent) || !!window.HoneyApp;
+    const enMap = (heLiveConfig.fonts && ((inApp335 && heLiveConfig.fonts.APP_EN) || heLiveConfig.fonts.EN)) || {};
+    const bnMap = (heLiveConfig.fonts && ((inApp335 && heLiveConfig.fonts.APP_BN) || heLiveConfig.fonts.BN)) || {};
+    const enBase335 = (heLiveConfig.fonts && heLiveConfig.fonts.EN) || {};
+    const bnBase335 = (heLiveConfig.fonts && heLiveConfig.fonts.BN) || {};
     const root = document.documentElement;
 
     HE_FONT_CATEGORIES.forEach(cat => {
         const sourceMap = (cat.enOnly || activeLang === "EN") ? enMap : bnMap;
-        const fontName = (sourceMap[cat.key] || "").trim();
+        const baseMap335 = (cat.enOnly || activeLang === "EN") ? enBase335 : bnBase335;
+        const fontName = ((sourceMap[cat.key] || baseMap335[cat.key] || "") + "").trim(); /* v3.35 app font, else browser font */
         const attr = "data-he-f-" + cat.key.toLowerCase();
         const cssVar = "--he-f-" + cat.key.toLowerCase();
         if (fontName) {
@@ -443,11 +447,9 @@ function applyHeFontsToSite() {
 }
 
 function switchHeFontEditLang(langCode) {
-    heFontEditLang = (langCode === "BN") ? "BN" : "EN";
-    const enBtn = document.getElementById("heFontModeEnBtn");
-    const bnBtn = document.getElementById("heFontModeBnBtn");
-    if (enBtn) enBtn.classList.toggle("active", heFontEditLang === "EN");
-    if (bnBtn) bnBtn.classList.toggle("active", heFontEditLang === "BN");
+    heFontEditLang = ["EN", "BN", "APP_EN", "APP_BN"].indexOf(langCode) !== -1 ? langCode : "EN";
+    [["heFontModeEnBtn", "EN"], ["heFontModeBnBtn", "BN"], ["heFontModeAppEnBtn", "APP_EN"], ["heFontModeAppBnBtn", "APP_BN"]]
+        .forEach(function (pair) { const b = document.getElementById(pair[0]); if (b) b.classList.toggle("active", heFontEditLang === pair[1]); });
     renderHeFontControls();
 }
 
@@ -456,13 +458,13 @@ function renderHeFontControls() {
     if (!grid) return;
     const t = getHeAdminLang();
     const isSiteBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    if (!heLiveConfig.fonts) heLiveConfig.fonts = { EN: {}, BN: {} };
+    if (!heLiveConfig.fonts) heLiveConfig.fonts = { EN: {}, BN: {}, APP_EN: {}, APP_BN: {} };
     if (!heLiveConfig.fonts[heFontEditLang]) heLiveConfig.fonts[heFontEditLang] = {};
     if (!hePendingFonts[heFontEditLang]) hePendingFonts[heFontEditLang] = {};
 
     const selectedMap = heLiveConfig.fonts[heFontEditLang];
     const pendingMap = hePendingFonts[heFontEditLang];
-    const visibleCategories = HE_FONT_CATEGORIES.filter(cat => !(heFontEditLang === "BN" && cat.enOnly));
+    const visibleCategories = HE_FONT_CATEGORIES.filter(cat => !(heFontEditLang.endsWith("BN") && cat.enOnly));
 
     grid.innerHTML = visibleCategories.map(cat => {
         const hasPending = Object.prototype.hasOwnProperty.call(pendingMap, cat.key);
@@ -509,7 +511,7 @@ function populateHeFontOptions(catKey, query) {
     const listEl = document.getElementById("heFontList_" + catKey);
     if (!listEl) return;
     const t = getHeAdminLang();
-    const fontList = (heFontEditLang === "BN") ? HE_BANGLA_FONTS : HE_ENGLISH_FONTS;
+    const fontList = heFontEditLang.endsWith("BN") ? HE_BANGLA_FONTS : HE_ENGLISH_FONTS;
     const pendingMap = hePendingFonts[heFontEditLang] || {};
     const savedMap = (heLiveConfig.fonts && heLiveConfig.fonts[heFontEditLang]) || {};
     const curVal = Object.prototype.hasOwnProperty.call(pendingMap, catKey) ? pendingMap[catKey] : (savedMap[catKey] || "");
@@ -606,7 +608,7 @@ function admSelectFont(catKey, fontName) {
 }
 async function admConfirmFont(catKey) {
     const t = getHeAdminLang();
-    if (!heLiveConfig.fonts) heLiveConfig.fonts = { EN: {}, BN: {} };
+    if (!heLiveConfig.fonts) heLiveConfig.fonts = { EN: {}, BN: {}, APP_EN: {}, APP_BN: {} };
     if (!heLiveConfig.fonts[heFontEditLang]) heLiveConfig.fonts[heFontEditLang] = {};
     const pendingMap = hePendingFonts[heFontEditLang] || {};
     const hasPending = Object.prototype.hasOwnProperty.call(pendingMap, catKey);
@@ -618,7 +620,7 @@ async function admConfirmFont(catKey) {
 
     const catObj = HE_FONT_CATEGORIES.find(c => c.key === catKey);
     const catLabel = catObj ? catObj.en : catKey;
-    const langLabel = (heFontEditLang === "BN") ? "Bangla (বাংলা)" : "English";
+    const langLabel = { EN: "Browser English", BN: "Browser Bangla (বাংলা)", APP_EN: "App English", APP_BN: "App Bangla (বাংলা)" }[heFontEditLang] || heFontEditLang;
     if (typeof logHeActivity === "function") {
         logHeActivity(
             "Font Change",
@@ -637,7 +639,7 @@ async function admConfirmFont(catKey) {
 async function admApplyFontToAll(catKey) {
     const t = getHeAdminLang();
     const isSiteBN = (typeof currentLang !== "undefined" && currentLang === "BN");
-    if (!heLiveConfig.fonts) heLiveConfig.fonts = { EN: {}, BN: {} };
+    if (!heLiveConfig.fonts) heLiveConfig.fonts = { EN: {}, BN: {}, APP_EN: {}, APP_BN: {} };
     if (!heLiveConfig.fonts[heFontEditLang]) heLiveConfig.fonts[heFontEditLang] = {};
     const pendingMap = hePendingFonts[heFontEditLang] || {};
     const fontName = Object.prototype.hasOwnProperty.call(pendingMap, catKey)
@@ -645,12 +647,12 @@ async function admApplyFontToAll(catKey) {
         : (heLiveConfig.fonts[heFontEditLang][catKey] || "");
 
     HE_FONT_CATEGORIES.forEach(cat => {
-        if (heFontEditLang === "BN" && cat.enOnly) return;
+        if (heFontEditLang.endsWith("BN") && cat.enOnly) return;
         heLiveConfig.fonts[heFontEditLang][cat.key] = fontName;
         delete pendingMap[cat.key];
     });
 
-    const langLabel = (heFontEditLang === "BN") ? "Bangla (বাংলা)" : "English";
+    const langLabel = { EN: "Browser English", BN: "Browser Bangla (বাংলা)", APP_EN: "App English", APP_BN: "App Bangla (বাংলা)" }[heFontEditLang] || heFontEditLang;
     if (typeof logHeActivity === "function") {
         logHeActivity(
             "Font Change (All)",
@@ -669,11 +671,11 @@ async function admApplyFontToAll(catKey) {
 
 async function admResetFontsForLang() {
     const t = getHeAdminLang();
-    if (!heLiveConfig.fonts) heLiveConfig.fonts = { EN: {}, BN: {} };
+    if (!heLiveConfig.fonts) heLiveConfig.fonts = { EN: {}, BN: {}, APP_EN: {}, APP_BN: {} };
     heLiveConfig.fonts[heFontEditLang] = {};
     hePendingFonts[heFontEditLang] = {};
 
-    const langLabel = (heFontEditLang === "BN") ? "Bangla (বাংলা)" : "English";
+    const langLabel = { EN: "Browser English", BN: "Browser Bangla (বাংলা)", APP_EN: "App English", APP_BN: "App Bangla (বাংলা)" }[heFontEditLang] || heFontEditLang;
     if (typeof logHeActivity === "function") {
         logHeActivity(
             "Font Reset",
@@ -3183,7 +3185,9 @@ function normalizeHeConfig(raw) {
         binMoveCounts: sanitizeHeKeyMap(r.binMoveCounts),
         fonts: {
             EN: (r.fonts && r.fonts.EN && typeof r.fonts.EN === "object") ? r.fonts.EN : {},
-            BN: (r.fonts && r.fonts.BN && typeof r.fonts.BN === "object") ? r.fonts.BN : {}
+            BN: (r.fonts && r.fonts.BN && typeof r.fonts.BN === "object") ? r.fonts.BN : {},
+            APP_EN: (r.fonts && r.fonts.APP_EN && typeof r.fonts.APP_EN === "object") ? r.fonts.APP_EN : {},
+            APP_BN: (r.fonts && r.fonts.APP_BN && typeof r.fonts.APP_BN === "object") ? r.fonts.APP_BN : {}
         },
         logoCrop: (typeof normalizeHeLogoCrop === "function")
             ? normalizeHeLogoCrop(r.logoCrop)
@@ -3967,7 +3971,7 @@ async function admSaveCustomTitles() {
     const gv = id => (document.getElementById(id)?.value || "").trim();
     const rockLabelEn = gv("admTitleRockLabelEn");
     const rockLabelBn = gv("admTitleRockLabelBn");
-    heLiveConfig.customTitles = {
+    heLiveConfig.customTitles = Object.assign({}, heLiveConfig.customTitles || {}, { /* v3.35 keep game settings/billboards/games list */
         bhHeadingEn: gv("admTitleBhHeadingEn"),
         bhHeadingBn: gv("admTitleBhHeadingBn"),
         bhLabelEn: gv("admTitleBhLabelEn"),
@@ -3978,7 +3982,7 @@ async function admSaveCustomTitles() {
         rockLabelBn: rockLabelBn,
         welHeadingEn: gv("admTitleWelHeadingEn"),
         welHeadingBn: gv("admTitleWelHeadingBn")
-    };
+    });
     if (Array.isArray(heLiveConfig.rockVideos) && heLiveConfig.rockVideos.length > 0 && (rockLabelEn || rockLabelBn)) {
         heLiveConfig.rockVideos = heLiveConfig.rockVideos.map((v, i) => {
             if (i !== 0) return v;
