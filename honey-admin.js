@@ -1,7 +1,7 @@
     // ===== HONEY ENTERTAINMENT ADMIN, BILINGUAL I18N, LOCKOUT, FONTS & CLOUD SYNC ENGINE =====
 /* ===== WEBSITE VERSION — প্রতিটা নতুন update-এ শুধু এই এক জায়গা বদলালেই
    admin panel-এ Cloud Sync-এর পাশে নতুন version automatic দেখাবে ===== */
-const HE_WEBSITE_VERSION = "v3.43";
+const HE_WEBSITE_VERSION = "v3.44";
 window.HE_WEBSITE_VERSION = HE_WEBSITE_VERSION;
 function heRenderVersionPill320() {
     var sync = document.getElementById("heSyncStatusPill");
@@ -7696,7 +7696,7 @@ async function admSaveGameSettings(){
     if(typeof logHeActivity==="function")logHeActivity("🎮 Game Settings","Game","Run","Poster/ad/game settings updated");
     var ok=await saveHeLiveConfig();
     heGameRefreshCard();
-    if(typeof showHeAdminFeedback==="function")showHeAdminFeedback(ok?(typeof currentLang!=="undefined"&&currentLang==="BN"?"✅ গেম সেটিংস সেভ হয়েছে — সব ডিভাইসে পৌঁছাবে":"✅ Game settings saved — will reach all devices"):(typeof currentLang!=="undefined"&&currentLang==="BN"?"❌ সেভ হয়নি — ইন্টারনেট দেখুন":"❌ Save failed — check internet"),ok);
+    if(typeof showHeAdminFeedback==="function")showHeAdminFeedback(ok?(typeof currentLang!=="undefined"&&currentLang==="BN"?"✅ গেম সেটিংস সেভ হয়েছে — সব ডিভাইসে পৌঁছাবে":"✅ Game settings saved — will reach all devices"):(typeof currentLang!=="undefined"&&currentLang==="BN"?"❌ সেভ হয়নি — আবার চেষ্টা করুন":"❌ Save failed — please try again"),ok);
 }
 
 /* ===== v3.31 Run game City billboards (customTitles.gameBillboards) =====
@@ -7757,7 +7757,7 @@ async function admSaveGameBillboards(){
     if(typeof logHeActivity==="function")logHeActivity("🖼️ Game Billboards","Game","Run","City billboard images updated ("+heGameCfg().gameBillboards.length+")");
     var ok=await saveHeLiveConfig();
     _heBbPending=heBbList(); _heBbSig=""; heGameBbRefresh();
-    if(typeof showHeAdminFeedback==="function")showHeAdminFeedback(ok?(bn?"✅ বিলবোর্ড সেভ হয়েছে — সব ডিভাইসে পৌঁছাবে":"✅ Billboards saved — will reach all devices"):(bn?"❌ সেভ হয়নি — ইন্টারনেট দেখুন":"❌ Save failed — check internet"),ok);
+    if(typeof showHeAdminFeedback==="function")showHeAdminFeedback(ok?(bn?"✅ বিলবোর্ড সেভ হয়েছে — সব ডিভাইসে পৌঁছাবে":"✅ Billboards saved — will reach all devices"):(bn?"❌ সেভ হয়নি — আবার চেষ্টা করুন":"❌ Save failed — please try again"),ok);
 }
 setInterval(function(){ try{ if(document.getElementById("admGameTitle")) heGameRefreshCard(); if(document.getElementById("admGameBbTitle")) heGameBbRefresh(); }catch(e){} },1600);
 
